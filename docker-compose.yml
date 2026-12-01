@@ -24,6 +24,9 @@ services:
       PORT: "4000"
       CORS_ORIGINS: https://${DOMAIN:?Set DOMAIN in .env}
       AWS_S3_PUBLIC_URL: https://${DOMAIN}/img
+      # After every Studio save the API refreshes the storefront cache over the Docker network.
+      STOREFRONT_URL: http://frontend:3000
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?Set REVALIDATE_SECRET in .env}
     # So MONGODB_URI=mongodb://host.docker.internal:27017/kesari reaches host mongod.
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -46,6 +49,7 @@ services:
     environment:
       NODE_ENV: production
       API_INTERNAL_URL: http://backend:4000/api
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?Set REVALIDATE_SECRET in .env}
     ports:
       - "127.0.0.1:${FRONTEND_HOST_PORT:-3020}:3000"
     volumes:

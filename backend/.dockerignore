@@ -15,4 +15,3 @@ coverage
 README.md
 Dockerfile
 .dockerignore
-src/seed
