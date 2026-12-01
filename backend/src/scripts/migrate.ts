@@ -506,12 +506,12 @@ async function linkLibrary() {
     if (!sameRefs(linked, media)) await change(`product: ${owner.name} — ${linked.length} files linked`, () => products.updateOne({ _id: p._id }, { $set: { media: linked } }));
   }
 
-  for (const [model, folder] of [[CategoryModel, "categories"], [TermModel, "crafts"]] as const) {
+  for (const [model, folder, noun] of [[CategoryModel, "categories", "category"], [TermModel, "crafts", "craft"]] as const) {
     const raw = model.collection;
     for (const c of (await raw.find({ "image.url": { $exists: true } }).toArray()) as Doc[]) {
       const owner = { name: str(c.name), folder: `${folder}/${str(c.slug)}`, tags: [str(c.slug)] };
       const linked = await linkRef(c.image as Ref, owner, 0);
-      if (!sameRefs(linked, c.image)) await change(`${folder.slice(0, -1)}: ${owner.name} — image linked`, () => raw.updateOne({ _id: c._id }, { $set: { image: linked } }));
+      if (!sameRefs(linked, c.image)) await change(`${noun}: ${owner.name} — image linked`, () => raw.updateOne({ _id: c._id }, { $set: { image: linked } }));
     }
   }
 
