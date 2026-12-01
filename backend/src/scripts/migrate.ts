@@ -14,7 +14,10 @@
  *                 own name, price, photos and copy; seed data only fills gaps;
  *                 menswear pieces move into their subcategory
  *   5 Collections from the seed (only missing ones)
- *   6 Pages       old CMS content is kept under `legacy`; Site settings keep
+ *   6 Library     every image/film used by a product, category, craft or
+ *                 collection gets a Files record named after it; storefront
+ *                 files (/images/…) are registered in place, nothing is copied
+ *   7 Pages       old CMS content is kept under `legacy`; Site settings keep
  *                 the WhatsApp/phone/email
  *
  * Nothing written by the current Studio is overwritten, and nothing with
@@ -255,16 +258,20 @@ async function migrateProducts() {
     }
     if (!p.availability) set.availability = s?.status === "ready" ? AvailabilityEnum.READY : AvailabilityEnum.MADE_TO_ORDER;
 
-    // Media: old images[] + video → one ordered media list.
+    // Media: the product's own photos and film first, then the storefront
+    // lookbook photos for the same piece; nothing is dropped, duplicates skipped.
     if (!Array.isArray(p.media) || !(p.media as unknown[]).length) {
       const images = (Array.isArray(p.images) ? (p.images as { url?: string; alt?: string; width?: number; height?: number }[]) : [])
         .filter((i) => i?.url)
         .map((i) => ({ url: i.url!, kind: "image", alt: i.alt ?? "", ...(i.width && { width: i.width }), ...(i.height && { height: i.height }) }));
       const video = str(p.video) ? [{ url: str(p.video), kind: "video", alt: "", ...(str(p.videoPoster) && { poster: str(p.videoPoster) }) }] : [];
-      const media = images.length || video.length ? [...images, ...video] : (s?.images ?? []).map((url) => image(url));
+      const own = [...images, ...video];
+      const seen = new Set(own.map((m) => m.url));
+      const lookbook = (s?.images ?? []).filter((url) => !seen.has(url)).map((url) => image(url)!);
+      const media = [...own, ...lookbook];
       if (media.length) {
         set.media = media;
-        notes.push(`${media.length} media`);
+        notes.push(`${own.length} own + ${lookbook.length} storefront images`);
       }
     }
 
@@ -355,7 +362,7 @@ async function migrateCollections() {
   }
 }
 
-/* ------------------------------------------------------------- 6 Pages */
+/* ------------------------------------------------------------- 7 Pages */
 
 const hasSections = (c: unknown) => Boolean(c && typeof c === "object" && Array.isArray((c as { sections?: unknown }).sections));
 
@@ -400,6 +407,134 @@ async function migratePages() {
   }
 }
 
+/* ----------------------------------------------------------- 6 Library */
+
+const MIME: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  avif: "image/avif",
+  gif: "image/gif",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  mov: "video/quicktime",
+};
+
+/** Alt text that is just a camera or file name ("DSC05215", "image") is replaced by the piece's name. */
+const isFileName = (alt: string) => !alt.trim() || /^(dsc|img|image|screenshot|photo)[\s_-]*\d*/i.test(alt.trim()) || /\.\w{3,4}$/.test(alt.trim());
+
+type Ref = { media?: Id; url: string; kind?: string; alt?: string; poster?: string };
+type Owner = { name: string; folder: string; tags: string[] };
+
+/** url → library record id, built up as records are found or registered. */
+const library = new Map<string, Id>();
+
+/**
+ * Finds the library record for an image (by URL) or registers a storefront
+ * file (/images/…) in place, then names it after the product or category.
+ * Returns the ref with its library id and alt text filled in.
+ */
+async function linkRef(ref: Ref, owner: Owner, position: number): Promise<Ref> {
+  if (!ref?.url) return ref;
+  const raw = MediaModel.collection;
+  const label = position > 0 ? `${owner.name} · ${position + 1}` : owner.name;
+  let id = ref.media ?? library.get(ref.url);
+
+  if (!id) {
+    const found = (await raw.findOne({ url: ref.url }, { projection: { _id: 1 } })) as Doc | null;
+    id = found?._id;
+  }
+  if (!id) {
+    // A storefront file (frontend/public/images): registered where it is, nothing copied.
+    const ext = (ref.url.split("?")[0] ?? "").split(".").pop()?.toLowerCase() ?? "";
+    const kind = ref.kind === "video" || MIME[ext]?.startsWith("video/") ? "video" : "image";
+    const newId = new Types.ObjectId();
+    await change(`files: + "${label}" (${ref.url})`, () =>
+      raw.insertOne({
+        _id: newId,
+        key: `site:${ref.url}`,
+        url: ref.url,
+        kind,
+        originalName: decodeURIComponent(ref.url.split("/").pop() ?? ref.url),
+        mimeType: MIME[ext] ?? (kind === "video" ? "video/mp4" : "image/jpeg"),
+        size: 0,
+        alt: label,
+        folder: owner.folder,
+        tags: owner.tags,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }),
+    );
+    id = newId;
+  } else {
+    // An existing record: give it the piece's name and folder only where it has none.
+    const rec = (await raw.findOne({ _id: id })) as Doc | null;
+    if (rec) {
+      const set: Record<string, unknown> = {};
+      if (isFileName(str(rec.alt))) set.alt = label;
+      if (!str(rec.folder)) set.folder = owner.folder;
+      const tags = [...new Set([...((rec.tags as string[]) ?? []), ...owner.tags])];
+      if (tags.length !== ((rec.tags as string[]) ?? []).length) set.tags = tags;
+      if (Object.keys(set).length) {
+        await change(`files: name "${str(rec.originalName) || ref.url}" → "${str(set.alt ?? rec.alt)}"`, () => raw.updateOne({ _id: id }, { $set: set }));
+      }
+    }
+  }
+  library.set(ref.url, id);
+  return { ...ref, media: id, alt: isFileName(str(ref.alt)) ? label : ref.alt };
+}
+
+const sameRefs = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Every image and film used by the catalogue gets a Files record, linked
+ * from where it is used and named after that product, category, craft or
+ * collection. No file is removed, moved or re-uploaded.
+ */
+async function linkLibrary() {
+  const catSlug = new Map((await CategoryModel.find().select("slug").lean().exec()).map((c) => [String(c._id), c.slug]));
+
+  const products = ProductModel.collection;
+  for (const p of (await products.find().toArray()) as Doc[]) {
+    const media = Array.isArray(p.media) ? (p.media as Ref[]) : [];
+    if (!media.length) continue;
+    const owner = { name: str(p.name), folder: `products/${str(p.slug)}`, tags: [str(p.slug), catSlug.get(String(p.category)) ?? ""].filter(Boolean) };
+    // One at a time, so a photo used twice is registered once.
+    const linked: Ref[] = [];
+    for (const [i, m] of media.entries()) linked.push(await linkRef(m, owner, i));
+    if (!sameRefs(linked, media)) await change(`product: ${owner.name} — ${linked.length} files linked`, () => products.updateOne({ _id: p._id }, { $set: { media: linked } }));
+  }
+
+  for (const [model, folder] of [[CategoryModel, "categories"], [TermModel, "crafts"]] as const) {
+    const raw = model.collection;
+    for (const c of (await raw.find({ "image.url": { $exists: true } }).toArray()) as Doc[]) {
+      const owner = { name: str(c.name), folder: `${folder}/${str(c.slug)}`, tags: [str(c.slug)] };
+      const linked = await linkRef(c.image as Ref, owner, 0);
+      if (!sameRefs(linked, c.image)) await change(`${folder.slice(0, -1)}: ${owner.name} — image linked`, () => raw.updateOne({ _id: c._id }, { $set: { image: linked } }));
+    }
+  }
+
+  const collections = CollectionModel.collection;
+  for (const c of (await collections.find().toArray()) as Doc[]) {
+    const owner = { name: str(c.name), folder: `collections/${str(c.slug)}`, tags: [str(c.slug)] };
+    const set: Record<string, unknown> = {};
+    for (const k of ["hero", "heroVideo"] as const) {
+      if ((c[k] as Ref | undefined)?.url) {
+        const linked = await linkRef(c[k] as Ref, { ...owner, name: k === "hero" ? owner.name : `${owner.name} film` }, 0);
+        if (!sameRefs(linked, c[k])) set[k] = linked;
+      }
+    }
+    const looks = Array.isArray(c.looks) ? (c.looks as { image?: Ref }[]) : [];
+    const linkedLooks: { image?: Ref }[] = [];
+    for (const [i, l] of looks.entries()) {
+      linkedLooks.push(l.image?.url ? { ...l, image: await linkRef(l.image, { ...owner, name: `${owner.name} look` }, i) } : l);
+    }
+    if (!sameRefs(linkedLooks, looks)) set.looks = linkedLooks;
+    if (Object.keys(set).length) await change(`collection: ${owner.name} — files linked`, () => collections.updateOne({ _id: c._id }, { $set: set }));
+  }
+}
+
 /* --------------------------------------------------------------- main */
 
 async function main() {
@@ -412,6 +547,7 @@ async function main() {
   await migrateProducts();
   await pruneStarterCategories();
   await migrateCollections();
+  await linkLibrary();
   await migratePages();
 
   console.log(changes.length ? `\n${changes.map((c) => `  • ${c}`).join("\n")}\n` : "\n  Already up to date.\n");

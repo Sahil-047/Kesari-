@@ -123,8 +123,12 @@ class MediaUseCase {
     const media = await this.getOrThrow(id);
     const used = await this.usage(id);
     if (used) throw CustomError.conflict(`This file is used in ${used} place${used > 1 ? "s" : ""}. Remove it there first.`);
-    const { client, bucket } = getStorage();
-    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: media.key }));
+    // Storefront files registered by the migration ("site:/images/…") live in the
+    // frontend, not S3: only the library record is removed, never the file.
+    if (!media.key.startsWith("site:")) {
+      const { client, bucket } = getStorage();
+      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: media.key }));
+    }
     await MediaModel.findByIdAndDelete(id).exec();
   }
 
