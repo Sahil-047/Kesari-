@@ -258,20 +258,33 @@ async function migrateProducts() {
     }
     if (!p.availability) set.availability = s?.status === "ready" ? AvailabilityEnum.READY : AvailabilityEnum.MADE_TO_ORDER;
 
-    // Media: the product's own photos and film first, then the storefront
-    // lookbook photos for the same piece; nothing is dropped, duplicates skipped.
-    if (!Array.isArray(p.media) || !(p.media as unknown[]).length) {
+    // Media: the product's own photos and film always lead, then the storefront
+    // lookbook photos. Nothing is dropped and no URL appears twice. Own photos
+    // missing from an existing media list (e.g. one an earlier seed filled
+    // with lookbook photos only) are put back in front of it.
+    {
       const images = (Array.isArray(p.images) ? (p.images as { url?: string; alt?: string; width?: number; height?: number }[]) : [])
         .filter((i) => i?.url)
         .map((i) => ({ url: i.url!, kind: "image", alt: i.alt ?? "", ...(i.width && { width: i.width }), ...(i.height && { height: i.height }) }));
       const video = str(p.video) ? [{ url: str(p.video), kind: "video", alt: "", ...(str(p.videoPoster) && { poster: str(p.videoPoster) }) }] : [];
       const own = [...images, ...video];
-      const seen = new Set(own.map((m) => m.url));
-      const lookbook = (s?.images ?? []).filter((url) => !seen.has(url)).map((url) => image(url)!);
-      const media = [...own, ...lookbook];
-      if (media.length) {
-        set.media = media;
-        notes.push(`${own.length} own + ${lookbook.length} storefront images`);
+      const current = Array.isArray(p.media) ? (p.media as Ref[]) : [];
+
+      if (!current.length) {
+        const seen = new Set(own.map((m) => m.url));
+        const lookbook = (s?.images ?? []).filter((url) => !seen.has(url)).map((url) => image(url)!);
+        const media = [...own, ...lookbook];
+        if (media.length) {
+          set.media = media;
+          notes.push(`${own.length} own + ${lookbook.length} storefront images`);
+        }
+      } else {
+        const have = new Set(current.map((m) => m.url));
+        const missing = own.filter((m) => !have.has(m.url));
+        if (missing.length) {
+          set.media = [...missing, ...current];
+          notes.push(`${missing.length} own photo${missing.length > 1 ? "s" : ""} put back in front of ${current.length} storefront images`);
+        }
       }
     }
 
