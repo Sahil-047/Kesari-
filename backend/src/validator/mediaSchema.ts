@@ -1,25 +1,44 @@
 import * as yup from "yup";
-import { blankToUndefined, paginationQuery } from "./commonSchema.js";
+import { MediaKindEnum } from "../util/enum/catalogue.enum.js";
+import { assetUrl, blankToUndefined, paginationQuery } from "./commonSchema.js";
 
-/** Multipart text fields sent alongside the uploaded file. */
-export const uploadMediaSchema = yup.object({
-  alt: yup.string().trim().max(300).default(""),
-  /** Optional subfolder under media/, e.g. products/soft-ivory. */
-  folder: yup
+const folder = () =>
+  yup
     .string()
     .trim()
     .transform(blankToUndefined)
     .max(120)
     .matches(/^[a-z0-9]+(?:[/_-][a-z0-9]+)*$/i, "Use letters, numbers, /, -, _ only")
-    .optional(),
+    .optional();
+
+/** Comma-separated in multipart forms, an array in JSON. */
+const tags = () =>
+  yup
+    .array(yup.string().trim().lowercase().min(1).max(40).required())
+    .transform((v, raw) => (typeof raw === "string" ? raw.split(",").map((t) => t.trim()).filter(Boolean) : v))
+    .max(20);
+
+/** Multipart text fields sent alongside the uploaded file. Dimensions are read in the browser. */
+export const uploadMediaSchema = yup.object({
+  alt: yup.string().trim().max(300).default(""),
+  folder: folder(),
+  tags: tags().default([]),
+  width: yup.number().integer().positive().transform(blankToUndefined).optional(),
+  height: yup.number().integer().positive().transform(blankToUndefined).optional(),
+  duration: yup.number().min(0).transform(blankToUndefined).optional(),
 });
 
 export const updateMediaSchema = yup.object({
-  alt: yup.string().trim().max(300).required(),
+  alt: yup.string().trim().max(300).optional(),
+  folder: folder(),
+  tags: tags().optional(),
+  poster: assetUrl().optional(),
 });
 
 export const listMediaSchema = paginationQuery.shape({
-  type: yup.string().oneOf(["image", "video"] as const).optional(),
+  type: yup.string().oneOf(Object.values(MediaKindEnum)).optional(),
+  folder: folder(),
+  search: yup.string().trim().max(100).optional(),
 });
 
 export type UploadMediaInput = yup.InferType<typeof uploadMediaSchema>;

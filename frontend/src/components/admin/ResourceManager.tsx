@@ -24,7 +24,6 @@ import {
   type TableColumnsType,
 } from "antd";
 import { useCallback, useEffect, useState } from "react";
-import { revalidateProducts } from "@/app/admin/content/actions";
 import { STATUS_TONE } from "@/lib/admin/format";
 import { STUDIO } from "./AdminProviders";
 import FieldInput, { optionLabel } from "./FieldInput";
@@ -139,15 +138,6 @@ function toPayload(config: ResourceConfig, values: Record<string, unknown>, isNe
 
 const WIDE_TYPES = ["images", "image", "video", "textarea", "list"];
 
-/** The save already succeeded; a failed cache refresh only delays the storefront by seconds. */
-async function refreshStorefront(productId?: string) {
-  try {
-    await revalidateProducts(productId);
-  } catch {
-    /* storefront cache expires on its own */
-  }
-}
-
 /** List + edit screen for one resource: Ant Table, filters, and a Drawer form. */
 export default function ResourceManager({ config, description }: { config: ResourceConfig; description?: string }) {
   const { message } = App.useApp();
@@ -230,25 +220,9 @@ export default function ResourceManager({ config, description }: { config: Resou
     setFormError(null);
     try {
       const payload = toPayload(config, values, isNew);
-      // Always send placements (including []) so unticked surfaces clear on the API.
-      if (config.fields.some((f) => f.name === "placements")) {
-        payload.placements = Array.isArray(values.placements) ? values.placements : [];
-      }
-      const saved = isNew
-        ? await api.post<{ id: string }>(base, payload)
-        : await api.patch<{ id: string }>(`${base}/${editing.id}`, payload);
-      if (config.revalidate === "products") {
-        await refreshStorefront(saved?.id);
-        try {
-          const { syncPlacedChaptersFromProduct } = await import("@/lib/admin/placedChapters");
-          await syncPlacedChaptersFromProduct({
-            id: saved.id,
-            placements: Array.isArray(payload.placements) ? (payload.placements as string[]) : [],
-          });
-        } catch {
-          /* chapter sync is best-effort; storefront still merges by placement */
-        }
-      }
+      await (isNew
+        ? api.post<{ id: string }>(base, payload)
+        : api.patch<{ id: string }>(`${base}/${editing.id}`, payload));
       const noun = config.singular.charAt(0).toUpperCase() + config.singular.slice(1);
       message.success(isNew ? `${noun} created` : "Changes saved");
       setEditing(null);
@@ -267,7 +241,6 @@ export default function ResourceManager({ config, description }: { config: Resou
     if (!editing || editing === "new") return;
     try {
       await api.delete(`${base}/${editing.id}`);
-      if (config.revalidate === "products") await refreshStorefront(editing.id);
       message.success("Deleted");
       setEditing(null);
       await load();
@@ -386,7 +359,7 @@ export default function ResourceManager({ config, description }: { config: Resou
       <Drawer
         open={editing !== null}
         onClose={() => setEditing(null)}
-        width={drawerWide ? 720 : "100%"}
+        size={drawerWide ? 720 : "100%"}
         className="studio-form-drawer"
         title={drawerTitle}
         destroyOnHidden

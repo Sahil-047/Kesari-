@@ -14,6 +14,8 @@ const orderItemSchema = new Schema<IOrderItem>(
     slug: { type: String, trim: true },
     name: { type: String, required: true, trim: true, maxlength: 200 },
     image: { type: String, trim: true },
+    size: { type: String, trim: true, maxlength: 20 },
+    option: { type: String, trim: true, maxlength: 200 },
     priceInr: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 1 },
   },

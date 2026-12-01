@@ -177,7 +177,7 @@ export default function SalesDashboardPage() {
             size="small"
             direction={isNarrow ? "vertical" : "horizontal"}
             current={productTotal ? 1 : 0}
-            onChange={(i) => router.push(i === 0 ? "/admin/products" : "/admin/content")}
+            onChange={(i) => router.push(i === 0 ? "/admin/products" : "/admin/pages")}
             items={[
               {
                 title: "Catalogue",
@@ -194,7 +194,7 @@ export default function SalesDashboardPage() {
           />
         </Card>
 
-        {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
+        {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
         <Row gutter={[16, 16]}>
           <Col xs={12} lg={8} xl={4}>

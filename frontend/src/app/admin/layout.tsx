@@ -2,6 +2,7 @@ import AdminProviders from "@/components/admin/AdminProviders";
 import AdminShell from "@/components/admin/AdminShell";
 import { AuthProvider } from "@/components/admin/AuthProvider";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./admin.css";
 
 export const metadata: Metadata = {
@@ -16,11 +17,14 @@ export const metadata: Metadata = {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="studio" data-lenis-prevent>
-      <AdminProviders>
-        <AuthProvider>
-          <AdminShell>{children}</AdminShell>
-        </AuthProvider>
-      </AdminProviders>
+      {/* Ant Design generates random ids on render; render the studio per request. */}
+      <Suspense fallback={null}>
+        <AdminProviders>
+          <AuthProvider>
+            <AdminShell>{children}</AdminShell>
+          </AuthProvider>
+        </AdminProviders>
+      </Suspense>
     </div>
   );
 }

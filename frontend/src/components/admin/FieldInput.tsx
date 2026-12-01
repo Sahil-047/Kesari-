@@ -34,7 +34,6 @@ import {
 } from "antd";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
-import CategorySelect from "./CategorySelect";
 import ImageCropModal from "./ImageCropModal";
 import MediaDrop, { uploadToLibrary } from "./MediaDrop";
 import StatusTag from "./StatusTag";
@@ -300,15 +299,6 @@ export default function FieldInput({ field, value, onChange, uploadFolder }: Pro
           placeholder="—"
           onChange={(v) => onChange(v ?? "")}
           options={field.options?.map((o) => ({ value: o, label: optionLabel(o) }))}
-        />
-      );
-    case "category":
-      return (
-        <CategorySelect
-          value={value ? String(value) : ""}
-          onChange={onChange}
-          disabled={disabled}
-          required={field.required}
         />
       );
     case "boolean":

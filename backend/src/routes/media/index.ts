@@ -35,6 +35,19 @@ router.post(
   MediaController.uploadMedia,
 );
 router.get(
+  "/admin/media/folders",
+  authenticate,
+  authorize(MODULE, PermissionEnum.VIEW),
+  MediaController.listFolders,
+);
+router.get(
+  "/admin/media/:id/usage",
+  authenticate,
+  authorize(MODULE, PermissionEnum.VIEW),
+  validateRequest({ schema: idParams, type: PayloadType.PARAMS }),
+  MediaController.getUsage,
+);
+router.get(
   "/admin/media/:id",
   authenticate,
   authorize(MODULE, PermissionEnum.VIEW),

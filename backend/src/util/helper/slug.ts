@@ -18,10 +18,15 @@ export function slugify(value: string): string {
  */
 export async function resolveSlug<T>(
   model: Model<T>,
-  { explicit, source, excludeId }: { explicit?: string; source: string; excludeId?: string },
+  {
+    explicit,
+    source,
+    excludeId,
+    scope = {},
+  }: { explicit?: string; source: string; excludeId?: string; scope?: Record<string, unknown> },
 ): Promise<string> {
   if (explicit) {
-    const taken = await model.findOne({ slug: explicit }).select("_id").exec();
+    const taken = await model.findOne({ ...scope, slug: explicit }).select("_id").exec();
     if (taken && String(taken._id) !== excludeId) {
       throw CustomError.conflict(`Slug "${explicit}" is already in use`);
     }
@@ -30,7 +35,7 @@ export async function resolveSlug<T>(
 
   const base = slugify(source) || "item";
   let candidate = base;
-  for (let n = 2; await model.exists({ slug: candidate }); n++) {
+  for (let n = 2; await model.exists({ ...scope, slug: candidate }); n++) {
     candidate = `${base}-${n}`;
   }
   return candidate;

@@ -42,6 +42,10 @@ export const createOrderRequestSchema = yup.object({
         .object({
           slug: slug().required(),
           quantity: yup.number().integer().min(1).max(10).default(1),
+          size: yup.string().trim().max(20).optional(),
+          /** A price option label from the product (e.g. "Lehenga + blouse"). */
+          option: yup.string().trim().max(80).optional(),
+          addOns: yup.array(yup.string().trim().max(80).required()).max(10).default([]),
         })
         .required(),
     )

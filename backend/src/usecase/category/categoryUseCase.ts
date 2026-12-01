@@ -1,80 +1,48 @@
+import type { Types } from "mongoose";
 import CategoryModel from "../../model/category.model.js";
 import ProductModel from "../../model/product.model.js";
 import CustomError from "../../util/helper/customError.js";
-import { slugify } from "../../util/helper/slug.js";
-
-const STARTER: { name: string; slug: string }[] = [
-  { name: "Lehenga", slug: "lehenga" },
-  { name: "Dress", slug: "dress" },
-  { name: "Saree", slug: "saree" },
-  { name: "Sherwani", slug: "sherwani" },
-  { name: "Kurta", slug: "kurta" },
-  { name: "Bandhgala", slug: "bandhgala" },
-  { name: "Menswear", slug: "menswear" },
-];
-
-function titleFromSlug(slug: string) {
-  return slug
-    .split("-")
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
 
 /**
- * Master catalogue categories — written only via product create/update
- * (`ensureCategory`). The options API is read-only for Studio pickers.
+ * Category tree rules. The tree is two levels deep: top-level categories
+ * (Lehengas, Menswear) and their subcategories (Sherwanis, Kurta sets).
  */
 class CategoryUseCase {
-  /** Seed starters once, then backfill any free-text product categories. */
-  async syncFromProducts() {
-    const count = await CategoryModel.countDocuments().exec();
-    if (count === 0) {
-      await CategoryModel.insertMany(
-        STARTER.map((row, i) => ({ ...row, sortOrder: i, isActive: true })),
-        { ordered: false },
-      ).catch(() => undefined);
-    }
-
-    const used = await ProductModel.distinct("category").exec();
-    for (const raw of used) {
-      if (typeof raw !== "string" || !raw.trim()) continue;
-      await this.ensureCategory(raw);
-    }
-  }
-
   /**
-   * Upsert by slug when a product names a category.
-   * Returns the normalised slug stored on the product.
+   * Validates a parent change and makes a subcategory share its parent's
+   * department, so navigation never splits a branch across Women/Men.
    */
-  async ensureCategory(label: string): Promise<string> {
-    const trimmed = label.trim();
-    if (!trimmed) throw new CustomError("Category is required");
-    const slug = slugify(trimmed) || "category";
-    const existing = await CategoryModel.findOne({ slug }).exec();
-    if (existing) {
-      if (!existing.isActive) {
-        existing.isActive = true;
-        await existing.save();
-      }
-      return existing.slug;
+  async checkParent(body: Record<string, unknown>, id?: string) {
+    const parentId = body.parent as string | null | undefined;
+    if (!parentId) return;
+    if (parentId === id) throw new CustomError("A category cannot sit under itself");
+
+    const parent = await CategoryModel.findById(parentId).select("parent department").lean().exec();
+    if (!parent) throw new CustomError("The parent category no longer exists");
+    if (parent.parent) throw new CustomError("Subcategories can only sit under a top-level category");
+    if (id && (await CategoryModel.exists({ parent: id }))) {
+      throw new CustomError("This category has subcategories, so it must stay top-level");
     }
-    await CategoryModel.create({
-      slug,
-      name: /[A-Z]/.test(trimmed) ? trimmed : titleFromSlug(slug),
-      sortOrder: await CategoryModel.countDocuments().exec(),
-      isActive: true,
-    });
-    return slug;
+    body.department = parent.department;
   }
 
-  /** Compact list for product / page editors. */
-  async listActiveOptions() {
-    await this.syncFromProducts();
-    return CategoryModel.find({ isActive: true })
-      .sort({ sortOrder: 1, name: 1 })
-      .select("name slug")
-      .exec();
+  /** Keeps subcategories in the same department when a parent's department changes. */
+  async syncChildren(id: string, body: Record<string, unknown>) {
+    if (body.department) await CategoryModel.updateMany({ parent: id }, { $set: { department: body.department } }).exec();
+  }
+
+  /** Blocks deleting a category that still has subcategories or products. */
+  async assertDeletable(id: string) {
+    const children = await CategoryModel.countDocuments({ parent: id }).exec();
+    if (children) throw CustomError.conflict(`Move or delete its ${children} subcategor${children > 1 ? "ies" : "y"} first`);
+    const products = await ProductModel.countDocuments({ category: id }).exec();
+    if (products) throw CustomError.conflict(`Move or delete the ${products} product${products > 1 ? "s" : ""} in this category first`);
+  }
+
+  /** A category and its subcategories: filtering by Menswear includes Sherwanis. */
+  async withChildren(id: string): Promise<(Types.ObjectId | string)[]> {
+    const children = await CategoryModel.find({ parent: id }).select("_id").lean().exec();
+    return [id, ...children.map((c) => c._id)];
   }
 }
 

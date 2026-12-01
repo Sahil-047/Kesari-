@@ -1,7 +1,7 @@
 import mongoose, { Schema } from "mongoose";
-import { BuyActionEnum, PRODUCT_SIZE_LABELS, ProductStatusEnum } from "../util/enum/product.enum.js";
+import { AvailabilityEnum, PRODUCT_SIZE_LABELS, ProductStatusEnum } from "../util/enum/product.enum.js";
 import type { IProduct } from "../util/interface/catalogue.interface.js";
-import { baseSchemaOptions, imageSchema } from "./shared.js";
+import { baseSchemaOptions, mediaRefSchema, seoSchema } from "./shared.js";
 
 const defaultSizeStock = () => PRODUCT_SIZE_LABELS.map((size) => ({ size, quantity: 1 }));
 
@@ -13,44 +13,67 @@ const sizeStockSchema = new Schema(
   { _id: false },
 );
 
+const priceOptionSchema = new Schema(
+  {
+    label: { type: String, required: true, trim: true, maxlength: 80 },
+    priceInr: { type: Number, required: true, min: 0 },
+  },
+  { _id: false },
+);
+
+const addOnSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    priceInr: { type: Number, required: true, min: 0 },
+  },
+  { _id: false },
+);
+
+const termRefs = { type: [{ type: Schema.Types.ObjectId, ref: "Term" }], default: [] };
+
+/** Step 2 of the master tree: a product is always added under a category. */
 const productSchema = new Schema<IProduct>(
   {
+    code: { type: String, trim: true, uppercase: true, unique: true, sparse: true },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     name: { type: String, required: true, trim: true, maxlength: 160 },
-    category: { type: String, required: true, trim: true, maxlength: 80 },
-    craft: { type: String, default: "", trim: true, maxlength: 120 },
+    category: { type: Schema.Types.ObjectId, ref: "Category", required: true, index: true },
+    garmentType: { type: String, default: "", trim: true, maxlength: 80 },
+    status: {
+      type: String,
+      enum: Object.values(ProductStatusEnum),
+      default: ProductStatusEnum.DRAFT,
+      index: true,
+    },
+    availability: {
+      type: String,
+      enum: Object.values(AvailabilityEnum),
+      default: AvailabilityEnum.MADE_TO_ORDER,
+    },
     priceInr: { type: Number, required: true, min: 0 },
-    blouseName: { type: String, default: "Blouse", trim: true, maxlength: 80 },
-    blousePriceInr: { type: Number, default: 0, min: 0 },
-    dupattaName: { type: String, default: "Dupatta", trim: true, maxlength: 80 },
-    dupattaPriceInr: { type: Number, default: 0, min: 0 },
     description: { type: String, default: "", maxlength: 4000 },
     details: { type: [String], default: [] },
-    note: { type: String, maxlength: 1000 },
-    images: { type: [imageSchema], default: [] },
-    video: { type: String, trim: true },
-    videoPoster: { type: String, trim: true },
-    sizeGuideImage: { type: String, trim: true },
-    buyAction: { type: String, enum: Object.values(BuyActionEnum), default: BuyActionEnum.BUY_NOW },
+    media: { type: [mediaRefSchema], default: [] },
+    crafts: termRefs,
+    occasions: termRefs,
+    fabrics: termRefs,
+    colour: { type: Schema.Types.ObjectId, ref: "Term" },
+    priceOptions: { type: [priceOptionSchema], default: [] },
+    addOns: { type: [addOnSchema], default: [] },
     sizing: {
       enabled: { type: Boolean, default: true },
       allowCustom: { type: Boolean, default: true },
       stock: { type: [sizeStockSchema], default: defaultSizeStock },
     },
-    featured: { type: Boolean, default: false },
-    placements: { type: [String], default: ["shop"] },
-    status: {
-      type: String,
-      enum: Object.values(ProductStatusEnum),
-      default: ProductStatusEnum.INACTIVE,
-      index: true,
-    },
+    newArrival: { type: Boolean, default: false },
+    sortOrder: { type: Number, default: 0 },
+    seo: { type: seoSchema },
   },
   baseSchemaOptions,
 );
 
-productSchema.index({ status: 1, category: 1 });
-productSchema.index({ name: "text", craft: "text", category: "text" });
+productSchema.index({ status: 1, category: 1, sortOrder: 1 });
+productSchema.index({ name: "text", code: "text", description: "text" });
 
 const ProductModel = mongoose.model<IProduct>("Product", productSchema);
 

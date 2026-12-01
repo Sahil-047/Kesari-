@@ -1,138 +1,117 @@
 import type { FilterQuery } from "mongoose";
-import ProductModel from "../../model/product.model.js";
+import { revalidateStorefront } from "../../lib/storefront/revalidate.js";
+import CategoryModel from "../../model/category.model.js";
 import CategoryUseCase from "../category/categoryUseCase.js";
-import { ProductPlacementEnum } from "../../util/enum/placement.enum.js";
-import { ACTIVE_PRODUCT_STATUSES } from "../../util/enum/product.enum.js";
+import CollectionModel from "../../model/collection.model.js";
+import ProductModel from "../../model/product.model.js";
+import { CacheTag } from "../../util/enum/catalogue.enum.js";
+import { ProductStatusEnum } from "../../util/enum/product.enum.js";
 import CustomError from "../../util/helper/customError.js";
-import { paginate } from "../../util/helper/paginate.js";
+import { cursorPaginate } from "../../util/helper/paginate.js";
 import { inList, searchFilter } from "../../util/helper/regex.js";
 import { resolveSlug } from "../../util/helper/slug.js";
 import type { IProduct } from "../../util/interface/catalogue.interface.js";
-import type {
-  CreateProductInput,
-  ListProductsQuery,
-  UpdateProductInput,
-} from "../../validator/productSchema.js";
+import type { BulkStatusInput, ListProductsQuery, ProductInput } from "../../validator/catalogueSchema.js";
 
-type Visibility = { onlyActive: boolean };
-
-/** A Mongo ObjectId in its 24-hex string form. */
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
-
-/** Keep `featured` aligned with the home placement checkbox. */
-function withPlacementFlags<T extends { placements?: string[] | null; featured?: boolean }>(input: T) {
-  const placements = [...new Set(input.placements ?? [])];
-  if (input.featured === true && !placements.includes(ProductPlacementEnum.HOME)) {
-    placements.push(ProductPlacementEnum.HOME);
+/** Splits a PATCH body into $set and $unset (null clears an optional field). */
+function toUpdate(input: Record<string, unknown>) {
+  const $set: Record<string, unknown> = {};
+  const $unset: Record<string, 1> = {};
+  for (const [k, v] of Object.entries(input)) {
+    if (v === null) $unset[k] = 1;
+    else if (v !== undefined) $set[k] = v;
   }
-  if (input.featured === false) {
-    const withoutHome = placements.filter((p) => p !== ProductPlacementEnum.HOME);
-    return { ...input, placements: withoutHome, featured: false };
-  }
-  return {
-    ...input,
-    placements,
-    featured: placements.includes(ProductPlacementEnum.HOME),
-  };
+  return { $set, $unset };
 }
 
-/** The catalogue: every piece the house sells. */
+/** Products: always created under a category from the master list. */
 class ProductUseCase {
-  private buildFilter(query: ListProductsQuery, onlyActive: boolean): FilterQuery<IProduct> {
-    return {
-      ...(onlyActive
-        ? { status: inList(ACTIVE_PRODUCT_STATUSES) }
-        : query.status && { status: query.status }),
-      ...(query.category && { category: query.category }),
-      ...(query.craft && { craft: query.craft }),
-      ...(query.featured !== undefined && { featured: query.featured }),
-      ...(query.placement && { placements: query.placement }),
-      ...(query.search && searchFilter(["name", "craft", "category"], query.search)),
-    };
-  }
-
   private async getOrThrow(id: string) {
     const product = await ProductModel.findById(id).exec();
     if (!product) throw CustomError.notFound("Product");
     return product;
   }
 
-  listProducts(query: ListProductsQuery, { onlyActive }: Visibility) {
-    return paginate(ProductModel, {
-      filter: this.buildFilter(query, onlyActive),
-      page: query.page,
+  private async assertCategory(id: string | undefined) {
+    if (id && !(await CategoryModel.exists({ _id: id }))) {
+      throw new CustomError("Choose a category from the master list");
+    }
+  }
+
+  async list(query: ListProductsQuery) {
+    const filter: FilterQuery<IProduct> = {
+      ...(query.status && { status: query.status }),
+      // A top-level category includes its subcategories.
+      ...(query.category && { category: inList(await CategoryUseCase.withChildren(query.category)) }),
+      ...(query.availability && { availability: query.availability }),
+      ...(query.search && searchFilter(["name", "code", "slug"], query.search)),
+    };
+    return cursorPaginate(ProductModel, {
+      filter,
       limit: query.limit,
+      after: query.after,
+      before: query.before,
+      populate: { path: "category", select: "name slug" },
     });
   }
 
-  async getProductBySlug(slug: string, { onlyActive }: Visibility) {
-    const product = await ProductModel.findOne({
-      slug,
-      ...(onlyActive && { status: inList(ACTIVE_PRODUCT_STATUSES) }),
-    }).exec();
-    if (!product) throw CustomError.notFound("Product");
-    return product;
-  }
-
-  /**
-   * Public product page lookup: the storefront links by product id
-   * (/product/<id>); a slug still resolves so older links keep working.
-   */
-  async getActiveProductByKey(key: string) {
-    const visible = { status: inList(ACTIVE_PRODUCT_STATUSES) };
-    if (OBJECT_ID.test(key)) {
-      const byId = await ProductModel.findOne({ _id: key, ...visible }).exec();
-      if (byId) return byId;
-    }
-    const bySlug = await ProductModel.findOne({ slug: key.toLowerCase(), ...visible }).exec();
-    if (!bySlug) throw CustomError.notFound("Product");
-    return bySlug;
-  }
-
-  getProduct(id: string) {
+  get(id: string) {
     return this.getOrThrow(id);
+  }
+
+  async create(input: ProductInput) {
+    await this.assertCategory(input.category);
+    const slug = await resolveSlug(ProductModel, { explicit: input.slug, source: input.name ?? "" });
+    const created = await ProductModel.create({ ...input, slug });
+    revalidateStorefront(CacheTag.CATALOGUE);
+    return created;
+  }
+
+  async update(id: string, input: ProductInput) {
+    const product = await this.getOrThrow(id);
+    await this.assertCategory(input.category);
+    if (input.slug && input.slug !== product.slug) {
+      input.slug = await resolveSlug(ProductModel, { explicit: input.slug, source: product.name, excludeId: id });
+    }
+    const updated = await ProductModel.findByIdAndUpdate(id, toUpdate(input), {
+      new: true,
+      runValidators: true,
+    }).exec();
+    revalidateStorefront(CacheTag.CATALOGUE);
+    return updated;
+  }
+
+  /** Copies a product as a draft, Shopify-style, for quick variations. */
+  async duplicate(id: string) {
+    const source = (await this.getOrThrow(id)).toObject() as unknown as Record<string, unknown>;
+    delete source.id;
+    delete source._id;
+    delete source.code;
+    delete source.createdAt;
+    delete source.updatedAt;
+    const name = `${String(source.name)} (copy)`;
+    const slug = await resolveSlug(ProductModel, { source: name });
+    return ProductModel.create({ ...source, name, slug, status: ProductStatusEnum.DRAFT });
+  }
+
+  async bulkStatus({ ids, status }: BulkStatusInput) {
+    const result = await ProductModel.updateMany({ _id: inList(ids) }, { $set: { status } }).exec();
+    revalidateStorefront(CacheTag.CATALOGUE);
+    return { updated: result.modifiedCount };
+  }
+
+  async remove(id: string) {
+    await this.getOrThrow(id);
+    await Promise.all([
+      ProductModel.findByIdAndDelete(id).exec(),
+      CollectionModel.updateMany({}, { $pull: { products: id, looks: { product: id } } }).exec(),
+    ]);
+    revalidateStorefront(CacheTag.CATALOGUE);
   }
 
   /** Active products for these slugs; used to price order requests. */
   findActiveBySlugs(slugs: string[]) {
-    return ProductModel.find({
-      slug: inList(slugs),
-      status: inList(ACTIVE_PRODUCT_STATUSES),
-    }).exec();
-  }
-
-  async createProduct(input: CreateProductInput) {
-    const slug = await resolveSlug(ProductModel, { explicit: input.slug, source: input.name });
-    const category = await CategoryUseCase.ensureCategory(input.category);
-    const body = withPlacementFlags({ ...input, category });
-    return ProductModel.create({ ...body, slug });
-  }
-
-  async updateProduct(id: string, input: UpdateProductInput) {
-    const product = await this.getOrThrow(id);
-    const slug =
-      input.slug && input.slug !== product.slug
-        ? await resolveSlug(ProductModel, { explicit: input.slug, source: product.name, excludeId: id })
-        : undefined;
-    const category =
-      input.category !== undefined ? await CategoryUseCase.ensureCategory(input.category) : undefined;
-    const body =
-      input.placements !== undefined || input.featured !== undefined
-        ? withPlacementFlags({
-            placements: input.placements ?? product.placements ?? [],
-            featured: input.featured,
-          })
-        : {};
-    return ProductModel.findByIdAndUpdate(
-      id,
-      { ...input, ...body, ...(slug && { slug }), ...(category && { category }) },
-      { new: true, runValidators: true },
-    ).exec();
-  }
-
-  async deleteProduct(id: string) {
-    await this.getOrThrow(id);
-    await ProductModel.findByIdAndDelete(id).exec();
+    return ProductModel.find({ slug: inList(slugs), status: ProductStatusEnum.ACTIVE }).exec();
   }
 }
 

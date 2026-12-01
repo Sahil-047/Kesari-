@@ -14,20 +14,40 @@ function hasUnsafeKey(value: unknown): boolean {
   return false;
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
+const id = () => yup.string().trim().matches(/^[a-z0-9_-]{1,40}$/i, "Invalid id").required();
+const type = () => yup.string().trim().matches(/^[a-z][a-z0-9-]{1,40}$/, "Invalid type").required();
+const settings = () => yup.object().default({}).test("safe", 'Keys may not start with "$" or contain "."', (v) => !hasUnsafeKey(v));
 
 export const pageSlugParams = yup.object({
   slug: yup.string().oneOf(Object.values(PageSlugEnum)).required(),
 });
 
-/** Section content is shaped by the CMS page definitions; the API stores it as given. */
+/**
+ * A page is an ordered list of sections, each with settings and blocks.
+ * Which section types exist (and their fields) is defined by the storefront's
+ * section registry; the API checks the shape, not the field names.
+ */
 export const saveDraftSchema = yup.object({
   content: yup
-    .mixed<Record<string, unknown>>()
+    .object({
+      sections: yup
+        .array(
+          yup.object({
+            id: id(),
+            type: type(),
+            enabled: yup.boolean().default(true),
+            settings: settings(),
+            blocks: yup.array(yup.object({ id: id(), type: type(), settings: settings() })).max(50).default([]),
+          }),
+        )
+        .max(40)
+        .required(),
+      seo: yup
+        .object({ title: yup.string().trim().max(120).optional(), description: yup.string().trim().max(320).optional() })
+        .default(undefined)
+        .optional(),
+    })
     .required()
-    .test("object", "Content must be an object", isRecord)
-    .test("safeKeys", 'Keys may not start with "$" or contain "."', (c) => !hasUnsafeKey(c))
     .test("size", "Page content is too large", (c) => JSON.stringify(c).length <= MAX_CONTENT_BYTES),
 });
 

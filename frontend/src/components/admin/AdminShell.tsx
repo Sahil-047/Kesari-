@@ -1,7 +1,10 @@
 "use client";
 
 import {
+  AppstoreOutlined,
   BarChartOutlined,
+  FileTextOutlined,
+  TagsOutlined,
   ExportOutlined,
   FileImageOutlined,
   FormOutlined,
@@ -49,20 +52,22 @@ type NavItem = {
 
 const NAV: { heading?: string; items: NavItem[] }[] = [
   { items: [{ href: "/admin", label: "Dashboard", icon: <BarChartOutlined /> }] },
+  { items: [{ href: "/admin/orders", label: "Orders", icon: <ShoppingOutlined />, badge: "orders" }] },
   {
     heading: "Catalogue",
     items: [
+      { href: "/admin/categories", label: "Categories", icon: <AppstoreOutlined /> },
       { href: "/admin/products", label: "Products", icon: <SkinOutlined /> },
-      { href: "/admin/media", label: "Media library", icon: <FileImageOutlined /> },
+      { href: "/admin/collections", label: "Collections", icon: <FileTextOutlined /> },
+      { href: "/admin/attributes", label: "Attributes", icon: <TagsOutlined /> },
     ],
   },
   {
-    heading: "Website",
-    items: [{ href: "/admin/content", label: "Pages", icon: <FormOutlined /> }],
-  },
-  {
-    heading: "Sales",
-    items: [{ href: "/admin/orders", label: "Orders", icon: <ShoppingOutlined />, badge: "orders" }],
+    heading: "Content",
+    items: [
+      { href: "/admin/media", label: "Files", icon: <FileImageOutlined /> },
+      { href: "/admin/pages", label: "Pages", icon: <FormOutlined /> },
+    ],
   },
   {
     heading: "House",
@@ -230,7 +235,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           placement="left"
           open={mobileOpen}
           onClose={() => setMobileOpen(false)}
-          width={288}
+          size={288}
           closable={false}
           className="studio-nav-drawer"
           styles={{ body: { padding: 0, background: STUDIO.surface } }}

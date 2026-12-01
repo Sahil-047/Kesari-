@@ -1,71 +1,159 @@
-import { Router } from "express";
-import ProductController from "../../controller/product/productController.js";
+import { Router, type RequestHandler } from "express";
+import { crudRouter } from "../../lib/crud/crudRouter.js";
 import { authenticate } from "../../middleware/authenticate.js";
 import { authorize } from "../../middleware/authorize.js";
+import { publicCache } from "../../middleware/publicCache.js";
 import { validateRequest } from "../../middleware/validateRequest.js";
+import CategoryModel from "../../model/category.model.js";
+import CollectionModel from "../../model/collection.model.js";
+import ProductModel from "../../model/product.model.js";
+import TermModel from "../../model/term.model.js";
+import CategoryUseCase from "../../usecase/category/categoryUseCase.js";
+import ProductUseCase from "../../usecase/product/productUseCase.js";
+import StorefrontUseCase from "../../usecase/storefront/storefrontUseCase.js";
+import { CacheTag } from "../../util/enum/catalogue.enum.js";
 import { PayloadType } from "../../util/enum/common.enum.js";
 import { ModulesEnum } from "../../util/enum/modules.enum.js";
 import { PermissionEnum } from "../../util/enum/permission.enum.js";
-import { idParams } from "../../validator/commonSchema.js";
+import { bodyOf, paramOf, queryOf } from "../../util/helper/request.js";
+import { sendCreated, sendCursorPage, sendNoContent, sendSuccess } from "../../util/helper/response.js";
 import {
-  createProductSchema,
+  bulkStatusSchema,
+  categorySchemas,
+  collectionSchemas,
   listProductsSchema,
-  productKeyParams,
-  updateProductSchema,
-} from "../../validator/productSchema.js";
+  productSchemas,
+  termKindQuery,
+  termSchemas,
+  type BulkStatusInput,
+  type ListProductsQuery,
+  type ProductInput,
+} from "../../validator/catalogueSchema.js";
+import { idParams } from "../../validator/commonSchema.js";
 
-const MODULE = ModulesEnum.PRODUCT;
+const MODULE = ModulesEnum.CATALOGUE;
+const can = (p: PermissionEnum) => [authenticate, authorize(MODULE, p)];
+const byId = validateRequest({ schema: idParams, type: PayloadType.PARAMS });
+const wrap =
+  (fn: RequestHandler): RequestHandler =>
+  async (req, res, next) => {
+    try {
+      await fn(req, res, next);
+    } catch (error) {
+      next(error);
+    }
+  };
 
-/** Mounted at /api: public /products and CMS /admin/products. */
+/**
+ * The catalogue master tree, mounted at /api:
+ *   categories → products (each under one category) → media refs,
+ *   with terms (crafts, occasions, colours, fabrics) and collections alongside.
+ * Public reads come from one cached /storefront/catalogue payload.
+ */
 const router = Router();
 
+/* --------------------------------------------------------------- public */
+
 router.get(
-  "/products",
-  validateRequest({ schema: listProductsSchema, type: PayloadType.QUERY }),
-  ProductController.listActiveProducts,
+  "/storefront/catalogue",
+  publicCache(),
+  wrap(async (_req, res) => sendSuccess(res, await StorefrontUseCase.catalogue())),
 );
-// Product pages link by id (/product/<id>); a slug still works for older links.
-router.get(
-  "/products/:key",
-  validateRequest({ schema: productKeyParams, type: PayloadType.PARAMS }),
-  ProductController.getActiveProduct,
+
+/* ------------------------------------------------------- master lists */
+
+router.use(
+  crudRouter({
+    path: "/categories",
+    label: "Category",
+    model: CategoryModel,
+    module: MODULE,
+    schemas: categorySchemas,
+    tags: [CacheTag.CATALOGUE],
+    beforeSave: async (body, id) => {
+      await CategoryUseCase.checkParent(body, id);
+      if (id && !body.parent) await CategoryUseCase.syncChildren(id, body);
+    },
+    beforeDelete: (id) => CategoryUseCase.assertDeletable(id),
+  }),
 );
+
+router.use(
+  crudRouter({
+    path: "/terms",
+    label: "Term",
+    model: TermModel,
+    module: MODULE,
+    schemas: termSchemas,
+    tags: [CacheTag.CATALOGUE],
+    list: { query: termKindQuery, filter: (q) => (q.kind ? { kind: q.kind } : {}) },
+    slugScope: (body, existing) => ({ kind: body.kind ?? existing?.kind }),
+    beforeDelete: async (id) => {
+      await ProductModel.updateMany({}, { $pull: { crafts: id, occasions: id, fabrics: id } }).exec();
+      await ProductModel.updateMany({ colour: id }, { $unset: { colour: 1 } }).exec();
+      await CollectionModel.updateMany({ craft: id }, { $unset: { craft: 1 } }).exec();
+    },
+  }),
+);
+
+router.use(
+  crudRouter({
+    path: "/collections",
+    label: "Collection",
+    model: CollectionModel,
+    module: MODULE,
+    schemas: collectionSchemas,
+    tags: [CacheTag.CATALOGUE],
+  }),
+);
+
+/* ------------------------------------------------------------ products */
 
 router.get(
   "/admin/products",
-  authenticate,
-  authorize(MODULE, PermissionEnum.VIEW),
+  ...can(PermissionEnum.VIEW),
   validateRequest({ schema: listProductsSchema, type: PayloadType.QUERY }),
-  ProductController.listProducts,
+  wrap(async (req, res) => sendCursorPage(res, await ProductUseCase.list(queryOf<ListProductsQuery>(req)))),
 );
 router.post(
   "/admin/products",
-  authenticate,
-  authorize(MODULE, PermissionEnum.CREATE),
-  validateRequest({ schema: createProductSchema }),
-  ProductController.createProduct,
+  ...can(PermissionEnum.CREATE),
+  validateRequest({ schema: productSchemas.create }),
+  wrap(async (req, res) => sendCreated(res, await ProductUseCase.create(bodyOf<ProductInput>(req)))),
+);
+router.post(
+  "/admin/products/bulk-status",
+  ...can(PermissionEnum.EDIT),
+  validateRequest({ schema: bulkStatusSchema }),
+  wrap(async (req, res) => sendSuccess(res, await ProductUseCase.bulkStatus(bodyOf<BulkStatusInput>(req)))),
 );
 router.get(
   "/admin/products/:id",
-  authenticate,
-  authorize(MODULE, PermissionEnum.VIEW),
-  validateRequest({ schema: idParams, type: PayloadType.PARAMS }),
-  ProductController.getProduct,
+  ...can(PermissionEnum.VIEW),
+  byId,
+  wrap(async (req, res) => sendSuccess(res, await ProductUseCase.get(paramOf(req, "id")))),
 );
 router.patch(
   "/admin/products/:id",
-  authenticate,
-  authorize(MODULE, PermissionEnum.EDIT),
-  validateRequest({ schema: idParams, type: PayloadType.PARAMS }),
-  validateRequest({ schema: updateProductSchema }),
-  ProductController.updateProduct,
+  ...can(PermissionEnum.EDIT),
+  byId,
+  validateRequest({ schema: productSchemas.update }),
+  wrap(async (req, res) => sendSuccess(res, await ProductUseCase.update(paramOf(req, "id"), bodyOf<ProductInput>(req)))),
+);
+router.post(
+  "/admin/products/:id/duplicate",
+  ...can(PermissionEnum.CREATE),
+  byId,
+  wrap(async (req, res) => sendCreated(res, await ProductUseCase.duplicate(paramOf(req, "id")))),
 );
 router.delete(
   "/admin/products/:id",
-  authenticate,
-  authorize(MODULE, PermissionEnum.DELETE),
-  validateRequest({ schema: idParams, type: PayloadType.PARAMS }),
-  ProductController.deleteProduct,
+  ...can(PermissionEnum.DELETE),
+  byId,
+  wrap(async (req, res) => {
+    await ProductUseCase.remove(paramOf(req, "id"));
+    sendNoContent(res);
+  }),
 );
 
 export default router;

@@ -134,7 +134,7 @@ export default function AdminOrdersPage() {
             ))}
           </div>
 
-          {error && <Alert type="error" showIcon message={error} style={{ margin: 16 }} />}
+          {error && <Alert type="error" showIcon title={error} style={{ margin: 16 }} />}
 
           <Table<ApiOrder>
             rowKey="id"

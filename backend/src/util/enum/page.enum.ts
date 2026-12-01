@@ -1,11 +1,10 @@
-/** The editable pages of the site. Their sections are defined by the CMS. */
+/**
+ * Pages the CMS composes from sections. `site` is global: announcement bar,
+ * contact and footer settings that appear on every page.
+ */
 export enum PageSlugEnum {
-  HOME = "home",
-  WHATS_NEW = "whats-new",
-  WEDDINGS = "weddings",
-  WOMENSWEAR = "womenswear",
-  MENSWEAR = "menswear",
-  ATELIER = "atelier",
-  WORLD_OF_KESARI = "world-of-kesari",
   SITE = "site",
+  HOME = "home",
+  WEDDINGS = "weddings",
+  WORLD_OF_KESARI = "world-of-kesari",
 }

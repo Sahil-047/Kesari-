@@ -1,55 +1,132 @@
-import type { Document } from "mongoose";
-import type { BuyActionEnum, ProductSizeLabel, ProductStatusEnum } from "../enum/product.enum.js";
-import type { IImage } from "./common.interface.js";
+import type { Document, Types } from "mongoose";
+import type { DepartmentEnum, MediaKindEnum, TermKindEnum } from "../enum/catalogue.enum.js";
+import type { AvailabilityEnum, ProductSizeLabel, ProductStatusEnum } from "../enum/product.enum.js";
 
-/** How many units are available for one labelled size. */
+/** A pointer into the media library, with a snapshot for fast reads. */
+export interface IMediaRef {
+  media?: Types.ObjectId;
+  url: string;
+  kind: `${MediaKindEnum}`;
+  alt?: string;
+  width?: number;
+  height?: number;
+  poster?: string;
+}
+
+export interface ISeo {
+  title?: string;
+  description?: string;
+}
+
+/**
+ * Master data, step 1: every product belongs to exactly one category.
+ * Two levels: a top-level category (Menswear) may have subcategories
+ * (Sherwanis, Kurta sets); products can sit at either level.
+ */
+export interface ICategory extends Document {
+  name: string;
+  slug: string;
+  parent?: Types.ObjectId | null;
+  department: DepartmentEnum;
+  description: string;
+  image?: IMediaRef;
+  /** Garment types offered in this category, e.g. lehenga, lehenga-set. */
+  garmentTypes: string[];
+  sortOrder: number;
+  isActive: boolean;
+  seo?: ISeo;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** Crafts, occasions, colours and fabrics: one model, told apart by `kind`. */
+export interface ITerm extends Document {
+  kind: TermKindEnum;
+  name: string;
+  slug: string;
+  /** Crafts: a one-line summary and a longer story for the craft page. */
+  line?: string;
+  story?: string;
+  image?: IMediaRef;
+  /** Colours: a swatch for filters. */
+  swatch?: string;
+  sortOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ILook {
+  image: IMediaRef;
+  product?: Types.ObjectId;
+  caption?: string;
+}
+
+/** An editorial edit of products with its own landing page. */
+export interface ICollection extends Document {
+  name: string;
+  slug: string;
+  eyebrow: string;
+  note: string;
+  story: string;
+  hero?: IMediaRef;
+  heroVideo?: IMediaRef;
+  craft?: Types.ObjectId;
+  looks: ILook[];
+  /** Hand-ordered products; the landing page shows them in this order. */
+  products: Types.ObjectId[];
+  isActive: boolean;
+  sortOrder: number;
+  seo?: ISeo;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IPriceOption {
+  label: string;
+  priceInr: number;
+}
+
+export interface IAddOn {
+  name: string;
+  priceInr: number;
+}
+
 export interface IProductSizeStock {
   size: ProductSizeLabel;
   quantity: number;
 }
 
-/** Size request controls for the product enquiry page. */
 export interface IProductSizing {
-  /** When false, the size picker is hidden (e.g. saree-only pieces). */
   enabled: boolean;
-  /** Show a Custom / made-to-measure option beside labelled sizes. */
   allowCustom: boolean;
-  /** Quantity remaining per labelled size; 0 hides that size on the site. */
   stock: IProductSizeStock[];
 }
 
-/** A single piece: kurta, lehenga, saree… shown on product pages and placements. */
+/** A piece, added under a category and tagged with master terms. */
 export interface IProduct extends Document {
+  code?: string;
   slug: string;
   name: string;
-  category: string;
-  /** Optional craft label, kept for storefront stories. */
-  craft: string;
-  /** Base lookbook price in INR. */
+  category: Types.ObjectId;
+  garmentType: string;
+  status: ProductStatusEnum;
+  availability: AvailabilityEnum;
   priceInr: number;
-  /** Display name for the blouse-style add-on (per product). */
-  blouseName: string;
-  /** Optional blouse add-on price; 0 = not offered. */
-  blousePriceInr: number;
-  /** Display name for the dupatta-style add-on (per product). */
-  dupattaName: string;
-  /** Optional dupatta add-on price; 0 = not offered. */
-  dupattaPriceInr: number;
   description: string;
   details: string[];
-  note?: string;
-  images: IImage[];
-  video?: string;
-  videoPoster?: string;
-  /** Optional chart / fit guide image for the size & fit panel. */
-  sizeGuideImage?: string;
-  buyAction: BuyActionEnum;
+  /** Images and videos in display order; the first image is the cover. */
+  media: IMediaRef[];
+  crafts: Types.ObjectId[];
+  occasions: Types.ObjectId[];
+  fabrics: Types.ObjectId[];
+  colour?: Types.ObjectId;
+  priceOptions: IPriceOption[];
+  addOns: IAddOn[];
   sizing: IProductSizing;
-  /** @deprecated Prefer placements includes "home"; kept in sync for older clients. */
-  featured: boolean;
-  /** Storefront surfaces this active product may auto-appear on. */
-  placements: string[];
-  status: ProductStatusEnum;
+  /** Shown in What's New. */
+  newArrival: boolean;
+  sortOrder: number;
+  seo?: ISeo;
   createdAt: Date;
   updatedAt: Date;
 }

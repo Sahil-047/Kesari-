@@ -16,7 +16,7 @@ import type {
 class MediaController {
   uploadMedia: RequestHandler = async (req, res, next) => {
     try {
-      const media = await MediaUseCase.uploadMedia(
+      const media = await MediaUseCase.upload(
         req.file,
         bodyOf<UploadMediaInput>(req),
         currentUser(req).id,
@@ -29,7 +29,23 @@ class MediaController {
 
   listMedia: RequestHandler = async (req, res, next) => {
     try {
-      sendPage(res, await MediaUseCase.listMedia(queryOf<ListMediaQuery>(req)));
+      sendPage(res, await MediaUseCase.list(queryOf<ListMediaQuery>(req)));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  listFolders: RequestHandler = async (_req, res, next) => {
+    try {
+      sendSuccess(res, await MediaUseCase.folders());
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getUsage: RequestHandler = async (req, res, next) => {
+    try {
+      sendSuccess(res, { count: await MediaUseCase.usage(paramOf(req, "id")) });
     } catch (error) {
       next(error);
     }
@@ -37,7 +53,7 @@ class MediaController {
 
   getMedia: RequestHandler = async (req, res, next) => {
     try {
-      sendSuccess(res, await MediaUseCase.getMedia(paramOf(req, "id")));
+      sendSuccess(res, await MediaUseCase.get(paramOf(req, "id")));
     } catch (error) {
       next(error);
     }
@@ -45,7 +61,7 @@ class MediaController {
 
   updateMedia: RequestHandler = async (req, res, next) => {
     try {
-      sendSuccess(res, await MediaUseCase.updateMedia(paramOf(req, "id"), bodyOf<UpdateMediaInput>(req)));
+      sendSuccess(res, await MediaUseCase.update(paramOf(req, "id"), bodyOf<UpdateMediaInput>(req)));
     } catch (error) {
       next(error);
     }
@@ -53,7 +69,7 @@ class MediaController {
 
   deleteMedia: RequestHandler = async (req, res, next) => {
     try {
-      await MediaUseCase.deleteMedia(paramOf(req, "id"));
+      await MediaUseCase.remove(paramOf(req, "id"));
       sendNoContent(res);
     } catch (error) {
       next(error);

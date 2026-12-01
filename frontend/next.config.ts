@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import seed from "./src/lib/store/seed.json";
 
 type RemotePattern = {
   protocol?: "http" | "https";
@@ -30,6 +31,18 @@ function imgRemotePatterns(): RemotePattern[] {
     }
   }
 
+  // Media CDN (CloudFront / S3 public URL) that the API writes into media URLs.
+  const cdn = process.env.NEXT_PUBLIC_MEDIA_URL;
+  if (cdn && URL.canParse(cdn)) {
+    const url = new URL(cdn);
+    patterns.push({
+      protocol: url.protocol.replace(":", "") as "http" | "https",
+      hostname: url.hostname,
+      ...(url.port ? { port: url.port } : {}),
+      pathname: "/**",
+    });
+  }
+
   return patterns;
 }
 
@@ -48,9 +61,25 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   images: {
     qualities: [75, 95, 100],
+    formats: ["image/avif", "image/webp"],
+    // Media keys are unique per upload, so optimised variants can be cached for a month.
+    minimumCacheTTL: 2678400,
     // Next 16 blocks optimizer fetches to private IPs (localhost API /img) unless allowed.
     dangerouslyAllowLocalIP: apiHost === "localhost" || apiHost === "127.0.0.1",
     remotePatterns: imgRemotePatterns(),
+  },
+  // Old storefront URLs → the redesigned routes.
+  async redirects() {
+    return [
+      { source: "/products", destination: "/shop", permanent: true },
+      // Lookbook codes (KES-001) → product slugs, from the old and new paths.
+      ...seed.pieces.flatMap((p) => [
+        { source: `/product_detail/${p.code}`, destination: `/product/${p.slug}`, permanent: true },
+        { source: `/product/${p.code}`, destination: `/product/${p.slug}`, permanent: true },
+      ]),
+      { source: "/product_detail/:id", destination: "/product/:id", permanent: true },
+      { source: "/atelier", destination: "/appointments", permanent: true },
+    ];
   },
   turbopack: {
     rules: {

@@ -1,17 +1,35 @@
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import type { FilterQuery } from "mongoose";
 import { getStorage } from "../../lib/aws/s3.js";
+import { revalidateStorefront } from "../../lib/storefront/revalidate.js";
+import CategoryModel from "../../model/category.model.js";
+import CollectionModel from "../../model/collection.model.js";
 import MediaModel from "../../model/media.model.js";
+import ProductModel from "../../model/product.model.js";
+import TermModel from "../../model/term.model.js";
+import { CacheTag, MediaKindEnum } from "../../util/enum/catalogue.enum.js";
 import CustomError from "../../util/helper/customError.js";
 import { paginate } from "../../util/helper/paginate.js";
 import { searchFilter } from "../../util/helper/regex.js";
 import { objectKey, publicUrlFor } from "../../util/helper/s3.js";
-import type {
-  ListMediaQuery,
-  UpdateMediaInput,
-  UploadMediaInput,
-} from "../../validator/mediaSchema.js";
+import type { IMedia } from "../../util/interface/house.interface.js";
+import type { ListMediaQuery, UpdateMediaInput, UploadMediaInput } from "../../validator/mediaSchema.js";
 
-/** The S3-backed media library, and the /img proxy that serves it. */
+/** Every place a media reference can live, as [model, path to the ref]. */
+const REF_PATHS = [
+  [ProductModel, "media"],
+  [CategoryModel, "image"],
+  [TermModel, "image"],
+  [CollectionModel, "hero"],
+  [CollectionModel, "heroVideo"],
+  [CollectionModel, "looks.image"],
+] as const;
+
+/**
+ * The single media library: images and videos on S3, served through a CDN
+ * (AWS_S3_PUBLIC_URL) with year-long immutable caching. Keys are unique per
+ * upload, so a replaced file never needs a cache purge.
+ */
 class MediaUseCase {
   private async getOrThrow(id: string) {
     const media = await MediaModel.findById(id).exec();
@@ -19,15 +37,11 @@ class MediaUseCase {
     return media;
   }
 
-  async uploadMedia(
-    file: Express.Multer.File | undefined,
-    { alt, folder }: UploadMediaInput,
-    userId: string,
-  ) {
+  async upload(file: Express.Multer.File | undefined, input: UploadMediaInput, userId: string) {
     if (!file) throw new CustomError('Attach a file in the "file" field');
 
     const { client, bucket } = getStorage();
-    const key = objectKey(file.originalname, folder);
+    const key = objectKey(file.originalname, input.folder);
     await client.send(
       new PutObjectCommand({
         Bucket: bucket,
@@ -41,34 +55,74 @@ class MediaUseCase {
     return MediaModel.create({
       key,
       url: publicUrlFor(key),
+      kind: file.mimetype.startsWith("video/") ? MediaKindEnum.VIDEO : MediaKindEnum.IMAGE,
       originalName: file.originalname,
       mimeType: file.mimetype,
       size: file.size,
-      alt,
+      ...input,
+      folder: input.folder ?? "",
       uploadedBy: userId,
     });
   }
 
-  listMedia({ page, limit, type }: ListMediaQuery) {
-    return paginate(MediaModel, {
-      filter: type ? searchFilter(["mimeType"], `${type}/`) : {},
-      page,
-      limit,
-    });
+  list({ page, limit, type, folder, search }: ListMediaQuery) {
+    const filter: FilterQuery<IMedia> = {
+      ...(type && { kind: type }),
+      ...(folder && { folder }),
+      ...(search && searchFilter(["originalName", "alt", "tags", "folder"], search)),
+    };
+    return paginate(MediaModel, { filter, page, limit });
   }
 
-  getMedia(id: string) {
+  async folders() {
+    return (await MediaModel.distinct("folder").exec()).filter(Boolean).sort();
+  }
+
+  get(id: string) {
     return this.getOrThrow(id);
   }
 
-  async updateMedia(id: string, input: UpdateMediaInput) {
-    await this.getOrThrow(id);
-    return MediaModel.findByIdAndUpdate(id, input, { new: true, runValidators: true }).exec();
+  /** How many records point at this file, so the library can warn before a delete. */
+  async usage(id: string) {
+    const counts = await Promise.all(
+      REF_PATHS.map(([model, path]) => (model as typeof ProductModel).countDocuments({ [`${path}.media`]: id }).exec()),
+    );
+    return counts.reduce((a, b) => a + b, 0);
   }
 
-  /** Removes the file from S3 first, then the library record. */
-  async deleteMedia(id: string) {
+  /** Updates the file's details and copies alt/poster into every snapshot that references it. */
+  async update(id: string, input: UpdateMediaInput) {
+    await this.getOrThrow(id);
+    const media = await MediaModel.findByIdAndUpdate(id, input, { new: true, runValidators: true }).exec();
+    const snapshot = Object.fromEntries(
+      Object.entries({ alt: input.alt, poster: input.poster }).filter(([, v]) => v !== undefined),
+    );
+    if (Object.keys(snapshot).length) {
+      await Promise.all(
+        REF_PATHS.map(([model, path]) => {
+          const isArray = path === "media" || path === "looks.image";
+          const target = path === "looks.image" ? "looks.$[ref].image" : isArray ? `${path}.$[ref]` : path;
+          const $set = Object.fromEntries(Object.entries(snapshot).map(([k, v]) => [`${target}.${k}`, v]));
+          const refKey = path === "looks.image" ? "ref.image.media" : "ref.media";
+          return (model as typeof ProductModel)
+            .updateMany(
+              { [`${path}.media`]: id },
+              { $set },
+              isArray ? { arrayFilters: [{ [refKey]: media!._id }] } : {},
+            )
+            .exec();
+        }),
+      );
+      revalidateStorefront(CacheTag.CATALOGUE);
+    }
+    return media;
+  }
+
+  /** Refuses while the file is in use; then removes it from S3 and the library. */
+  async remove(id: string) {
     const media = await this.getOrThrow(id);
+    const used = await this.usage(id);
+    if (used) throw CustomError.conflict(`This file is used in ${used} place${used > 1 ? "s" : ""}. Remove it there first.`);
     const { client, bucket } = getStorage();
     await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: media.key }));
     await MediaModel.findByIdAndDelete(id).exec();
@@ -77,9 +131,7 @@ class MediaUseCase {
   /** Reads an object (or a byte range of it) for the /img proxy. */
   readObject(key: string, range?: string) {
     const { client, bucket } = getStorage();
-    return client.send(
-      new GetObjectCommand({ Bucket: bucket, Key: key, ...(range ? { Range: range } : {}) }),
-    );
+    return client.send(new GetObjectCommand({ Bucket: bucket, Key: key, ...(range ? { Range: range } : {}) }));
   }
 }
 

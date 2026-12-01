@@ -32,18 +32,20 @@ src/
 │   └── helper/               # CustomError, JWT, S3 keys, slugs, pagination, responses
 ├── lib/                      # mongoose, swagger, winston, aws (S3 client)
 ├── docs/                     # Swagger @openapi blocks
-└── scripts/                  # create-admin, seed-pages, s3-healthcheck
+└── scripts/                  # create-admin, migrate, s3-healthcheck
 ```
 
-A feature has matching pieces across layers. Products, for example: `routes/product`, `controller/product/productController.ts`, `usecase/product/productUseCase.ts`, `model/product.model.ts`, `validator/productSchema.ts`, `util/interface/catalogue.interface.ts`, `util/enum/product.enum.ts`.
+A feature has matching pieces across layers: route, controller (or inline handlers), use case, model, validator.
+
+**Catalogue master tree.** Categories come first (two levels: top-level and subcategories, e.g. Menswear › Sherwanis); every product is added under one category and tagged with terms (crafts, occasions, colours, fabrics). Collections hand-order products. Every image and film lives once in the media library and is referenced by `{ media, url, kind, alt }`, so storefront reads need no joins; changing a file's alt text updates every reference. Categories, terms and collections share one CRUD factory (`lib/crud/crudRouter.ts`: list, create, update, delete, reorder). The storefront reads the whole published catalogue from one cached endpoint, and every write calls the storefront's revalidate webhook (`lib/storefront/revalidate.ts`).
 
 | Domain | Public | CMS | Module (RBAC) |
 |---|---|---|---|
 | Auth | `POST /api/auth/login` | `GET /api/auth/me`, `PATCH /api/auth/password` | — |
-| Products | `GET /api/products`, `/products/:id` | `/api/admin/products` | `PRODUCT MANAGEMENT` |
+| Catalogue | `GET /api/storefront/catalogue` (cached) | `/api/admin/categories`, `/terms?kind=`, `/collections` (+ `PUT …/order`), `/products` (cursor-paginated: `?limit=`/products` (+ `/bulk-status`, `/:id/duplicate`)after=` / `?before=`; + `/bulk-status`, `/:id/duplicate`) | `CATALOGUE` |
 | Enquiries | `POST /api/enquiries` | `/api/admin/enquiries` | `ENQUIRY MANAGEMENT` |
-| Media | `GET /img/<key>` | `/api/admin/media` | `MEDIA LIBRARY` |
-| Pages | `GET /api/pages/:slug` | `/api/admin/pages`, `PUT /:slug`, `POST /:slug/publish` | `WEBSITE CONTENT` |
+| Media | `GET /img/<key>` | `/api/admin/media` (+ `/folders`, `/:id/usage`) | `MEDIA LIBRARY` |
+| Pages | `GET /api/pages/:slug` (cached) | `/api/admin/pages`, `PUT /:slug`, `POST /:slug/publish`, `POST /:slug/discard` | `WEBSITE CONTENT` |
 | Orders | `POST /api/orders` | `/api/admin/orders` | `ORDER MANAGEMENT` |
 | Analytics | — | `GET /api/admin/analytics/sales` | `SALES ANALYTICS` |
 | Team | — | `/api/admin/users` | `USER MANAGEMENT` (admin only) |
@@ -100,7 +102,7 @@ Status codes use Axios `HttpStatusCode`. Successful responses are `{ success: tr
 - `npm start` — run `node dist/server.js`
 - `npm run typecheck`
 - `npm run create-admin -- <email> <password> "<name>"`
-- `npm run seed-pages` — publish empty content for pages never published
+- `npm run migrate` — dry run; `npm run migrate -- --apply` brings any database (empty, or on the previous schema) to the current model: category tree, terms, products, collections, pages. Idempotent; existing data wins over the seed
 - `npm run s3-healthcheck`
 
 Copy `.env.example` to `.env` first. `MONGODB_URI` (or `MONGO_URI`) and `JWT_SECRET` (32+ characters) are required. The server listens on `0.0.0.0:PORT` (default 4000).

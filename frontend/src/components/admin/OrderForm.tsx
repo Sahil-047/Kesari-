@@ -174,7 +174,7 @@ export default function OrderForm({
     <Drawer
       open
       onClose={onClose}
-      width={drawerWide ? 800 : "100%"}
+      size={drawerWide ? 800 : "100%"}
       className="studio-form-drawer"
       title={order ? `Order ${order.orderNumber}` : "Record a sale"}
       styles={{ body: { background: "#fafaf9" } }}
@@ -211,7 +211,7 @@ export default function OrderForm({
         </Flex>
       }
     >
-      {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
+      {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
       <Form layout="vertical" component="div">
         <Flex vertical gap={16}>

@@ -27,6 +27,32 @@ export const imageSchema = new Schema<IImage>(
   { _id: false },
 );
 
+/**
+ * A pointer into the media library. `media` is the library record; url/kind/alt
+ * are a snapshot so storefront reads need no join. Seeded site assets
+ * (/images/…) may carry a url without a library record.
+ */
+export const mediaRefSchema = new Schema(
+  {
+    media: { type: Schema.Types.ObjectId, ref: "Media" },
+    url: { type: String, required: true, trim: true },
+    kind: { type: String, enum: ["image", "video"], default: "image" },
+    alt: { type: String, default: "", trim: true, maxlength: 300 },
+    width: { type: Number, min: 1 },
+    height: { type: Number, min: 1 },
+    poster: { type: String, trim: true },
+  },
+  { _id: false },
+);
+
+export const seoSchema = new Schema(
+  {
+    title: { type: String, trim: true, maxlength: 120 },
+    description: { type: String, trim: true, maxlength: 320 },
+  },
+  { _id: false },
+);
+
 export const publishStatusField = {
   type: String,
   enum: Object.values(PublishStatusEnum),

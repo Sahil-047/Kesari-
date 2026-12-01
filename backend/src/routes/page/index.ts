@@ -2,6 +2,7 @@ import { Router } from "express";
 import PageController from "../../controller/page/pageController.js";
 import { authenticate } from "../../middleware/authenticate.js";
 import { authorize } from "../../middleware/authorize.js";
+import { publicCache } from "../../middleware/publicCache.js";
 import { validateRequest } from "../../middleware/validateRequest.js";
 import { PayloadType } from "../../util/enum/common.enum.js";
 import { ModulesEnum } from "../../util/enum/modules.enum.js";
@@ -15,6 +16,7 @@ const router = Router();
 
 router.get(
   "/pages/:slug",
+  publicCache(),
   validateRequest({ schema: pageSlugParams, type: PayloadType.PARAMS }),
   PageController.getPublishedPage,
 );
@@ -46,6 +48,14 @@ router.post(
   authorize(MODULE, PermissionEnum.EDIT),
   validateRequest({ schema: pageSlugParams, type: PayloadType.PARAMS }),
   PageController.publishPage,
+);
+
+router.post(
+  "/admin/pages/:slug/discard",
+  authenticate,
+  authorize(MODULE, PermissionEnum.EDIT),
+  validateRequest({ schema: pageSlugParams, type: PayloadType.PARAMS }),
+  PageController.discardDraft,
 );
 
 export default router;

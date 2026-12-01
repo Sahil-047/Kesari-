@@ -11,7 +11,7 @@
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "create-admin": "tsx src/scripts/create-admin.ts",
-    "seed-pages": "tsx src/scripts/seed-pages.ts",
+    "migrate": "tsx src/scripts/migrate.ts",
     "s3-healthcheck": "tsx src/scripts/s3-healthcheck.ts"
   },
   "dependencies": {

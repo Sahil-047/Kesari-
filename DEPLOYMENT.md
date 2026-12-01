@@ -176,11 +176,14 @@ docker compose exec backend node dist/scripts/create-admin.js \
   you@kesari.in 'a-long-password' 'Your Name'
 ```
 
-Optional empty page seeds:
+Bring the database to the current catalogue model (fresh or upgrading from the previous schema). It is a dry run unless you pass `--apply`, and safe to re-run:
 
 ```bash
-docker compose exec backend node dist/scripts/seed-pages.js
+docker compose exec backend node dist/scripts/migrate.js            # review what will change
+docker compose exec backend node dist/scripts/migrate.js --apply    # apply it
 ```
+
+It fills media kinds; adds missing terms, categories (with the Menswear subcategories), products and collections from the launch seed; converts old-schema products in place, keeping their own names, prices and photos; merges the old starter categories; and moves old page content aside, keeping the site's contact details. **Back up the database first** (`mongodump`).
 
 ### 5. Nginx site
 
@@ -235,11 +238,14 @@ Studio is **not a separate deploy**. It is the same Next frontend at `/admin`, t
 
 | Nav | Path | Purpose |
 |---|---|---|
-| Dashboard | `/admin` | Overview |
-| Products | `/admin/products` | Catalogue (sizes, placements, media, pricing) |
-| Media library | `/admin/media` | Uploads to **S3**, served via `/img/...` |
-| Pages | `/admin/content` | Website page copy/sections (Home, etc.) |
+| Home | `/admin` | Overview |
 | Orders | `/admin/orders` | Sales |
+| Categories | `/admin/categories` | Step 1: the category tree (top-level + subcategories, e.g. Menswear › Sherwanis) every product sits under |
+| Products | `/admin/products` | Pieces: media, pricing, options, sizes, attributes, SEO |
+| Collections | `/admin/collections` | Editorial edits: hand-ordered products, looks, hero |
+| Attributes | `/admin/attributes` | Crafts, occasions, colours, fabrics (shop filters) |
+| Files | `/admin/media` | Every image and film, on **S3** behind the CDN |
+| Pages | `/admin/pages` | Home, Weddings, World of Kesari and Site settings, built from sections |
 | Enquiries | `/admin/enquiries` | House enquiries |
 | Team | `/admin/users` | Users (**admin role only**) |
 
@@ -259,15 +265,12 @@ Then open `https://kesaribybhumikapatel.in/admin/login` and sign in.
 
 Create another admin later the same way, or from **Team** if you already have an admin session.
 
-### Seed empty website pages (optional, once)
+### Caching and the CDN
 
-Public page reads 404 until a slug is published. After the first admin exists:
-
-```bash
-docker compose exec backend node dist/scripts/seed-pages.js
-```
-
-That publishes empty drafts for every known page slug so the storefront can merge CMS overlays over defaults. Edit real copy in **Pages**.
+- Storefront pages are prerendered and cached with tags (`catalogue`, `page:<slug>`). After every save the API calls `POST {STOREFRONT_URL}/api/revalidate` with `REVALIDATE_SECRET`, so changes are live within seconds. Set the same `REVALIDATE_SECRET` for both services.
+- Public API reads (`/api/storefront/catalogue`, `/api/pages/:slug`) send `Cache-Control: public, s-maxage=300, stale-while-revalidate` and an ETag.
+- Media keys are unique per upload and stored with `Cache-Control: immutable`; point `AWS_S3_PUBLIC_URL` at CloudFront (and `NEXT_PUBLIC_MEDIA_URL` at the same host) to serve files from the CDN.
+- Pages never published render their built-in defaults; publish in **Pages** to take control.
 
 ### Studio checklist after a fresh deploy
 
@@ -275,8 +278,8 @@ That publishes empty drafts for every known page slug so the storefront can merg
 2. Create admin (command above)
 3. Log in at `/admin/login`
 4. **Media:** upload a test image — needs working S3 keys in root `.env`
-5. **Products:** create or edit one product; confirm it on `/products`
-6. **Pages:** open Home (or seed-pages first), publish, confirm storefront
+5. **Catalogue:** run `migrate.js --apply` once, then edit a product; confirm it on `/shop`
+6. **Pages:** open Home, publish, confirm the storefront updates
 7. Optional: `docker compose exec backend node dist/scripts/s3-healthcheck.js` if that script is in the image
 
 ### Env that Studio depends on
@@ -328,7 +331,7 @@ mongosh kesari --eval 'db.users.find({}, {email:1, role:1, isActive:1}).toArray(
 | Login page loads, submit fails | API down / wrong `NEXT_PUBLIC_API_URL` | `curl /health`; rebuild frontend with correct `DOMAIN` |
 | 401 immediately / kicked to login | Bad or rotated `JWT_SECRET` | Keep secret stable, or sign in again after recreate |
 | Media upload errors | S3 keys / bucket / region | Check root `.env` `AWS_*`; run S3 healthcheck |
-| Pages 404 on storefront | Never published | `seed-pages.js` or Publish in **Pages** |
+| Edits not showing on the site | Webhook not reaching the storefront | Check `STOREFRONT_URL` and the same `REVALIDATE_SECRET` on both services |
 | Team menu missing | Non-admin role | Use an ADMIN account |
 | `/admin` is storefront 404 | nginx not proxying to frontend | Confirm `location /` → `kesari_web` |
 

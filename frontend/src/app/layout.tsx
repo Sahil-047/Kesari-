@@ -1,75 +1,38 @@
-import type { Metadata } from "next";
-import localFont from "next/font/local";
-import { Great_Vibes, Jost } from "next/font/google";
-import { Suspense } from "react";
-import IntroSplash from "@/components/IntroSplash";
-import SiteTheme from "@/components/SiteTheme";
-import SiteWhatsApp from "@/components/SiteWhatsApp";
-import SmoothScroll from "@/components/SmoothScroll";
-import StorefrontOnly from "@/components/StorefrontOnly";
-import { BagWishlistProvider } from "@/context/BagWishlistContext";
-import "lenis/dist/lenis.css";
+import type { Metadata, Viewport } from "next";
+import { Crimson_Pro, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 
-const casOlgans = localFont({
-  src: "../fonts/CasOlgans-Regular.otf",
+/* Display serif + interface sans, per the redesign type pairing. */
+const serif = Crimson_Pro({
   variable: "--font-serif",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  style: ["normal", "italic"],
   display: "swap",
-  weight: "400",
-  style: "normal",
 });
 
-const sans = Jost({
+const sans = Source_Sans_3({
   variable: "--font-sans",
   subsets: ["latin"],
-  weight: ["300", "400", "500"],
-});
-
-const script = Great_Vibes({
-  variable: "--font-script",
-  subsets: ["latin"],
-  weight: "400",
+  weight: ["400", "600"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "Kesari by Bhumika Patel",
   description:
-    "Same traditions. New stories. Resham, zardozi, ari, cutdana, pitta tiki — craft in every detail.",
+    "Same traditions. New stories. Modern Indian couture in resham, zardozi, ari, cutdana and pitta tiki.",
 };
 
-/** Browser chrome matches the cream site wash. Favicon: app/icon.png */
-export const viewport = {
-  themeColor: "#ebe3d4",
-  colorScheme: "light" as const,
+export const viewport: Viewport = {
+  themeColor: "#fbf7ee",
+  colorScheme: "light",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${casOlgans.variable} ${sans.variable} ${script.variable} h-full antialiased`}
-    >
-      <body
-        className={`${casOlgans.className} min-h-full flex flex-col text-ink`}
-      >
-        <BagWishlistProvider>
-          <Suspense fallback={null}>
-            <SiteTheme />
-          </Suspense>
-          <SmoothScroll />
-          <IntroSplash />
-          {children}
-          <StorefrontOnly>
-            <Suspense fallback={null}>
-              <SiteWhatsApp />
-            </Suspense>
-          </StorefrontOnly>
-        </BagWishlistProvider>
-      </body>
+    <html lang="en" className={`${serif.variable} ${sans.variable} h-full antialiased`}>
+      <body className="min-h-full">{children}</body>
     </html>
   );
 }

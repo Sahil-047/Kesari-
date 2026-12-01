@@ -1,46 +1,51 @@
 @import "tailwindcss";
 
-:root {
-  --parchment: #b8a686;
-  --parchment-light: #d9cdb8;
-  --parchment-mid: #c4b496;
-  --parchment-deep: #a89476;
-  --cream: #ebe3d4;
-  --gold: #c5a059;
-  --gold-soft: #b8a070;
-  --ink: #2c241c;
-  --ink-soft: #4a3f35;
-  /* Storefront header — overridden by CMS Site → Header colour pickers. */
-  --header-color: var(--ink);
-  --header-overlay-color: #ffffff;
-  --charcoal: #14110f;
-  --footer: #12100e;
-  --header-h: 7.5rem;
-  /* Site primary wash = former contact cream panel (#ebe3d4). */
-  --site-background: #ebe3d4;
+/*
+  Kesari storefront — "Heritage meets contemporary couture".
+  Palette, type and motion from the redesign strategy (Nov 2026).
+  The CMS (/admin) has its own stylesheet; it only borrows the font variables.
+*/
 
-  /* Motion vocabulary (strong curves; UI motion stays under 300ms) */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+:root {
+  --ivory: #fbf7ee; /* page ground */
+  --champagne: #eadfc8; /* panels, cards */
+  --gold: #c7a45f; /* rules, marks */
+  --gold-deep: #8a6a2c; /* small gold text on ivory (AA) */
+  --burgundy: #5b1a2c; /* headlines, CTAs */
+  --ink: #2a211e; /* body text */
+  --ink-muted: #5f534d;
+  --rose: #8a3348; /* hover, links */
+  --hairline: rgba(42, 33, 30, 0.14);
+  --hairline-gold: rgba(199, 164, 95, 0.55);
+
+  --announce-h: 2.25rem;
+  --header-h: 4rem;
+  --gutter: 1rem;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --header-h: 5.25rem;
+    --gutter: 2.5rem;
+  }
 }
 
 @theme inline {
-  --color-parchment: var(--parchment);
-  --color-parchment-light: var(--parchment-light);
-  --color-parchment-mid: var(--parchment-mid);
-  --color-parchment-deep: var(--parchment-deep);
-  --color-cream: var(--cream);
+  --color-ivory: var(--ivory);
+  --color-champagne: var(--champagne);
   --color-gold: var(--gold);
-  --color-gold-soft: var(--gold-soft);
+  --color-gold-deep: var(--gold-deep);
+  --color-burgundy: var(--burgundy);
   --color-ink: var(--ink);
-  --color-ink-soft: var(--ink-soft);
-  --color-charcoal: var(--charcoal);
-  --color-footer: var(--footer);
+  --color-ink-muted: var(--ink-muted);
+  --color-rose: var(--rose);
+  --color-hairline: var(--hairline);
   --font-serif: var(--font-serif);
   --font-sans: var(--font-sans);
-  --font-script: var(--font-script);
 }
 
+@layer base {
 *,
 *::before,
 *::after {
@@ -48,43 +53,23 @@
 }
 
 html {
-  scroll-behavior: smooth;
   overflow-x: clip;
-  /* Keep scroll; hide native bars site-wide. */
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-html.lenis {
-  scroll-behavior: auto;
-}
-
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  background: var(--site-background);
+  background: var(--ivory);
   color: var(--ink);
-  font-family: var(--font-serif), "Cas Olgans", Georgia, serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
 }
 
 ::selection {
-  background: rgba(197, 160, 89, 0.35);
+  background: rgba(199, 164, 95, 0.35);
   color: var(--ink);
 }
 
@@ -93,821 +78,437 @@ a {
   text-decoration: none;
 }
 
-img {
+img,
+video {
   max-width: 100%;
   display: block;
 }
 
 button {
   font: inherit;
+  color: inherit;
   cursor: pointer;
 }
 
-.default-surface,
-.parchment-surface {
-  background: var(--site-background);
-}
-
-/*
-  Noise overlay only. Do NOT set position here — it was overriding Tailwind
-  `fixed` on loading/intro screens (custom CSS loads after @import), which
-  put the loader in document flow and made the navbar area jump.
-  Containing block for ::before comes from an explicit relative/fixed/absolute
-  on the same element.
-*/
-.parchment-noise::before {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  opacity: 0.07;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: multiply;
-}
-
-/* Home shell uses the soft paper grain across main + footer. */
-.site-shell.parchment-noise::before {
-  background-image: url("/textures/paper-grain-fine.png");
-  background-size: 260px 260px;
-  background-repeat: repeat;
-  mix-blend-mode: normal;
-  opacity: 0.1;
-}
-
-.page-grain {
-  position: relative;
-  isolation: isolate;
-  background: var(--site-background);
-}
-
-/* Fine film grain — kept soft so base colour matches the loading screen */
-.page-grain::before {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  opacity: 0.14;
-  background-image: url("/textures/paper-grain-fine.png");
-  background-size: 260px 260px;
-  background-repeat: repeat;
-  mix-blend-mode: multiply;
-}
-
-/* Coarser paper fibre for depth */
-.page-grain::after {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  opacity: 0.1;
-  background-image: url("/textures/paper-grain-fibre.png");
-  background-size: 420px 420px;
-  background-repeat: repeat;
-  mix-blend-mode: soft-light;
-}
-
-.site-shell {
-  position: relative;
-  display: flex;
-  min-height: 100dvh;
-  flex-direction: column;
-  width: 100%;
-  max-width: 100%;
-  overflow-x: clip;
-}
-
-/* One wash for main + footer so the page never cuts off above the footer. */
-.site-shell.default-surface,
-.site-shell.parchment-surface,
-.site-shell.page-grain {
-  isolation: isolate;
-}
-
-.site-main {
-  flex: 1 0 auto;
-}
-
-/* Auto-hide header: soft slide + fade. Frost has no fill and no hard edge.
-   Colour comes from CMS (--header-color / --header-overlay-color). */
-.site-header {
-  border: 0;
-  color: var(--header-color);
-  transform: translate3d(0, 0, 0);
-  opacity: 1;
-  transition:
-    transform 680ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 520ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.site-header[data-tone="overlay"] {
-  color: var(--header-overlay-color);
-}
-
-.site-header[data-tone="solid"],
-.site-header[data-tone="menu"] {
-  color: var(--header-color);
-}
-
-.site-header--collapsed {
-  transform: translate3d(0, -110%, 0);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.site-header--static {
-  transition: none;
-}
-
-/* Blur layer fades out at the bottom so there is no hairline clip edge. */
-.site-header--frost::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 -1.5rem 0;
-  z-index: 0;
-  pointer-events: none;
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
-}
-
-.site-header--frost > * {
-  position: relative;
-  z-index: 1;
-}
-
-.nav-link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.5rem;
-  padding: 0.35rem 0.45rem;
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: 0.625rem;
-  font-weight: 500;
-  letter-spacing: 0.24em;
-  line-height: 1;
-  text-transform: uppercase;
-  white-space: nowrap;
-  /* Keep header labels readable on parchment and frost (was too faint at 0.72). */
-  opacity: 0.92;
-  color: inherit;
-  transition:
-    opacity 180ms var(--ease-out),
-    color 180ms var(--ease-out);
-}
-
-.nav-link::after {
-  content: "";
-  position: absolute;
-  left: 0.45rem;
-  right: 0.45rem;
-  bottom: 0.35rem;
-  height: 1px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 220ms var(--ease-out);
-  opacity: 0.85;
-}
-
-.nav-link:hover,
-.nav-link:focus-visible {
-  opacity: 1;
-}
-
-.nav-link:hover::after,
-.nav-link:focus-visible::after {
-  transform: scaleX(1);
-}
-
-.nav-link--active {
-  opacity: 1;
-}
-
-.nav-link--active::after {
-  transform: scaleX(1);
-}
-
-.nav-link:focus-visible {
-  outline: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+:focus-visible {
+  outline: 2px solid var(--rose);
   outline-offset: 3px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .nav-link,
-  .nav-link::after {
-    transition: none;
-  }
-
-  .nav-link::after {
-    transform: scaleX(0);
-  }
-
-  .nav-link--active::after,
-  .nav-link:hover::after,
-  .nav-link:focus-visible::after {
-    transform: scaleX(1);
-  }
 }
 
-.ghost-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid currentColor;
-  padding: 0.75rem 1.75rem;
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: 0.625rem;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  background: transparent;
-  color: inherit;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    transform 160ms var(--ease-out);
-}
+@layer components {
+/* ---------------------------------------------------------------- layout */
 
-.ghost-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.ghost-btn-dark:hover {
-  background: var(--ink);
-  color: var(--cream);
-}
-
-/* Womenswear explore CTA — plain text + interactive underline */
-.ww-explore {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-  cursor: pointer;
-  padding: 0.35rem 0;
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: 0.65rem;
-  font-weight: 400;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: var(--ink);
-  background: transparent;
-  border: none;
-  transition: color 0.25s ease, gap 0.25s ease;
-}
-
-.ww-explore::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 1px;
+.container-x {
   width: 100%;
-  background: currentColor;
-  transform: scaleX(0.28);
-  transform-origin: left center;
-  opacity: 0.45;
-  transition:
-    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.25s ease;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
-.ww-explore:hover,
-.ww-explore:focus-visible {
-  gap: 0.95rem;
-  color: var(--ink);
+.section {
+  padding-block: 4.5rem;
 }
 
-.ww-explore:hover::after,
-.ww-explore:focus-visible::after {
-  transform: scaleX(1);
-  opacity: 1;
+@media (min-width: 1024px) {
+  .section {
+    padding-block: 7.5rem;
+  }
 }
 
-.ww-explore:focus-visible {
-  outline: 1px solid var(--ink);
-  outline-offset: 6px;
-}
+/* ------------------------------------------------------------ typography */
 
-.ww-explore__arrow {
-  display: inline-block;
-  width: 1rem;
-  height: 1px;
-  background: currentColor;
-  position: relative;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  flex-shrink: 0;
-}
-
-.ww-explore__arrow::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  top: 50%;
-  width: 0.32rem;
-  height: 0.32rem;
-  border-right: 1px solid currentColor;
-  border-top: 1px solid currentColor;
-  transform: translateY(-50%) rotate(45deg);
-}
-
-.ww-explore:hover .ww-explore__arrow,
-.ww-explore:focus-visible .ww-explore__arrow {
-  transform: translateX(0.35rem);
-}
-
-.ww-explore--light {
-  color: var(--cream);
-}
-
-.ww-explore--light:hover,
-.ww-explore--light:focus-visible {
-  color: var(--cream);
-}
-
-.ww-explore--light:focus-visible {
-  outline-color: var(--cream);
-}
-
-.solid-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: var(--ink);
-  color: var(--cream);
-  padding: 0.85rem 1.85rem;
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: 0.625rem;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  transition:
-    background 0.2s ease,
-    transform 160ms var(--ease-out);
-}
-
-.solid-btn:hover {
-  background: var(--ink-soft);
-}
-
-/* Press feedback: the button acknowledges the tap before anything else happens. */
-.ghost-btn:active,
-.solid-btn:active {
-  transform: scale(0.97);
+.display {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+  color: var(--burgundy);
+  text-wrap: balance;
 }
 
 .eyebrow {
   font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: 0.6rem;
-  letter-spacing: 0.32em;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--gold-soft);
-  line-height: 1.2;
+  color: var(--gold-deep);
 }
 
-.display {
-  font-family: var(--font-serif), "Cas Olgans", Georgia, serif;
-  font-weight: 400;
-  letter-spacing: 0.06em;
+.lede {
+  color: var(--ink-muted);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  text-wrap: pretty;
 }
 
-.script {
-  font-family: var(--font-script), cursive;
+/* ------------------------------------------------------------- controls */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0 1.75rem;
+  border: 1px solid var(--burgundy);
+  background: var(--burgundy);
+  color: var(--ivory);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition:
+    background-color 300ms var(--ease),
+    border-color 300ms var(--ease),
+    color 300ms var(--ease);
 }
 
-.hairline {
-  display: block;
-  width: 2.25rem;
-  height: 1px;
-  background: currentColor;
+.btn:hover {
+  background: var(--rose);
+  border-color: var(--rose);
+}
+
+.btn:disabled {
   opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--burgundy);
+}
+
+.btn-outline:hover {
+  background: var(--burgundy);
+  border-color: var(--burgundy);
+  color: var(--ivory);
+}
+
+.btn-light {
+  background: var(--ivory);
+  border-color: var(--ivory);
+  color: var(--burgundy);
+}
+
+.btn-light:hover {
+  background: var(--champagne);
+  border-color: var(--champagne);
+  color: var(--burgundy);
+}
+
+.btn-ghost-light {
+  background: transparent;
+  border-color: rgba(251, 247, 238, 0.7);
+  color: var(--ivory);
+}
+
+.btn-ghost-light:hover {
+  background: var(--ivory);
+  border-color: var(--ivory);
+  color: var(--burgundy);
+}
+
+/* Text link with arrow — the house's quiet CTA. */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  color: var(--burgundy);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 calc(100% - 0.6rem);
+  background-repeat: no-repeat;
+  transition:
+    color 300ms var(--ease),
+    background-size 400ms var(--ease);
+}
+
+.text-link::after {
+  content: "→";
+  font-weight: 400;
+  letter-spacing: 0;
+  transition: transform 300ms var(--ease);
+}
+
+.text-link:hover {
+  color: var(--rose);
+  background-size: 100% 1px;
+}
+
+.text-link:hover::after {
+  transform: translateX(4px);
+}
+
+.text-link-light {
+  color: var(--ivory);
+}
+
+.text-link-light:hover {
+  color: var(--champagne);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--hairline-gold);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-deep);
+  background: var(--ivory);
+}
+
+.chip[data-status="ready"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #5c7a4a;
+}
+
+.field {
+  width: 100%;
+  min-height: 2.9rem;
+  border: 0;
+  border-bottom: 1px solid rgba(42, 33, 30, 0.3);
+  background: transparent;
+  padding: 0.5rem 0;
+  color: var(--ink);
+  font-size: 1rem;
+  border-radius: 0;
+  transition: border-color 300ms var(--ease);
+}
+
+.field:focus {
+  outline: none;
+  border-bottom-color: var(--burgundy);
+}
+
+.field-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+select.field {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%),
+    linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+  background-position:
+    calc(100% - 10px) 55%,
+    calc(100% - 5px) 55%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 1.5rem;
+}
+
+.rule {
+  height: 1px;
+  background: var(--hairline);
+  border: 0;
+}
+
+/* Arch crop for category tiles. */
+.arch {
+  border-radius: 999px 999px 0 0;
+  overflow: hidden;
+}
+
+/* Horizontal snap rails on mobile. */
+.snap-rail {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.snap-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.snap-rail > * {
+  scroll-snap-align: start;
   flex-shrink: 0;
 }
 
-.section-pad {
-  padding-inline: max(clamp(1rem, 4vw, 3rem), env(safe-area-inset-left, 0px))
-    max(clamp(1rem, 4vw, 3rem), env(safe-area-inset-right, 0px));
-}
-
-/* Tall film heroes on phones — 16:9 alone is too short. */
-.film-hero {
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-  min-height: min(72dvh, 34rem);
-}
-
-@media (min-width: 768px) {
-  .film-hero {
-    min-height: 56dvh;
-    aspect-ratio: 16 / 9;
-  }
-}
-
-.full-bleed {
-  position: relative;
-  width: 100%;
-  min-height: 100dvh;
-  overflow: hidden;
-}
-
-.full-bleed-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 6rem 1.5rem 4rem;
-  z-index: 2;
-}
-
-.card-rail {
-  display: flex;
-  gap: 1rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 0.25rem;
-  scrollbar-width: thin;
-}
-
-.card-rail > * {
-  scroll-snap-align: start;
-  flex: 0 0 auto;
-}
-
-.card-rail::-webkit-scrollbar {
-  height: 3px;
-}
-
-.card-rail::-webkit-scrollbar-thumb {
-  background: rgba(44, 36, 28, 0.25);
-}
-
-.rail-hide-scroll {
-  display: flex;
-  gap: 0.85rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
+.no-scrollbar {
   scrollbar-width: none;
-  -ms-overflow-style: none;
 }
 
-.rail-hide-scroll > * {
-  scroll-snap-align: start;
-  flex: 0 0 auto;
-}
-
-.rail-hide-scroll::-webkit-scrollbar {
+.no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
-/* Global: no visible scrollbars (Lenis / overflow still work). */
-* {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-*::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-@media (max-width: 767px) {
-  :root {
-    --header-h: 5.5rem;
-  }
-
-  .nav-link {
-    min-height: 2.25rem;
-    padding: 0.25rem 0.35rem;
-    letter-spacing: 0.18em;
-  }
-
-  .ghost-btn {
-    padding: 0.7rem 1.15rem;
-    letter-spacing: 0.22em;
-    max-width: calc(100vw - 2.5rem);
-  }
-
-  .full-bleed-center {
-    padding: 5.5rem 1.15rem 3.25rem;
-  }
-}
-
-/* Mobile hamburger + drawer */
-.hamburger {
-  display: inline-grid;
-  place-content: center;
-  gap: 5px;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  padding: 0;
-  justify-self: start;
-}
-
-.hamburger-line {
-  display: block;
-  width: 1.15rem;
-  height: 1.5px;
-  margin-inline: auto;
-  background: currentColor;
-  transform-origin: center;
-  transition:
-    transform 240ms var(--ease-out),
-    opacity 180ms var(--ease-out);
-}
-
-.hamburger-line--top {
-  transform: translateY(6.5px) rotate(45deg);
-}
-
-.hamburger-line--mid {
-  opacity: 0;
-}
-
-.hamburger-line--bot {
-  transform: translateY(-6.5px) rotate(-45deg);
-}
-
-.mobile-nav {
-  position: fixed;
-  inset: 0;
-  z-index: 39;
-  pointer-events: none;
-}
-
-.mobile-nav--open {
-  pointer-events: auto;
-}
-
-.mobile-nav__scrim {
-  position: absolute;
-  inset: 0;
-  border: 0;
-  background: rgba(20, 17, 15, 0.45);
-  opacity: 0;
-  transition: opacity 280ms var(--ease-out);
-}
-
-.mobile-nav--open .mobile-nav__scrim {
-  opacity: 1;
-}
-
-.mobile-nav__panel {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  width: min(20.5rem, 88vw);
-  height: 100%;
-  padding:
-    calc(var(--header-h) + 1.25rem)
-    max(1.25rem, env(safe-area-inset-right))
-    max(1.75rem, env(safe-area-inset-bottom))
-    1.5rem;
-  background: var(--cream);
-  color: var(--ink);
-  box-shadow: -18px 0 40px -24px rgba(20, 17, 15, 0.35);
-  transform: translateX(104%);
-  transition: transform 320ms var(--ease-out);
-}
-
-.mobile-nav--open .mobile-nav__panel {
-  transform: translateX(0);
-}
-
-.mobile-nav__list {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.15rem;
-  margin: 0;
-  padding: 0;
+/* Accordions built on <details>. */
+details.acc > summary {
   list-style: none;
-  overflow-y: auto;
-}
-
-.mobile-nav__link {
+  cursor: pointer;
   display: flex;
   align-items: center;
-  min-height: 3rem;
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: 0.72rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  border-bottom: 1px solid rgba(44, 36, 28, 0.1);
-  transition: color 180ms var(--ease-out);
+  justify-content: space-between;
+  min-height: 3.25rem;
 }
 
-.mobile-nav__link:hover,
-.mobile-nav__link:focus-visible,
-.mobile-nav__link--active {
-  color: var(--ink);
+details.acc > summary::-webkit-details-marker {
+  display: none;
 }
 
-.mobile-nav__link--active {
-  border-bottom-color: rgba(197, 160, 89, 0.55);
+details.acc > summary::after {
+  content: "+";
+  font-size: 1.25rem;
+  font-weight: 300;
+  color: var(--gold-deep);
+  transition: transform 300ms var(--ease);
 }
 
-.mobile-nav__meta {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-  padding-top: 0.5rem;
-}
-
-.mobile-nav__link--meta {
-  justify-content: center;
-  min-height: 2.75rem;
-  border: 1px solid rgba(44, 36, 28, 0.22);
-  border-bottom-color: rgba(44, 36, 28, 0.22);
-  letter-spacing: 0.18em;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hamburger-line,
-  .mobile-nav__scrim,
-  .mobile-nav__panel {
-    transition: none;
-  }
-}
-
-
-/* ------------------------------------------------------------------ */
-/* Mughal bento                                                        */
-/* ------------------------------------------------------------------ */
-
-/* An arched tile: the top is a full semicircle, like a jharokha or iwan. */
-.mughal-arch {
-  border-radius: 999px 999px 0 0;
-}
-
-/* Gold inner frame, set a few pixels inside the tile. */
-.mughal-frame {
-  position: relative;
-}
-.mughal-frame::after {
-  content: "";
-  position: absolute;
-  inset: 8px;
-  border: 1px solid rgba(197, 160, 89, 0.55);
-  border-radius: inherit;
-  pointer-events: none;
-}
-
-/* Eight-point star (khatam): two squares, one turned 45°. */
-.khatam {
-  position: relative;
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-}
-.khatam::before,
-.khatam::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid currentColor;
-}
-.khatam::after {
+details.acc[open] > summary::after {
   transform: rotate(45deg);
 }
 
-/* Photo inside a bento tile: a slow, small push-in on hover with a precise pointer. */
-.bento-photo {
-  transition: transform 700ms var(--ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .bento-tile:hover .bento-photo {
-    transform: scale(1.04);
+/* Room for the PDP's sticky purchase bar on mobile. */
+@media (max-width: 1023px) {
+  body:has(.pdp-sticky) footer {
+    padding-bottom: 5.5rem;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .bento-photo {
-    transition: none;
+
+/* ---------------------------------------------------------------- motion */
+/* Slow fades and image reveals, 300–500ms; honours reduced motion. */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 500ms var(--ease),
+    transform 500ms var(--ease);
+}
+
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.img-zoom img {
+  transition: transform 500ms var(--ease);
+}
+
+.img-zoom:hover img {
+  transform: scale(1.03);
+}
+
+@keyframes kenburns {
+  from {
+    transform: scale(1.08);
   }
-  .ghost-btn:active,
-  .solid-btn:active {
+  to {
+    transform: scale(1);
+  }
+}
+
+/* Slow zoom on desktop only. */
+@media (min-width: 1024px) {
+  .slow-zoom {
+    animation: kenburns 9s var(--ease) both;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
     transform: none;
   }
 }
 
-/* Page-route skeletons — parchment-toned shimmer (never a white flash). */
-@keyframes skel-shimmer {
-  0% {
-    background-position: 100% 0;
+.rise-in {
+  animation: rise-in 500ms var(--ease) both;
+}
+
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
   }
-  100% {
-    background-position: -100% 0;
+  to {
+    transform: none;
   }
 }
 
-.skel-bone {
-  background-image: linear-gradient(
-    100deg,
-    rgba(44, 36, 28, 0.07) 0%,
-    rgba(44, 36, 28, 0.07) 35%,
-    rgba(44, 36, 28, 0.14) 50%,
-    rgba(44, 36, 28, 0.07) 65%,
-    rgba(44, 36, 28, 0.07) 100%
-  );
-  background-size: 220% 100%;
-  animation: skel-shimmer 1.35s var(--ease-in-out) infinite;
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.anim-fade {
+  animation: fade-in 300ms var(--ease) both;
+}
+
+.anim-drawer {
+  animation: slide-in-left 400ms var(--ease) both;
+}
+
+.anim-sheet {
+  animation: slide-up 400ms var(--ease) both;
+}
+
+@keyframes loader-line {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.loader-line {
+  transform-origin: left;
+  animation: loader-line 1.2s var(--ease) infinite alternate;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skel-bone {
-    animation: none;
-    background: rgba(44, 36, 28, 0.1);
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
   }
 }
-
-/* Header bag count: a short tick when the number changes. */
-.bag-count {
-  display: inline-block;
-  transition:
-    opacity 220ms var(--ease-out),
-    transform 220ms var(--ease-out);
-}
-@starting-style {
-  .bag-count {
-    opacity: 0;
-    transform: translateY(-40%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bag-count {
-    transition: opacity 150ms ease;
-  }
-  @starting-style {
-    .bag-count {
-      transform: none;
-    }
-  }
-}
-
-/* What's New arcade: gold floor inlay on a light cream corridor. */
-.arcade-floor {
-  background:
-    repeating-linear-gradient(90deg, rgba(197, 160, 89, 0.3) 0 1px, transparent 1px 12.5%),
-    repeating-linear-gradient(0deg, rgba(197, 160, 89, 0.25) 0 1px, transparent 1px 18%),
-    linear-gradient(to top, var(--parchment-light), var(--cream));
-  transform: perspective(600px) rotateX(62deg);
-  transform-origin: 50% 100%;
-  mask-image: linear-gradient(to top, black 30%, transparent);
-  opacity: 0.85;
-}
-
-/*
- * Shop filter drawer shell — full-viewport transparent dialog.
- * Page blur is on body.filters-open .site-shell (dialog top-layer
- * cannot backdrop-filter content underneath reliably).
- */
-#catalogue-filters {
-  box-sizing: border-box !important;
-  position: fixed !important;
-  inset: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  width: 100vw !important;
-  max-width: none !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  overflow: hidden !important;
-  background: transparent !important;
-  color: var(--ink) !important;
-}
-
-#catalogue-filters::backdrop {
-  background: transparent;
-}
-
-body.filters-open .site-shell {
-  filter: blur(12px) brightness(0.88);
-  transition: filter 280ms var(--ease-out);
-  transform: translateZ(0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body.filters-open .site-shell {
-    filter: brightness(0.88);
-    transition: none;
-  }
 }

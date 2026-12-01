@@ -38,10 +38,17 @@ export interface IEnquiry extends Document {
 export interface IMedia extends Document {
   key: string;
   url: string;
+  kind: "image" | "video";
   originalName?: string;
   mimeType: string;
   size: number;
+  width?: number;
+  height?: number;
+  duration?: number;
+  poster?: string;
   alt: string;
+  folder: string;
+  tags: string[];
   uploadedBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -52,6 +59,8 @@ export interface IOrderItem {
   slug?: string;
   name: string;
   image?: string;
+  size?: string;
+  option?: string;
   priceInr: number;
   quantity: number;
 }
@@ -91,8 +100,8 @@ export interface IOrder extends Document {
  */
 export interface IPage extends Document {
   slug: PageSlugEnum;
-  draft: Record<string, unknown>;
-  published: Record<string, unknown> | null;
+  draft: IPageContent;
+  published: IPageContent | null;
   publishedAt?: Date;
   updatedBy?: Types.ObjectId;
   publishedBy?: Types.ObjectId;
@@ -104,4 +113,25 @@ export interface IPage extends Document {
 export interface ICounter {
   _id: string;
   seq: number;
+}
+
+/** One block inside a section, e.g. a step in the bridal journey. */
+export interface IPageBlock {
+  id: string;
+  type: string;
+  settings: Record<string, unknown>;
+}
+
+/** One section of a page; `type` names the storefront component that renders it. */
+export interface IPageSection {
+  id: string;
+  type: string;
+  enabled: boolean;
+  settings: Record<string, unknown>;
+  blocks: IPageBlock[];
+}
+
+export interface IPageContent {
+  sections: IPageSection[];
+  seo?: { title?: string; description?: string };
 }

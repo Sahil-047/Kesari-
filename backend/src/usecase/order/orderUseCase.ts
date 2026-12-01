@@ -49,15 +49,25 @@ class OrderUseCase {
     const products = await ProductUseCase.findActiveBySlugs(items.map((i) => i.slug));
     const bySlug = new Map(products.map((p) => [p.slug, p]));
 
-    const lines = items.map(({ slug, quantity }) => {
+    const lines = items.map(({ slug, quantity, size, option, addOns = [] }) => {
       const product = bySlug.get(slug);
       if (!product) throw new CustomError(`"${slug}" is no longer available`);
+      // The unit price is rebuilt from the catalogue: chosen option, plus add-ons.
+      const chosen = option ? product.priceOptions.find((o) => o.label === option) : undefined;
+      if (option && !chosen) throw new CustomError(`"${option}" is not offered for ${product.name}`);
+      const extras = addOns.map((name) => {
+        const addOn = product.addOns.find((a) => a.name === name);
+        if (!addOn) throw new CustomError(`"${name}" is not offered for ${product.name}`);
+        return addOn;
+      });
       return {
         product: product.id,
         slug,
         name: product.name,
-        image: product.images[0]?.url,
-        priceInr: product.priceInr,
+        image: product.media.find((m) => m.kind === "image")?.url,
+        size,
+        option: [chosen?.label, ...extras.map((a) => a.name)].filter(Boolean).join(" + ") || undefined,
+        priceInr: (chosen?.priceInr ?? product.priceInr) + extras.reduce((n, a) => n + a.priceInr, 0),
         quantity,
       };
     });

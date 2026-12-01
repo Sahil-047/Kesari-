@@ -16,6 +16,9 @@ const TOKEN_KEY = "kesari.cms.token";
 
 export type PageMeta = { page: number; limit: number; total: number; pages: number };
 export type Paged<T> = { items: T[]; meta: PageMeta };
+/** Keyset pagination: pass `nextCursor` as `after`, `prevCursor` as `before`. */
+export type CursorMeta = { limit: number; total: number; nextCursor: string | null; prevCursor: string | null };
+export type CursorPaged<T> = { items: T[]; meta: CursorMeta };
 
 export class ApiRequestError extends Error {
   constructor(
@@ -58,7 +61,7 @@ type RequestOptions = {
   auth?: boolean;
 };
 
-type SendResult = { data: unknown; meta: PageMeta | undefined };
+type SendResult = { data: unknown; meta: PageMeta | CursorMeta | undefined };
 
 /** Collapse identical in-flight GETs (React Strict Mode, twin mounts). */
 const inflightGet = new Map<string, Promise<SendResult>>();
@@ -104,7 +107,7 @@ async function send(path: string, { method = "GET", body, query, auth = true }: 
         json?.error?.details,
       );
     }
-    return { data: json.data, meta: json.meta as PageMeta | undefined };
+    return { data: json.data, meta: json.meta as PageMeta | CursorMeta | undefined };
   })();
 
   if (getKey) {
@@ -124,6 +127,10 @@ export const api = {
   async list<T>(path: string, query?: RequestOptions["query"]): Promise<Paged<T>> {
     const { data, meta } = await send(path, { query });
     return { items: data as T[], meta: meta as PageMeta };
+  },
+  async cursor<T>(path: string, query?: RequestOptions["query"]): Promise<CursorPaged<T>> {
+    const { data, meta } = await send(path, { query });
+    return { items: data as T[], meta: meta as CursorMeta };
   },
   async post<T>(path: string, body?: unknown, auth = true): Promise<T> {
     return (await send(path, { method: "POST", body, auth })).data as T;

@@ -1,0 +1,304 @@
+"use client";
+
+import { ArrowDownOutlined, ArrowUpOutlined, PlusOutlined } from "@ant-design/icons";
+import { Alert, App, Button, Drawer, Empty, Flex, Grid, Input, Popconfirm, Space, Table, Typography, type TableColumnsType } from "antd";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { api, ApiRequestError } from "@/lib/api/client";
+import { invalidateMasters } from "@/lib/admin/catalogue";
+import ScreenHeader, { ScreenBody } from "../ScreenHeader";
+import Field, { FieldLabel, type AdminField } from "./Field";
+import { Thumb } from "./MediaField";
+
+type Row = { id: string; name: string; slug: string; sortOrder?: number } & Record<string, unknown>;
+
+export type MasterConfig = {
+  title: string;
+  singular: string;
+  description?: ReactNode;
+  /** Admin path, e.g. "/categories" → /admin/categories. */
+  endpoint: string;
+  /** Fixed list/create values, e.g. { kind: "craft" }. */
+  scope?: Record<string, string>;
+  fields: (AdminField & { section?: string })[];
+  defaults: Record<string, unknown>;
+  columns?: { key: string; label: string; render: (row: Row) => ReactNode }[];
+  thumb?: (row: Row) => { url: string; kind: string } | undefined;
+  /** Upload folder for media fields. */
+  folder?: string;
+  /** Rows form a two-level tree via `parent` (categories): children are listed under their parent. */
+  tree?: boolean;
+  /** Shown above the list, e.g. the attribute tabs. */
+  toolbar?: ReactNode;
+  embedded?: boolean;
+};
+
+const ID_FIELDS = new Set(["term", "collection", "product", "parent-category"]);
+
+/** Parents in order, each followed by its children (also in order). */
+function asTree(rows: Row[]): Row[] {
+  const tops = rows.filter((r) => !r.parent);
+  const orphans = rows.filter((r) => r.parent && !tops.some((t) => t.id === r.parent));
+  return [...tops.flatMap((t) => [t, ...rows.filter((r) => r.parent === t.id)]), ...orphans];
+}
+
+/** Turns form values into an API body: empty ids clear, an empty slug is generated. */
+function toPayload(config: MasterConfig, values: Record<string, unknown>) {
+  const out: Record<string, unknown> = { ...config.scope };
+  for (const f of config.fields) {
+    let v = values[f.name];
+    if (f.type === "slug" && !v) continue;
+    if (ID_FIELDS.has(f.type) && !v) v = null;
+    if (f.type === "looks" && Array.isArray(v)) v = v.filter((l: { image?: unknown }) => l.image);
+    out[f.name] = v === undefined ? null : v;
+  }
+  return out;
+}
+
+/**
+ * Shopify-style index for one master list (categories, collections, terms):
+ * an ordered table, drag-free reordering with arrows, and an edit drawer.
+ */
+export default function MasterList({ config }: { config: MasterConfig }) {
+  const { message } = App.useApp();
+  const wide = Boolean(Grid.useBreakpoint().md);
+  const base = `/admin${config.endpoint}`;
+  const [rows, setRows] = useState<Row[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState<Row | "new" | null>(null);
+  const [values, setValues] = useState<Record<string, unknown>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const scopeKey = JSON.stringify(config.scope ?? {});
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const list = await api.get<Row[]>(base, JSON.parse(scopeKey));
+      setRows(config.tree ? asTree(list) : list);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load");
+    } finally {
+      setLoading(false);
+    }
+  }, [base, scopeKey, config.tree]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount / scope change
+    load();
+  }, [load]);
+
+  const open = (row: Row | "new") => {
+    setEditing(row);
+    setFormError(null);
+    setValues(row === "new" ? { ...config.defaults } : { ...config.defaults, ...row });
+  };
+
+  const save = async () => {
+    if (!editing) return;
+    setSaving(true);
+    setFormError(null);
+    try {
+      const body = toPayload(config, values);
+      if (editing === "new") await api.post(base, body);
+      else await api.patch(`${base}/${editing.id}`, body);
+      message.success(editing === "new" ? `${config.singular} added` : "Saved · the site updates in a few seconds");
+      setEditing(null);
+      invalidateMasters();
+      await load();
+    } catch (e) {
+      const detail = e instanceof ApiRequestError && e.details?.[0];
+      setFormError(detail ? `${detail.path}: ${detail.message}` : e instanceof Error ? e.message : "Could not save");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!editing || editing === "new") return;
+    try {
+      await api.delete(`${base}/${editing.id}`);
+      message.success("Deleted");
+      setEditing(null);
+      invalidateMasters();
+      await load();
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : "Could not delete");
+    }
+  };
+
+  /** Siblings of a row (same parent), in display order: arrows move within these. */
+  const siblings = (r: Row) => rows.filter((x) => (x.parent ?? null) === (r.parent ?? null));
+
+  const move = async (r: Row, d: -1 | 1) => {
+    const sibs = siblings(r);
+    const i = sibs.indexOf(r);
+    [sibs[i], sibs[i + d]] = [sibs[i + d], sibs[i]];
+    // Put the reordered siblings back into the slots the group occupied.
+    const slots = rows.flatMap((x, n) => (sibs.includes(x) ? [n] : []));
+    const reordered = [...rows];
+    slots.forEach((slot, n) => (reordered[slot] = sibs[n]));
+    const next = config.tree ? asTree(reordered) : reordered;
+    setRows(next);
+    try {
+      await api.put(`${base}/order`, { ids: next.map((r) => r.id) });
+      invalidateMasters();
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : "Could not reorder");
+      load();
+    }
+  };
+
+  const visible = useMemo(
+    () => (search ? rows.filter((r) => `${r.name} ${r.slug}`.toLowerCase().includes(search.toLowerCase())) : rows),
+    [rows, search],
+  );
+
+  const columns: TableColumnsType<Row> = [
+    ...(config.thumb
+      ? [{ key: "thumb", width: 64, render: (_: unknown, r: Row) => { const m = config.thumb!(r); return m ? <Thumb media={m} size={44} /> : <div className="studio-thumb" style={{ width: 44, height: 44 }} />; } }]
+      : []),
+    {
+      key: "name",
+      title: "Name",
+      width: 280,
+      render: (_, r) => (
+        <div style={r.parent ? { paddingLeft: 22, borderLeft: "2px solid var(--studio-hairline, #e8e4de)" } : undefined}>
+          <Typography.Text strong={!r.parent}>{r.name}</Typography.Text>
+          <Typography.Text type="secondary" style={{ display: "block", fontSize: 12 }}>
+            /{r.slug}
+          </Typography.Text>
+        </div>
+      ),
+    },
+    ...(config.columns ?? []).map((c) => ({ key: c.key, title: c.label, width: 150, render: (_: unknown, r: Row) => <span className="studio-nowrap">{c.render(r)}</span> })),
+    {
+      key: "order",
+      title: "Order",
+      width: 96,
+      render: (_, r) => {
+        const sibs = siblings(r);
+        const i = sibs.indexOf(r);
+        return (
+          <Space size={0} onClick={(e) => e.stopPropagation()}>
+            <Button size="small" type="text" icon={<ArrowUpOutlined />} disabled={search !== "" || i <= 0} onClick={() => move(r, -1)} aria-label="Move up" />
+            <Button size="small" type="text" icon={<ArrowDownOutlined />} disabled={search !== "" || i === sibs.length - 1} onClick={() => move(r, 1)} aria-label="Move down" />
+          </Space>
+        );
+      },
+    },
+  ];
+
+  const sections = [...new Set(config.fields.map((f) => f.section ?? ""))];
+  const body = (
+    <>
+      {config.toolbar}
+      {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+      <div className="studio-panel">
+        <div className="studio-toolbar">
+          <Input.Search allowClear placeholder={`Filter ${config.title.toLowerCase()}`} onChange={(e) => setSearch(e.target.value)} style={{ maxWidth: 320 }} />
+          <Typography.Text type="secondary">{rows.length} total</Typography.Text>
+        </div>
+        <Table<Row>
+          rowKey="id"
+          size="middle"
+          loading={loading}
+          columns={columns}
+          dataSource={visible}
+          pagination={false}
+          scroll={{ x: 640 + (config.columns?.length ?? 0) * 150 }}
+          onRow={(r) => ({ onClick: () => open(r), style: { cursor: "pointer" } })}
+          locale={{
+            emptyText: (
+              <Empty description={`No ${config.title.toLowerCase()} yet`}>
+                <Button type="primary" icon={<PlusOutlined />} onClick={() => open("new")}>
+                  Add {config.singular.toLowerCase()}
+                </Button>
+              </Empty>
+            ),
+          }}
+        />
+      </div>
+    </>
+  );
+
+  return (
+    <>
+      {config.embedded ? (
+        body
+      ) : (
+        <>
+          <ScreenHeader
+            title={config.title}
+            description={config.description}
+            actions={
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => open("new")}>
+                Add {config.singular.toLowerCase()}
+              </Button>
+            }
+          />
+          <ScreenBody>{body}</ScreenBody>
+        </>
+      )}
+      {config.embedded && (
+        <Flex justify="end" style={{ marginTop: 12 }}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => open("new")}>
+            Add {config.singular.toLowerCase()}
+          </Button>
+        </Flex>
+      )}
+
+      <Drawer
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+        size={wide ? 640 : "100%"}
+        title={editing === "new" ? `New ${config.singular.toLowerCase()}` : String(values.name ?? config.singular)}
+        destroyOnHidden
+        footer={
+          <Flex justify="space-between">
+            {editing !== "new" ? (
+              <Popconfirm title={`Delete this ${config.singular.toLowerCase()}?`} okText="Delete" okButtonProps={{ danger: true }} onConfirm={remove}>
+                <Button danger type="text">
+                  Delete
+                </Button>
+              </Popconfirm>
+            ) : (
+              <span />
+            )}
+            <Space>
+              <Button onClick={() => setEditing(null)}>Cancel</Button>
+              <Button type="primary" loading={saving} onClick={save}>
+                {editing === "new" ? `Add ${config.singular.toLowerCase()}` : "Save"}
+              </Button>
+            </Space>
+          </Flex>
+        }
+      >
+        {formError && <Alert type="error" showIcon title={formError} style={{ marginBottom: 16 }} />}
+        <Flex vertical gap={22}>
+          {sections.map((section) => (
+            <div key={section || "main"} className={section ? "studio-form-section" : undefined}>
+              {section && (
+                <Typography.Title level={5} style={{ marginTop: 0 }}>
+                  {section}
+                </Typography.Title>
+              )}
+              <Flex vertical gap={16}>
+                {config.fields
+                  .filter((f) => (f.section ?? "") === section)
+                  .map((f) => (
+                    <div key={f.name}>
+                      <FieldLabel field={f} />
+                      <Field field={f} value={values[f.name]} folder={config.folder} rowId={editing && editing !== "new" ? editing.id : undefined} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />
+                    </div>
+                  ))}
+              </Flex>
+            </div>
+          ))}
+        </Flex>
+      </Drawer>
+    </>
+  );
+}

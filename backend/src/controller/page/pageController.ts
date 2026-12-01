@@ -3,6 +3,7 @@ import PageUseCase from "../../usecase/page/pageUseCase.js";
 import type { PageSlugEnum } from "../../util/enum/page.enum.js";
 import { bodyOf, currentUser, paramOf } from "../../util/helper/request.js";
 import { sendSuccess } from "../../util/helper/response.js";
+import type { IPageContent } from "../../util/interface/house.interface.js";
 import type { SaveDraftInput } from "../../validator/pageSchema.js";
 
 const slugOf = (req: Request) => paramOf(req, "slug") as PageSlugEnum;
@@ -36,7 +37,15 @@ class PageController {
   saveDraft: RequestHandler = async (req, res, next) => {
     try {
       const { content } = bodyOf<SaveDraftInput>(req);
-      sendSuccess(res, await PageUseCase.saveDraft(slugOf(req), content, currentUser(req).id));
+      sendSuccess(res, await PageUseCase.saveDraft(slugOf(req), content as IPageContent, currentUser(req).id));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  discardDraft: RequestHandler = async (req, res, next) => {
+    try {
+      sendSuccess(res, await PageUseCase.discardDraft(slugOf(req)));
     } catch (error) {
       next(error);
     }

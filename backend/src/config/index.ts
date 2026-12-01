@@ -26,6 +26,9 @@ const envSchema = yup.object({
   AWS_S3_PUBLIC_URL: optional().test("url", "AWS_S3_PUBLIC_URL must be a URL", (v) => !v || URL.canParse(v)),
   // Videos for hero/catalogue often exceed image sizes; 100 MB default.
   MAX_UPLOAD_MB: yup.number().positive().default(100),
+  // Storefront cache refresh: the API calls POST {STOREFRONT_URL}/api/revalidate after every change.
+  STOREFRONT_URL: optional().test("url", "STOREFRONT_URL must be a URL", (v) => !v || URL.canParse(v)),
+  REVALIDATE_SECRET: optional(),
   LOG_LEVEL: yup.string().oneOf(["error", "warn", "info", "debug"]).default("info"),
 });
 
@@ -67,6 +70,10 @@ const config = {
     accessKeyId: env.AWS_ACCESS_KEY_ID,
     secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
     publicUrl: env.AWS_S3_PUBLIC_URL,
+  },
+  storefrontConfig: {
+    url: env.STOREFRONT_URL,
+    revalidateSecret: env.REVALIDATE_SECRET,
   },
   uploadConfig: {
     maxUploadMb: env.MAX_UPLOAD_MB,
