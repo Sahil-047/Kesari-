@@ -39,9 +39,11 @@ type Props = {
   folder?: string;
   /** Id of the record being edited (so a category cannot pick itself as parent). */
   rowId?: string;
+  /** Image/video fields pick from Files only, without uploading (page editor). */
+  libraryOnly?: boolean;
 };
 
-export default function Field({ field, value, onChange, folder, rowId }: Props) {
+export default function Field({ field, value, onChange, folder, rowId, libraryOnly }: Props) {
   const masters = useMasters();
   const str = typeof value === "string" ? value : "";
 
@@ -49,7 +51,7 @@ export default function Field({ field, value, onChange, folder, rowId }: Props) 
     case "textarea":
       return <Input.TextArea value={str} autoSize={{ minRows: 2, maxRows: 10 }} onChange={(e) => onChange(e.target.value)} />;
     case "link":
-      return <Input value={str} placeholder="/collections/…" onChange={(e) => onChange(e.target.value)} />;
+      return <LinkPicker value={str} onChange={onChange} />;
     case "slug":
       return <Input value={str} prefix={<Typography.Text type="secondary">/</Typography.Text>} placeholder="Generated from the name" onChange={(e) => onChange(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} />;
     case "number":
@@ -60,9 +62,9 @@ export default function Field({ field, value, onChange, folder, rowId }: Props) 
       return <Select value={str || undefined} options={field.options?.map((o) => ({ ...o }))} onChange={onChange} style={{ minWidth: 220 }} />;
     case "image":
     case "video":
-      return <MediaField kind={field.type} value={value as MediaRef | null} onChange={onChange} folder={folder} />;
+      return <MediaField kind={field.type} value={value as MediaRef | null} onChange={onChange} folder={folder} libraryOnly={libraryOnly} />;
     case "media-list":
-      return <MediaField kind="any" multiple value={value as MediaRef[]} onChange={onChange} folder={folder} />;
+      return <MediaField kind="any" multiple value={value as MediaRef[]} onChange={onChange} folder={folder} libraryOnly={libraryOnly} />;
     case "tags":
       return (
         <Select
@@ -84,6 +86,22 @@ export default function Field({ field, value, onChange, folder, rowId }: Props) 
           value={str || undefined}
           onChange={(v) => onChange(v ?? "")}
           options={masters?.collections.map((c) => ({ value: c.slug, label: c.name }))}
+          style={{ width: "100%" }}
+        />
+      );
+    case "category":
+      return (
+        <Select
+          allowClear
+          showSearch
+          optionFilterProp="label"
+          loading={!masters}
+          value={str || undefined}
+          onChange={(v) => onChange(v ?? "")}
+          options={masters?.categories.map((c) => ({
+            value: c.slug,
+            label: c.parent ? `${masters.categories.find((p) => p.id === c.parent)?.name ?? ""} › ${c.name}` : c.name,
+          }))}
           style={{ width: "100%" }}
         />
       );
@@ -217,5 +235,57 @@ function LooksField({ value, onChange, folder }: { value: Look[]; onChange: (v: 
         Add look
       </Button>
     </Flex>
+  );
+}
+
+/** Site pages a button can open besides products and categories (routes, not content). */
+const SITE_PAGES = [
+  { value: "/shop", label: "All pieces" },
+  { value: "/whats-new", label: "What's New" },
+  { value: "/womenswear", label: "Womenswear" },
+  { value: "/menswear", label: "Menswear" },
+  { value: "/weddings", label: "Weddings" },
+  { value: "/world-of-kesari", label: "World of Kesari" },
+  { value: "/crafts", label: "Craftsmanship" },
+  { value: "/appointments", label: "Book an appointment" },
+  { value: "/client-care", label: "Client care" },
+];
+
+/**
+ * Where a button leads: one of your products (active ones, opening the
+ * product page), a category, or a site page. Stores the site path.
+ */
+function LinkPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const masters = useMasters();
+  const options = [
+    {
+      label: "Products",
+      title: "Products",
+      options: (masters?.products ?? []).filter((p) => p.status === "active").map((p) => ({ value: `/product/${p.slug}`, label: p.name })),
+    },
+    {
+      label: "Categories",
+      title: "Categories",
+      options: (masters?.categories ?? [])
+        .filter((c) => c.isActive)
+        .map((c) => ({
+          value: `/shop/${c.slug}`,
+          label: c.parent ? `${masters?.categories.find((p) => p.id === c.parent)?.name ?? ""} › ${c.name}` : c.name,
+        })),
+    },
+    { label: "Pages", title: "Pages", options: SITE_PAGES },
+  ];
+  return (
+    <Select
+      allowClear
+      showSearch
+      optionFilterProp="label"
+      loading={!masters}
+      placeholder="Choose a product"
+      value={value || undefined}
+      onChange={(v) => onChange(v ?? "")}
+      options={options}
+      style={{ width: "100%" }}
+    />
   );
 }

@@ -1,0 +1,460 @@
+{
+ "site": {
+  "sections": [
+   {
+    "id": "announcement-1",
+    "type": "announcement",
+    "enabled": true,
+    "settings": {},
+    "blocks": [
+     {
+      "id": "message-1-0",
+      "type": "message",
+      "settings": {
+       "text": "Complimentary shipping across India"
+      }
+     },
+     {
+      "id": "message-1-1",
+      "type": "message",
+      "settings": {
+       "text": "Book a sitting",
+       "href": "/appointments"
+      }
+     }
+    ]
+   },
+   {
+    "id": "contact-2",
+    "type": "contact",
+    "enabled": true,
+    "settings": {
+     "whatsapp": "",
+     "phone": "",
+     "email": "",
+     "instagram": ""
+    },
+    "blocks": []
+   }
+  ]
+ },
+ "home": {
+  "sections": [
+   {
+    "id": "hero-3",
+    "type": "hero",
+    "enabled": true,
+    "settings": {
+     "eyebrow": "",
+     "title": "Kesari by Bhumika Patel",
+     "line": "Plum raw silk and Banarasi brocade, held with gold and cutdana.",
+     "image": {
+      "url": "/images/VIOLET/DSC06518.jpg",
+      "kind": "image"
+     },
+     "video": null,
+     "primaryLabel": "Shop the pieces",
+     "primaryHref": "/shop",
+     "secondaryLabel": "Book a sitting",
+     "secondaryHref": "/appointments"
+    },
+    "blocks": []
+   },
+   {
+    "id": "categories-4",
+    "type": "categories",
+    "enabled": true,
+    "settings": {
+     "eyebrow": "Shop by category",
+     "title": "Four forms, one hand"
+    },
+    "blocks": []
+   },
+   {
+    "id": "featured-collection-5",
+    "type": "featured-collection",
+    "enabled": true,
+    "settings": {
+     "collection": "midnight-bloom",
+     "eyebrow": "New collection"
+    },
+    "blocks": []
+   },
+   {
+    "id": "product-rail-6",
+    "type": "product-rail",
+    "enabled": true,
+    "settings": {
+     "eyebrow": "Curated",
+     "title": "Best-sellers and ready to ship",
+     "source": "curated",
+     "count": 8,
+     "linkLabel": "View all pieces",
+     "linkHref": "/shop"
+    },
+    "blocks": []
+   },
+   {
+    "id": "bridal-journey-7",
+    "type": "bridal-journey",
+    "enabled": true,
+    "settings": {
+     "eyebrow": "Bridal experience",
+     "title": "The bridal sitting",
+     "intro": "Every Kesari bride is dressed through four unhurried conversations with the atelier.",
+     "image": {
+      "url": "/images/Wedding/DSC05215.jpg",
+      "kind": "image"
+     },
+     "primaryLabel": "Book a bridal sitting",
+     "primaryHref": "/appointments?occasion=Bridal",
+     "secondaryLabel": "View bridal pieces",
+     "secondaryHref": "/shop?occasion=Bridal"
+    },
+    "blocks": [
+     {
+      "id": "step-7-0",
+      "type": "step",
+      "settings": {
+       "title": "Discover",
+       "line": "Browse the bridal collections, in the atelier or over video."
+      }
+     },
+     {
+      "id": "step-7-1",
+      "type": "step",
+      "settings": {
+       "title": "Consult",
+       "line": "A sitting with the design team on colour, craft and silhouette."
+      }
+     },
+     {
+      "id": "step-7-2",
+      "type": "step",
+      "settings": {
+       "title": "Customise",
+       "line": "Measurements, fittings and embroidery placed for you."
+      }
+     },
+     {
+      "id": "step-7-3",
+      "type": "step",
+      "settings": {
+       "title": "Deliver",
+       "line": "Finished by hand in Ahmedabad and delivered for the day."
+      }
+     }
+    ]
+   },
+   {
+    "id": "craftsmanship-8",
+    "type": "craftsmanship",
+    "enabled": true,
+    "settings": {
+     "eyebrow": "Craftsmanship",
+     "title": "Craft in close-up",
+     "intro": "Five hand techniques, worked in the Ahmedabad atelier. The craft is the decoration."
+    },
+    "blocks": []
+   },
+   {
+    "id": "world-9",
+    "type": "world",
+    "enabled": true,
+    "settings": {
+     "eyebrow": "World of Kesari",
+     "quote": "Same traditions. New stories.",
+     "body": "The work is slow on purpose, with resham, zardozi, ari, cutdana and pitta tiki, so that a garment can be read like a room that has been lived in for a hundred years, and still cut for the body that will walk into this one.",
+     "attribution": "Kesari by Bhumika Patel",
+     "portrait": {
+      "url": "/images/bhumika-patel.jpg",
+      "kind": "image"
+     },
+     "atelier": {
+      "url": "/images/world-of-kesari-poster.jpg",
+      "kind": "image"
+     },
+     "layout": "home",
+     "linkLabel": "Meet the house",
+     "linkHref": "/world-of-kesari"
+    },
+    "blocks": []
+   },
+   {
+    "id": "lookbook-10",
+    "type": "lookbook",
+    "enabled": true,
+    "settings": {
+     "eyebrow": "Lookbook",
+     "title": "The campaign"
+    },
+    "blocks": [
+     {
+      "id": "frame-10-0",
+      "type": "frame",
+      "settings": {
+       "image": {
+        "url": "/images/Wedding/DSC05009.jpg",
+        "kind": "image"
+       },
+       "ratio": "2/3",
+       "product": "maharani-lehenga",
+       "x": 50,
+       "y": 48
+      }
+     },
+     {
+      "id": "frame-10-1",
+      "type": "frame",
+      "settings": {
+       "image": {
+        "url": "/images/ORANGE/DSC05466.jpg",
+        "kind": "image"
+       },
+       "ratio": "4/5",
+       "product": "rajsi-lehenga",
+       "x": 50,
+       "y": 48
+      }
+     },
+     {
+      "id": "frame-10-2",
+      "type": "frame",
+      "settings": {
+       "image": {
+        "url": "/images/VIOLET/DSC06769.jpg",
+        "kind": "image"
+       },
+       "ratio": "3/4",
+       "product": "yamuna-saree",
+       "x": 50,
+       "y": 48
+      }
+     },
+     {
+      "id": "frame-10-3",
+      "type": "frame",
+      "settings": {
+       "image": {
+        "url": "/images/LIGHT PINK/DSC07168.jpg",
+        "kind": "image"
+       },
+       "ratio": "3/4",
+       "product": "radhika-saree",
+       "x": 50,
+       "y": 48
+      }
+     },
+     {
+      "id": "frame-10-4",
+      "type": "frame",
+      "settings": {
+       "image": {
+        "url": "/images/Wedding/DSC06322.jpg",
+        "kind": "image"
+       },
+       "ratio": "2/3",
+       "product": "gulal-bundi-set",
+       "x": 50,
+       "y": 48
+      }
+     },
+     {
+      "id": "frame-10-5",
+      "type": "frame",
+      "settings": {
+       "image": {
+        "url": "/images/PINK/DSC06031.jpg",
+        "kind": "image"
+       },
+       "ratio": "4/5",
+       "product": "vasundhra-lehenga",
+       "x": 50,
+       "y": 48
+      }
+     },
+     {
+      "id": "frame-10-6",
+      "type": "frame",
+      "settings": {
+       "image": {
+        "url": "/images/Wedding/DSC07545.jpg",
+        "kind": "image"
+       },
+       "ratio": "3/4",
+       "product": "devyani-set",
+       "x": 50,
+       "y": 48
+      }
+     },
+     {
+      "id": "frame-10-7",
+      "type": "frame",
+      "settings": {
+       "image": {
+        "url": "/images/Wedding/DSC05728.jpg",
+        "kind": "image"
+       },
+       "ratio": "4/5",
+       "product": "aranya-indo-western-set",
+       "x": 50,
+       "y": 48
+      }
+     }
+    ]
+   },
+   {
+    "id": "appointments-11",
+    "type": "appointments",
+    "enabled": true,
+    "settings": {},
+    "blocks": []
+   }
+  ]
+ },
+ "weddings": {
+  "seo": {
+   "title": "Weddings | Kesari by Bhumika Patel",
+   "description": "The Kesari bridal journey: discover, consult, customise, deliver. Book a bridal sitting."
+  },
+  "sections": [
+   {
+    "id": "bridal-journey-12",
+    "type": "bridal-journey",
+    "enabled": true,
+    "settings": {
+     "eyebrow": "Bridal experience",
+     "title": "The bridal sitting",
+     "intro": "Every Kesari bride is dressed through four unhurried conversations with the atelier.",
+     "image": {
+      "url": "/images/Wedding/DSC05215.jpg",
+      "kind": "image"
+     },
+     "primaryLabel": "Book a bridal sitting",
+     "primaryHref": "/appointments?occasion=Bridal",
+     "secondaryLabel": "View bridal pieces",
+     "secondaryHref": "/shop?occasion=Bridal"
+    },
+    "blocks": [
+     {
+      "id": "step-12-0",
+      "type": "step",
+      "settings": {
+       "title": "Discover",
+       "line": "Browse the bridal collections, in the atelier or over video."
+      }
+     },
+     {
+      "id": "step-12-1",
+      "type": "step",
+      "settings": {
+       "title": "Consult",
+       "line": "A sitting with the design team on colour, craft and silhouette."
+      }
+     },
+     {
+      "id": "step-12-2",
+      "type": "step",
+      "settings": {
+       "title": "Customise",
+       "line": "Measurements, fittings and embroidery placed for you."
+      }
+     },
+     {
+      "id": "step-12-3",
+      "type": "step",
+      "settings": {
+       "title": "Deliver",
+       "line": "Finished by hand in Ahmedabad and delivered for the day."
+      }
+     }
+    ]
+   },
+   {
+    "id": "product-rail-13",
+    "type": "product-rail",
+    "enabled": true,
+    "settings": {
+     "eyebrow": "For the bride and groom",
+     "title": "Bridal pieces",
+     "source": "bridal",
+     "count": 12,
+     "linkLabel": "View bridal pieces",
+     "linkHref": "/shop?occasion=Bridal"
+    },
+    "blocks": []
+   },
+   {
+    "id": "cta-14",
+    "type": "cta",
+    "enabled": true,
+    "settings": {
+     "eyebrow": "Begin",
+     "title": "Book a bridal sitting",
+     "body": "In the Ahmedabad atelier, at a trunk show, or over video wherever you are.",
+     "buttonLabel": "Book a bridal sitting",
+     "buttonHref": "/appointments?occasion=Bridal"
+    },
+    "blocks": []
+   }
+  ]
+ },
+ "world-of-kesari": {
+  "seo": {
+   "title": "World of Kesari | Kesari by Bhumika Patel",
+   "description": "The designer, the atelier and the house of Kesari by Bhumika Patel, Ahmedabad."
+  },
+  "sections": [
+   {
+    "id": "world-15",
+    "type": "world",
+    "enabled": true,
+    "settings": {
+     "eyebrow": "World of Kesari",
+     "quote": "Same traditions. New stories.",
+     "body": "The work is slow on purpose, with resham, zardozi, ari, cutdana and pitta tiki, so that a garment can be read like a room that has been lived in for a hundred years, and still cut for the body that will walk into this one.",
+     "attribution": "Kesari by Bhumika Patel",
+     "portrait": {
+      "url": "/images/bhumika-patel.jpg",
+      "kind": "image"
+     },
+     "atelier": {
+      "url": "/images/world-of-kesari-poster.jpg",
+      "kind": "image"
+     },
+     "layout": "page"
+    },
+    "blocks": []
+   },
+   {
+    "id": "image-with-text-16",
+    "type": "image-with-text",
+    "enabled": true,
+    "settings": {
+     "tone": "dark",
+     "image": {
+      "url": "/images/world-of-kesari-poster.jpg",
+      "kind": "image"
+     },
+     "eyebrow": "The atelier",
+     "title": "Finished by hand in Ahmedabad",
+     "body": "Every piece is cut, embroidered and finished in the house atelier. Sittings are by appointment, in person or over video.",
+     "buttonLabel": "Book a sitting",
+     "buttonHref": "/appointments"
+    },
+    "blocks": []
+   },
+   {
+    "id": "craftsmanship-17",
+    "type": "craftsmanship",
+    "enabled": true,
+    "settings": {
+     "eyebrow": "Craftsmanship",
+     "title": "Craft in close-up",
+     "intro": "Five hand techniques, worked in the Ahmedabad atelier. The craft is the decoration."
+    },
+    "blocks": []
+   }
+  ]
+ }
+}

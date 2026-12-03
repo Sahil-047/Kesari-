@@ -11,10 +11,12 @@ import { siteSettings } from "@/lib/store/site";
  * Catalogue and site settings are cached reads, so this stays in the static shell.
  */
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const [cat, site] = await Promise.all([getCatalogue(), getPage("site")]);
-  const { categories, crafts, collections, occasions, pieces } = cat;
+  const [cat, site, home] = await Promise.all([getCatalogue(), getPage("site"), getPage("home")]);
+  // The footer line is the founder-story quote from the homepage in the CMS.
+  const quote = home.sections.find((s) => s.type === "world" && s.enabled)?.settings.quote;
+  const { categories, crafts, collections, occasions, pieces, frames } = cat;
   return (
-    <CatalogueProvider data={{ categories, crafts, collections, occasions, pieces }} site={siteSettings(site)}>
+    <CatalogueProvider data={{ categories, crafts, collections, occasions, pieces, frames }} site={siteSettings(site)}>
       <StoreProvider>
         <a
           href="#main"
@@ -25,7 +27,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <AnnouncementBar />
         <Header />
         <main id="main">{children}</main>
-        <Footer />
+        <Footer tagline={typeof quote === "string" ? quote : undefined} />
       </StoreProvider>
     </CatalogueProvider>
   );

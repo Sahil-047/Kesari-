@@ -5,6 +5,13 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import "./admin.css";
 
+/**
+ * The Studio renders in the browser only (antd generates random ids, so the
+ * layout suspends with no fallback). Opt it out of Next's instant-navigation
+ * validation, which can only check prerendered segments; the storefront keeps it.
+ */
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Kesari Studio",
   robots: { index: false, follow: false },

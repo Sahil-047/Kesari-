@@ -5,12 +5,12 @@ import { notFound, permanentRedirect } from "next/navigation";
 import ProductCard from "@/components/store/ProductCard";
 import SectionHeading from "@/components/store/SectionHeading";
 import ProductDetail from "@/components/store/pdp/ProductDetail";
-import { getCatalogue } from "@/lib/store/data";
+import { getCatalogue, staticParams } from "@/lib/store/data";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateStaticParams() {
-  return (await getCatalogue()).pieces.map((p) => ({ slug: p.slug }));
+  return staticParams("slug", (await getCatalogue()).pieces.map((p) => p.slug));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

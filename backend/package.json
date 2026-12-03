@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "create-admin": "tsx src/scripts/create-admin.ts",
     "migrate": "tsx src/scripts/migrate.ts",
+    "import-images": "tsx src/scripts/import-images.ts",
     "s3-healthcheck": "tsx src/scripts/s3-healthcheck.ts"
   },
   "dependencies": {

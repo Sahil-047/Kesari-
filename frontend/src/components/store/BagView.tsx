@@ -96,7 +96,7 @@ export default function BagView() {
         {lines.map(({ line, piece }, i) => (
           <li key={`${line.slug}-${line.size}-${line.option}`} className="grid grid-cols-[6rem_1fr] gap-5 py-6 sm:grid-cols-[8rem_1fr]">
             <Link href={`/product/${piece!.slug}`} className="relative aspect-[3/4]">
-              <Photo src={piece!.images[0]} alt={piece!.name} sizes="128px" />
+              <Photo src={piece!.images[0]} alt={piece!.name} sizes="128px" label={piece!.name} />
             </Link>
             <div className="flex flex-col">
               <div className="flex justify-between gap-4">

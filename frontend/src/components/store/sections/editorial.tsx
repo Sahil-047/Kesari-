@@ -69,6 +69,11 @@ export function Hero({ s, first }: SectionProps) {
 
 /* 4 · Shop by category: arch tiles from the category master list. */
 export function Categories({ s, cat }: SectionProps) {
+  // Tiles chosen in the Studio (category + image from Files); otherwise every top-level category.
+  const chosen = s.blocks
+    .map((b) => ({ c: cat.category(str(b.settings, "category")), image: mediaUrl(b.settings, "image") }))
+    .filter((t): t is { c: NonNullable<typeof t.c>; image: string } => Boolean(t.c));
+  const tiles = chosen.length ? chosen.map((t) => ({ ...t.c, image: t.image || t.c.image })) : cat.topCategories;
   return (
     <section className="section" aria-labelledby={`${s.id}-t`}>
       <div className="container-x">
@@ -77,9 +82,9 @@ export function Categories({ s, cat }: SectionProps) {
       <Reveal>
         <ul
           className="snap-rail scroll-px-[var(--gutter)] px-[var(--gutter)] lg:mx-auto lg:grid lg:max-w-[1600px] lg:gap-8 lg:overflow-visible"
-          style={{ gridTemplateColumns: `repeat(${Math.min(cat.topCategories.length, 4)}, minmax(0, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${Math.min(tiles.length, 4)}, minmax(0, 1fr))` }}
         >
-          {cat.topCategories.map((c, i) => (
+          {tiles.map((c, i) => (
             <li key={c.slug} className="w-[calc((100vw-2rem)/1.3)] lg:w-auto">
               <Link href={`/shop/${c.slug}`} className="group block">
                 <div className="arch img-zoom relative aspect-[3/4] bg-champagne">
@@ -98,41 +103,47 @@ export function Categories({ s, cat }: SectionProps) {
   );
 }
 
-/* 5 · Featured collection: one large look, two stacked, story beside. */
+/* 5 · Featured looks: one large look, two stacked, your own text beside. */
 export function FeaturedCollection({ s, cat, first }: SectionProps) {
-  const c = cat.collection(str(s.settings, "collection")) ?? cat.collections[0];
-  if (!c) return null;
-  const [large, ...small] = c.looks.length ? c.looks : [{ image: c.hero, piece: "" }];
-  const href = (piece: string) => (piece ? `/product/${piece}` : `/collections/${c.slug}`);
+  // Everything here is set in the Studio: looks (image from Files + product), eyebrow, heading, text, link.
+  const looks = s.blocks
+    .map((b) => ({ image: mediaUrl(b.settings, "image"), piece: str(b.settings, "product") }))
+    .filter((l) => l.image || l.piece);
+  const title = str(s.settings, "title");
+  if (!looks.length && !title) return null;
+  const [large, ...small] = looks;
+  const href = (piece: string) => (piece ? `/product/${piece}` : str(s.settings, "linkHref", "/shop"));
+  const linkLabel = str(s.settings, "linkLabel");
   return (
     <section className="section bg-champagne/45" aria-labelledby={`${s.id}-t`}>
       <div className="container-x grid gap-8 lg:grid-cols-12 lg:gap-12">
-        <div className="grid grid-cols-2 gap-3 lg:col-span-7 lg:grid-cols-[2fr_1fr] lg:gap-4">
-          <Link href={href(large.piece)} className="img-zoom relative col-span-2 aspect-[4/5] overflow-hidden lg:col-span-1 lg:row-span-2 lg:aspect-auto">
-            <Photo src={large.image} alt={cat.piece(large.piece)?.name ?? ""} sizes="(min-width: 1024px) 40vw, 100vw" label={c.name} />
-          </Link>
-          {small.slice(0, 2).map((look) => (
-            <Link key={look.image} href={href(look.piece)} className="img-zoom relative aspect-[3/4] overflow-hidden">
-              <Photo src={look.image} alt={cat.piece(look.piece)?.name ?? ""} sizes="(min-width: 1024px) 20vw, 50vw" />
+        {large ? (
+          <div className="grid grid-cols-2 gap-3 lg:col-span-7 lg:grid-cols-[2fr_1fr] lg:gap-4">
+            <Link href={href(large.piece)} className="img-zoom relative col-span-2 aspect-[4/5] overflow-hidden lg:col-span-1 lg:row-span-2 lg:aspect-auto">
+              <Photo src={large.image} alt={cat.piece(large.piece)?.name ?? ""} sizes="(min-width: 1024px) 40vw, 100vw" label={cat.piece(large.piece)?.name} />
             </Link>
-          ))}
-        </div>
-        <Reveal className="flex flex-col justify-center lg:col-span-4 lg:col-start-9">
-          <p className="eyebrow">
-            {str(s.settings, "eyebrow", "Collection")} · {c.eyebrow}
-          </p>
-          <H first={first} id={`${s.id}-t`} className="display mt-3 text-[2.4rem] lg:text-[3.6rem]">
-            {c.name}
-          </H>
-          <p className="lede mt-4 max-w-md">
-            {c.note} {c.collectionNote.split(". ")[0]}
-            {c.collectionNote ? "." : ""}
-          </p>
-          <div className="mt-6">
-            <Link href={`/collections/${c.slug}`} className="text-link">
-              View the collection
-            </Link>
+            {small.slice(0, 2).map((look, i) => (
+              <Link key={`${look.piece}-${i}`} href={href(look.piece)} className="img-zoom relative aspect-[3/4] overflow-hidden">
+                <Photo src={look.image} alt={cat.piece(look.piece)?.name ?? ""} sizes="(min-width: 1024px) 20vw, 50vw" label={cat.piece(look.piece)?.name} />
+              </Link>
+            ))}
           </div>
+        ) : null}
+        <Reveal className={`flex flex-col justify-center ${large ? "lg:col-span-4 lg:col-start-9" : "lg:col-span-8 lg:col-start-3"}`}>
+          {str(s.settings, "eyebrow") ? <p className="eyebrow">{str(s.settings, "eyebrow")}</p> : null}
+          {title ? (
+            <H first={first} id={`${s.id}-t`} className="display mt-3 text-[2.4rem] lg:text-[3.6rem]">
+              {title}
+            </H>
+          ) : null}
+          {str(s.settings, "text") ? <p className="lede mt-4 max-w-md">{str(s.settings, "text")}</p> : null}
+          {linkLabel ? (
+            <div className="mt-6">
+              <Link href={str(s.settings, "linkHref", "/shop")} className="text-link">
+                {linkLabel}
+              </Link>
+            </div>
+          ) : null}
         </Reveal>
       </div>
     </section>
@@ -147,9 +158,7 @@ function railPieces(s: Section, cat: Catalogue): Piece[] {
     case "ready":
       return cat.where((p) => p.status === "ready").slice(0, count);
     case "bridal":
-      return cat.where((p) => p.occasions.includes("Bridal") || p.collection === "soft-bridal").slice(0, count);
-    case "collection":
-      return cat.inCollection(str(s.settings, "collection")).slice(0, count);
+      return cat.where((p) => p.occasions.includes("Bridal")).slice(0, count);
     default:
       return cat.curated(count);
   }
@@ -185,7 +194,7 @@ export function BridalJourney({ s, first }: SectionProps) {
   return (
     <section aria-labelledby={`${s.id}-t`} className="grid lg:min-h-[44rem] lg:grid-cols-2">
       <div className="relative aspect-[4/5] lg:aspect-auto">
-        <Photo src={mediaUrl(st, "image")} alt="A Kesari bride" sizes="(min-width: 1024px) 50vw, 100vw" label="Bridal" priority={first} />
+        <Photo src={mediaUrl(st, "image")} alt="A Kesari bride" sizes="(min-width: 1024px) 50vw, 100vw" priority={first} />
       </div>
       <div className="flex items-center bg-burgundy px-[var(--gutter)] py-14 text-ivory lg:px-20 lg:py-20">
         <Reveal className="max-w-lg">
@@ -255,32 +264,40 @@ export function Craftsmanship({ s, cat }: SectionProps) {
 export function World({ s, first }: SectionProps) {
   const st = s.settings;
   const linkLabel = str(st, "linkLabel");
+  const portrait = mediaUrl(st, "portrait");
+  const atelier = mediaUrl(st, "atelier");
   if (str(st, "layout") === "page") {
     return (
       <section className="container-x grid gap-10 pb-16 pt-10 lg:grid-cols-12 lg:items-end lg:gap-8 lg:pb-24 lg:pt-16">
-        <div className="lg:col-span-6">
+        <div className={portrait ? "lg:col-span-6" : "lg:col-span-9"}>
           <p className="eyebrow">{str(st, "eyebrow")}</p>
           <H first={first} className="display mt-3 text-[2.8rem] lg:text-[4.6rem]">
             {str(st, "quote")}
           </H>
           <p className="lede mt-6 max-w-xl">{str(st, "body")}</p>
         </div>
-        <div className="relative aspect-[4/5] lg:col-span-5 lg:col-start-8">
-          <Photo src={mediaUrl(st, "portrait")} alt="Bhumika Patel, founder and designer" sizes="(min-width: 1024px) 40vw, 100vw" priority={first} label="Portrait" />
-        </div>
+        {portrait ? (
+          <div className="relative aspect-[4/5] lg:col-span-5 lg:col-start-8">
+            <Photo src={portrait} alt="Bhumika Patel, founder and designer" sizes="(min-width: 1024px) 40vw, 100vw" priority={first} />
+          </div>
+        ) : null}
       </section>
     );
   }
   return (
     <section className="section" aria-labelledby={`${s.id}-t`}>
       <div className="container-x grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-8">
-        <div className="relative aspect-[4/5] lg:col-span-5">
-          <Photo src={mediaUrl(st, "portrait")} alt="Bhumika Patel, founder and designer" sizes="(min-width: 1024px) 40vw, 100vw" label="Portrait" />
-        </div>
-        <Reveal className="lg:col-span-6 lg:col-start-7">
-          <div className="relative mb-10 aspect-[16/10] max-lg:hidden lg:w-4/5">
-            <Photo src={mediaUrl(st, "atelier")} alt="Inside the Kesari atelier" sizes="35vw" label="The atelier" />
+        {portrait ? (
+          <div className="relative aspect-[4/5] lg:col-span-5">
+            <Photo src={portrait} alt="Bhumika Patel, founder and designer" sizes="(min-width: 1024px) 40vw, 100vw" />
           </div>
+        ) : null}
+        <Reveal className={portrait ? "lg:col-span-6 lg:col-start-7" : "lg:col-span-8 lg:col-start-3"}>
+          {atelier ? (
+            <div className="relative mb-10 aspect-[16/10] max-lg:hidden lg:w-4/5">
+              <Photo src={atelier} alt="Inside the Kesari atelier" sizes="35vw" />
+            </div>
+          ) : null}
           <p className="eyebrow">{str(st, "eyebrow")}</p>
           <H first={first} id={`${s.id}-t`} className="sr-only">
             {str(st, "eyebrow", "World of Kesari")}
@@ -307,13 +324,16 @@ export function World({ s, first }: SectionProps) {
 export function ImageWithText({ s, first }: SectionProps) {
   const st = s.settings;
   const dark = str(st, "tone") === "dark";
+  const image = mediaUrl(st, "image");
   return (
     <section className={dark ? "bg-burgundy text-ivory" : ""} aria-labelledby={`${s.id}-t`}>
       <div className="container-x grid items-center gap-10 py-16 lg:grid-cols-12 lg:py-24">
-        <div className="relative aspect-[16/10] lg:col-span-7">
-          <Photo src={mediaUrl(st, "image")} alt="" sizes="(min-width: 1024px) 55vw, 100vw" label={str(st, "title")} priority={first} />
-        </div>
-        <div className="lg:col-span-4 lg:col-start-9">
+        {image ? (
+          <div className="relative aspect-[16/10] lg:col-span-7">
+            <Photo src={image} alt="" sizes="(min-width: 1024px) 55vw, 100vw" priority={first} />
+          </div>
+        ) : null}
+        <div className={image ? "lg:col-span-4 lg:col-start-9" : "lg:col-span-8 lg:col-start-3"}>
           <p className={`eyebrow ${dark ? "!text-gold" : ""}`}>{str(st, "eyebrow")}</p>
           <H first={first} id={`${s.id}-t`} className={`display mt-3 text-[2.4rem] lg:text-[3rem] ${dark ? "!text-ivory" : ""}`}>
             {str(st, "title")}

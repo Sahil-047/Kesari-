@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import AppointmentBooking from "@/components/store/AppointmentBooking";
-import type { PageContent } from "@/lib/cms/sections";
-import type { Catalogue } from "@/lib/store/catalogue";
+import type { PageContent, Section } from "@/lib/cms/sections";
+import { resolvePhoto, type Catalogue } from "@/lib/store/catalogue";
 import {
   BridalJourney,
   Categories,
@@ -30,9 +30,25 @@ const RENDERERS: Record<string, ComponentType<SectionProps>> = {
   appointments: () => <AppointmentBooking />,
 };
 
+/** Every server-disk path (/images, /videos) in a section becomes its library copy, or "" if the library has none. */
+function withLibraryPhotos(section: Section, frames?: Record<string, string>): Section {
+  if (!frames || !Object.keys(frames).length) return section;
+  const swap = (v: unknown): unknown =>
+    typeof v === "string"
+      ? resolvePhoto(v, frames)
+      : Array.isArray(v)
+        ? v.map(swap)
+        : v && typeof v === "object"
+          ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, swap(x)]))
+          : v;
+  return swap(section) as Section;
+}
+
 /** Renders a CMS page's enabled sections in order; the first one carries the page's h1. */
 export default function Sections({ page, cat }: { page: PageContent; cat: Catalogue }) {
-  const sections = page.sections.filter((s) => s.enabled && RENDERERS[s.type]);
+  const sections = page.sections
+    .filter((s) => s.enabled && RENDERERS[s.type])
+    .map((s) => withLibraryPhotos(s, cat.frames));
   return (
     <>
       {sections.map((s, i) => {

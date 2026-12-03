@@ -66,101 +66,6 @@
    "image": "/images/Wedding/DSC06322.jpg"
   }
  ],
- "collections": [
-  {
-   "slug": "midnight-bloom",
-   "name": "Midnight Bloom",
-   "eyebrow": "Autumn / Winter 2026",
-   "note": "Plum raw silk and Banarasi brocade, held with gold and cutdana.",
-   "collectionNote": "A colour for the hour after sunset, when the room gathers. Plum carries gold without shouting, so the embroidery stays close to the cloth.",
-   "hero": "/images/VIOLET/DSC06518.jpg",
-   "looks": [
-    {
-     "image": "/images/VIOLET/DSC06377.jpg",
-     "piece": "rajnandini-lehenga"
-    },
-    {
-     "image": "/images/VIOLET/DSC06731.jpg",
-     "piece": "yamuna-saree"
-    },
-    {
-     "image": "/images/VIOLET/DSC06461.jpg",
-     "piece": "rajnandini-lehenga"
-    }
-   ],
-   "craft": "cutdana"
-  },
-  {
-   "slug": "soft-bridal",
-   "name": "Soft Bridal",
-   "eyebrow": "The bridal edit",
-   "note": "Raw silk, net and velvet zardozi for a long evening and a longer photograph.",
-   "collectionNote": "Built for a bride who will sit, dance and be held in her clothes. Every piece starts from a raw silk ground, with the work placed where it will be seen.",
-   "hero": "/images/hero-wedding.jpg",
-   "heroVideo": "/videos/soft-bridal.mp4",
-   "looks": [
-    {
-     "image": "/images/Wedding/DSC05215.jpg",
-     "piece": "maharani-lehenga"
-    },
-    {
-     "image": "/images/Wedding/DSC07493.jpg",
-     "piece": "devyani-set"
-    },
-    {
-     "image": "/images/Wedding/DSC05269.jpg",
-     "piece": "parvat-sherwani"
-    }
-   ],
-   "craft": "zardozi"
-  },
-  {
-   "slug": "warm-saffron",
-   "name": "Warm Saffron",
-   "eyebrow": "Festive",
-   "note": "Saffron raw silk lit with hand resham florals.",
-   "collectionNote": "Saffron is the colour of late afternoon. Resham is kept to collars and borders, so the cloth itself does most of the work.",
-   "hero": "/images/hero-orange.jpg",
-   "looks": [
-    {
-     "image": "/images/ORANGE/DSC05458.jpg",
-     "piece": "rajsi-lehenga"
-    },
-    {
-     "image": "/images/ORANGE/DSC07568.jpg",
-     "piece": "tamra-kurta-set"
-    },
-    {
-     "image": "/images/ORANGE/DSC05516.jpg",
-     "piece": "rajsi-lehenga"
-    }
-   ],
-   "craft": "resham"
-  },
-  {
-   "slug": "blush-veranda",
-   "name": "Blush Veranda",
-   "eyebrow": "Day celebrations",
-   "note": "Blush net, tussar and velvet for open light.",
-   "collectionNote": "Soft colour for daylight ceremonies. Net and tussar keep the pieces light enough to wear from the first ritual to the last photograph.",
-   "hero": "/images/LIGHT PINK/DSC07146.jpg",
-   "looks": [
-    {
-     "image": "/images/PINK/DSC06005.jpg",
-     "piece": "vasundhra-lehenga"
-    },
-    {
-     "image": "/images/LIGHT PINK/DSC07151.jpg",
-     "piece": "radhika-saree"
-    },
-    {
-     "image": "/images/OFF WHITE/DSC07271.jpg",
-     "piece": "suvarna-dress"
-    }
-   ],
-   "craft": "ari"
-  }
- ],
  "occasions": [
   "Bridal",
   "Wedding guest",
@@ -197,7 +102,6 @@
    "crafts": [
     "zardozi"
    ],
-   "collection": "soft-bridal",
    "isNew": false,
    "priceOptions": [],
    "addOns": [
@@ -240,7 +144,6 @@
    "crafts": [
     "resham"
    ],
-   "collection": "warm-saffron",
    "isNew": true,
    "priceOptions": [],
    "addOns": []
@@ -282,7 +185,6 @@
    "crafts": [
     "cutdana"
    ],
-   "collection": "midnight-bloom",
    "isNew": true,
    "priceOptions": [],
    "addOns": []
@@ -316,7 +218,6 @@
     "Evening"
    ],
    "crafts": [],
-   "collection": "blush-veranda",
    "isNew": true,
    "priceOptions": [],
    "addOns": []
@@ -348,7 +249,6 @@
     "ari",
     "zardozi"
    ],
-   "collection": "blush-veranda",
    "isNew": false,
    "priceOptions": [],
    "addOns": []
@@ -374,7 +274,6 @@
     "Festive"
    ],
    "crafts": [],
-   "collection": "blush-veranda",
    "isNew": false,
    "priceOptions": [],
    "addOns": []
@@ -406,7 +305,6 @@
     "Wedding guest"
    ],
    "crafts": [],
-   "collection": "midnight-bloom",
    "isNew": true,
    "priceOptions": [
     {
@@ -445,7 +343,6 @@
     "Evening"
    ],
    "crafts": [],
-   "collection": "soft-bridal",
    "isNew": false,
    "priceOptions": [
     {
@@ -488,7 +385,6 @@
     "Wedding guest"
    ],
    "crafts": [],
-   "collection": "blush-veranda",
    "isNew": true,
    "priceOptions": [
     {
@@ -527,7 +423,6 @@
     "Wedding guest"
    ],
    "crafts": [],
-   "collection": "soft-bridal",
    "isNew": false,
    "priceOptions": [
     {
@@ -565,7 +460,6 @@
     "Evening"
    ],
    "crafts": [],
-   "collection": "soft-bridal",
    "isNew": true,
    "priceOptions": [],
    "addOns": []
@@ -590,7 +484,6 @@
     "Evening"
    ],
    "crafts": [],
-   "collection": "blush-veranda",
    "isNew": true,
    "priceOptions": [],
    "addOns": []
@@ -616,7 +509,6 @@
     "Bridal"
    ],
    "crafts": [],
-   "collection": "soft-bridal",
    "isNew": false,
    "priceOptions": [],
    "addOns": []
@@ -643,7 +535,6 @@
     "Evening"
    ],
    "crafts": [],
-   "collection": "soft-bridal",
    "isNew": false,
    "priceOptions": [],
    "addOns": []
@@ -673,7 +564,6 @@
    "crafts": [
     "pitta-tiki"
    ],
-   "collection": "soft-bridal",
    "isNew": false,
    "priceOptions": [],
    "addOns": []
@@ -699,7 +589,6 @@
     "Festive"
    ],
    "crafts": [],
-   "collection": "warm-saffron",
    "isNew": true,
    "priceOptions": [],
    "addOns": []
@@ -725,7 +614,6 @@
     "Festive"
    ],
    "crafts": [],
-   "collection": "warm-saffron",
    "isNew": true,
    "priceOptions": [],
    "addOns": []

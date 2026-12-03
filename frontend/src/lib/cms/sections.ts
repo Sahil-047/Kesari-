@@ -1,5 +1,6 @@
 /**
  * CMS section registry, shared by the storefront and the Studio editor.
+ * It defines which sections and fields exist; it holds no content.
  *
  * A page is an ordered list of sections. Each section has a `type` (the
  * storefront component that renders it), `settings` (its fields) and
@@ -22,7 +23,8 @@ export type FieldType =
   | "boolean"
   | "select"
   | "collection"
-  | "product";
+  | "product"
+  | "category";
 
 export type FieldDef = {
   name: string;
@@ -55,7 +57,7 @@ export type PageContent = { sections: Section[]; seo?: { title?: string; descrip
 
 const text = (name: string, label: string, hint?: string): FieldDef => ({ name, label, type: "text", hint });
 const area = (name: string, label: string, hint?: string): FieldDef => ({ name, label, type: "textarea", hint });
-const link = (name: string, label: string): FieldDef => ({ name, label, type: "link", hint: "A site path like /collections/soft-bridal, or a full URL" });
+const link = (name: string, label: string): FieldDef => ({ name, label, type: "link", hint: "Choose a product (or a category or page) for the button to open" });
 const image = (name: string, label: string): FieldDef => ({ name, label, type: "image" });
 const STORE_PAGES: PageSlug[] = ["home", "weddings", "world-of-kesari"];
 
@@ -64,7 +66,6 @@ const SOURCE_OPTIONS = [
   { value: "new", label: "New arrivals" },
   { value: "ready", label: "Ready to ship" },
   { value: "bridal", label: "Bridal" },
-  { value: "collection", label: "One collection" },
 ] as const;
 
 /* -------------------------------------------------------------- sections */
@@ -113,16 +114,36 @@ export const SECTIONS: SectionDef[] = [
   {
     type: "categories",
     label: "Shop by category",
-    description: "Arch tiles for every active category in the master list.",
+    description: "Arch tiles. Add tiles to choose the categories and their images from Files; with none, every top-level category shows with its own image.",
     pages: STORE_PAGES,
     fields: [text("eyebrow", "Eyebrow"), text("title", "Heading")],
+    block: {
+      type: "tile",
+      label: "Tile",
+      titleField: "category",
+      fields: [{ name: "category", label: "Category", type: "category" }, image("image", "Image (from Files)")],
+    },
+    maxBlocks: 8,
   },
   {
     type: "featured-collection",
-    label: "Featured collection",
-    description: "Three looks from a collection beside its story.",
+    label: "Featured looks",
+    description: "Up to three looks (images from Files, each linked to a product) beside your own heading and text.",
     pages: STORE_PAGES,
-    fields: [{ name: "collection", label: "Collection", type: "collection" }, text("eyebrow", "Eyebrow")],
+    fields: [
+      text("eyebrow", "Eyebrow"),
+      text("title", "Heading"),
+      area("text", "Text"),
+      text("linkLabel", "Link label"),
+      link("linkHref", "Link"),
+    ],
+    block: {
+      type: "look",
+      label: "Look",
+      titleField: "product",
+      fields: [image("image", "Image (from Files)"), { name: "product", label: "Links to product", type: "product" }],
+    },
+    maxBlocks: 3,
   },
   {
     type: "product-rail",
@@ -133,7 +154,6 @@ export const SECTIONS: SectionDef[] = [
       text("eyebrow", "Eyebrow"),
       text("title", "Heading"),
       { name: "source", label: "Products", type: "select", options: SOURCE_OPTIONS },
-      { name: "collection", label: "Collection (when the source is one collection)", type: "collection" },
       { name: "count", label: "How many", type: "number" },
       text("linkLabel", "Link label"),
       link("linkHref", "Link"),
@@ -252,112 +272,14 @@ export const PAGES: { slug: PageSlug; title: string; path: string | null; descri
   { slug: "site", title: "Site settings", path: null, description: "Announcement bar and contact details, shown on every page." },
 ];
 
-/* --------------------------------------------------------------- defaults */
+/* ----------------------------------------------------------- empty page */
 
-let n = 0;
-const sec = (type: string, settings: Record<string, unknown> = {}, blocks: Record<string, unknown>[] = [], blockType = ""): Section => ({
-  id: `${type}-${++n}`,
-  type,
-  enabled: true,
-  settings,
-  blocks: blocks.map((b, i) => ({ id: `${blockType}-${n}-${i}`, type: blockType, settings: b })),
-});
-const img = (url: string): MediaValue => ({ url, kind: "image" });
-
-const BRIDAL_STEPS = [
-  { title: "Discover", line: "Browse the bridal collections, in the atelier or over video." },
-  { title: "Consult", line: "A sitting with the design team on colour, craft and silhouette." },
-  { title: "Customise", line: "Measurements, fittings and embroidery placed for you." },
-  { title: "Deliver", line: "Finished by hand in Ahmedabad and delivered for the day." },
-];
-
-const BRIDAL = {
-  eyebrow: "Bridal experience",
-  title: "The bridal sitting",
-  intro: "Every Kesari bride is dressed through four unhurried conversations with the atelier.",
-  image: img("/images/Wedding/DSC05215.jpg"),
-  primaryLabel: "Book a bridal sitting",
-  primaryHref: "/appointments?occasion=Bridal",
-  secondaryLabel: "View bridal collections",
-  secondaryHref: "/collections/soft-bridal",
-};
-
-const WORLD = {
-  eyebrow: "World of Kesari",
-  quote: "Same traditions. New stories.",
-  body: "The work is slow on purpose, with resham, zardozi, ari, cutdana and pitta tiki, so that a garment can be read like a room that has been lived in for a hundred years, and still cut for the body that will walk into this one.",
-  attribution: "Kesari by Bhumika Patel",
-  portrait: img("/images/bhumika-patel.jpg"),
-  atelier: img("/images/world-of-kesari-poster.jpg"),
-};
-
-const LOOKS: [string, string, string][] = [
-  ["/images/Wedding/DSC05009.jpg", "2/3", "maharani-lehenga"],
-  ["/images/ORANGE/DSC05466.jpg", "4/5", "rajsi-lehenga"],
-  ["/images/VIOLET/DSC06769.jpg", "3/4", "yamuna-saree"],
-  ["/images/LIGHT PINK/DSC07168.jpg", "3/4", "radhika-saree"],
-  ["/images/Wedding/DSC06322.jpg", "2/3", "gulal-bundi-set"],
-  ["/images/PINK/DSC06031.jpg", "4/5", "vasundhra-lehenga"],
-  ["/images/Wedding/DSC07545.jpg", "3/4", "devyani-set"],
-  ["/images/Wedding/DSC05728.jpg", "4/5", "aranya-indo-western-set"],
-];
-
-/** What each page shows before anything is published; also the editor's starting point. */
-export const DEFAULT_PAGES: Record<PageSlug, PageContent> = {
-  site: {
-    sections: [
-      sec("announcement", {}, [{ text: "Complimentary shipping across India" }, { text: "Book a sitting", href: "/appointments" }], "message"),
-      sec("contact", { whatsapp: "", phone: "", email: "", instagram: "" }),
-    ],
-  },
-  home: {
-    sections: [
-      sec("hero", {
-        eyebrow: "Autumn / Winter 2026",
-        title: "Midnight Bloom",
-        line: "Plum raw silk and Banarasi brocade, held with gold and cutdana.",
-        image: img("/images/VIOLET/DSC06518.jpg"),
-        video: null,
-        primaryLabel: "Explore the collection",
-        primaryHref: "/collections/midnight-bloom",
-        secondaryLabel: "Book a sitting",
-        secondaryHref: "/appointments",
-      }),
-      sec("categories", { eyebrow: "Shop by category", title: "Four forms, one hand" }),
-      sec("featured-collection", { collection: "midnight-bloom", eyebrow: "New collection" }),
-      sec("product-rail", { eyebrow: "Curated", title: "Best-sellers and ready to ship", source: "curated", count: 8, linkLabel: "View all pieces", linkHref: "/shop" }),
-      sec("bridal-journey", BRIDAL, BRIDAL_STEPS, "step"),
-      sec("craftsmanship", { eyebrow: "Craftsmanship", title: "Craft in close-up", intro: "Five hand techniques, worked in the Ahmedabad atelier. The craft is the decoration." }),
-      sec("world", { ...WORLD, layout: "home", linkLabel: "Meet the house", linkHref: "/world-of-kesari" }),
-      sec("lookbook", { eyebrow: "Lookbook", title: "The campaign" }, LOOKS.map(([image, ratio, product]) => ({ image: img(image), ratio, product, x: 50, y: 48 })), "frame"),
-      sec("appointments"),
-    ],
-  },
-  weddings: {
-    seo: { title: "Weddings | Kesari by Bhumika Patel", description: "The Kesari bridal journey: discover, consult, customise, deliver. Book a bridal sitting." },
-    sections: [
-      sec("bridal-journey", BRIDAL, BRIDAL_STEPS, "step"),
-      sec("product-rail", { eyebrow: "For the bride and groom", title: "Bridal pieces", source: "bridal", count: 12, linkLabel: "View Soft Bridal", linkHref: "/collections/soft-bridal" }),
-      sec("cta", { eyebrow: "Begin", title: "Book a bridal sitting", body: "In the Ahmedabad atelier, at a trunk show, or over video wherever you are.", buttonLabel: "Book a bridal sitting", buttonHref: "/appointments?occasion=Bridal" }),
-    ],
-  },
-  "world-of-kesari": {
-    seo: { title: "World of Kesari | Kesari by Bhumika Patel", description: "The designer, the atelier and the house of Kesari by Bhumika Patel, Ahmedabad." },
-    sections: [
-      sec("world", { ...WORLD, layout: "page" }),
-      sec("image-with-text", {
-        tone: "dark",
-        image: img("/images/world-of-kesari-poster.jpg"),
-        eyebrow: "The atelier",
-        title: "Finished by hand in Ahmedabad",
-        body: "Every piece is cut, embroidered and finished in the house atelier. Sittings are by appointment, in person or over video.",
-        buttonLabel: "Book a sitting",
-        buttonHref: "/appointments",
-      }),
-      sec("craftsmanship", { eyebrow: "Craftsmanship", title: "Craft in close-up", intro: "Five hand techniques, worked in the Ahmedabad atelier. The craft is the decoration." }),
-    ],
-  },
-};
+/**
+ * A page with no sections. Page content lives only in the backend CMS: the
+ * launch content is seeded there (backend/src/seed/pages.json, published by
+ * `npm run migrate`), and a page nobody has published renders nothing.
+ */
+export const EMPTY_PAGE: PageContent = { sections: [] };
 
 /** A fresh section with empty settings, for "Add section". */
 export function newSection(type: string): Section {

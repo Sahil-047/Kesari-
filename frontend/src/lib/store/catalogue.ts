@@ -57,7 +57,7 @@ export type Piece = {
 export type Category = {
   slug: string;
   label: string;
-  /** Parent category slug for a subcategory (e.g. sherwanis → menswear). */
+  /** Parent category slug, when the category is a subcategory. */
   parent?: string;
   gender: "women" | "men";
   image: string;
@@ -91,7 +91,23 @@ export type CatalogueData = {
   collections: Collection[];
   occasions: string[];
   pieces: Piece[];
+  /** Camera frame → library URL, e.g. "dsc06377" → its S3 copy (see photoUrl). */
+  frames?: Record<string, string>;
 };
+
+/**
+ * Media comes from the library (S3) only. A path to a file on the web server's
+ * disk ("/images/…", "/videos/…") is shown from the library copy of the same
+ * camera frame, or not at all, so no environment ever requests a file it
+ * does not have. Without a frame map (API offline, seed fallback) paths pass through.
+ */
+export function resolvePhoto(url: string | undefined, frames?: Record<string, string>): string {
+  if (!url) return "";
+  if (!frames || !/^\/(images|videos)\//.test(url)) return url;
+  if (frames[url]) return frames[url];
+  const f = url.toLowerCase().match(/(dsc\d{4,})\.(?:jpe?g|png|webp|avif)$/)?.[1];
+  return (f && frames[f]) || "";
+}
 
 /* ------------------------------------------------------- API → storefront */
 
@@ -100,6 +116,7 @@ type ApiTerm = { slug: string; name: string; line?: string; story?: string; imag
 
 /** Shape of GET /storefront/catalogue (backend usecase/storefront). */
 export type ApiCatalogue = {
+  frames?: Record<string, string>;
   categories: {
     slug: string;
     name: string;
@@ -150,6 +167,8 @@ const slugId = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replac
 
 /** Maps the API payload into the storefront shape (names for filters, slugs for links). */
 export function fromApi(api: ApiCatalogue): CatalogueData {
+  const frames = api.frames ?? {};
+  const photo = (url?: string) => resolvePhoto(url, frames);
   const name = (list: ApiTerm[]) => new Map(list.map((t) => [t.slug, t.name]));
   const occasion = name(api.terms.occasions);
   const fabric = name(api.terms.fabrics);
@@ -161,7 +180,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       label: c.name,
       ...(c.parent && { parent: c.parent }),
       gender: c.department,
-      image: c.image?.url ?? "",
+      image: photo(c.image?.url),
       note: c.description,
       garmentTypes: c.garmentTypes,
     })),
@@ -170,7 +189,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       name: c.name,
       line: c.line ?? "",
       story: c.story ?? "",
-      image: c.image?.url ?? "",
+      image: photo(c.image?.url),
     })),
     occasions: api.terms.occasions.map((o) => o.name),
     collections: api.collections.map((c) => ({
@@ -179,14 +198,14 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       eyebrow: c.eyebrow,
       note: c.note,
       collectionNote: c.story,
-      hero: c.hero?.url ?? "",
-      heroVideo: c.heroVideo?.url,
+      hero: photo(c.hero?.url),
+      heroVideo: photo(c.heroVideo?.url) || undefined,
       craft: c.craft ?? "",
-      looks: c.looks
-        .filter((l) => l.image)
-        .map((l) => ({ image: l.image!.url, piece: l.product ?? "", caption: l.caption })),
+      // A look keeps its place without a photo: it shows the product's name instead.
+      looks: c.looks.map((l) => ({ image: photo(l.image?.url), piece: l.product ?? "", caption: l.caption })),
       products: c.products,
     })),
+    frames,
     pieces: api.products.map((p) => ({
       code: p.code,
       slug: p.slug,
@@ -196,8 +215,8 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       price: p.priceInr,
       description: p.description,
       details: p.details,
-      images: p.media.filter((m) => m.kind === "image").map((m) => m.url),
-      video: p.media.find((m) => m.kind === "video"),
+      images: p.media.filter((m) => m.kind === "image").map((m) => photo(m.url)).filter(Boolean),
+      video: p.media.find((m) => m.kind === "video" && photo(m.url)),
       status: p.availability,
       colour: p.colour ? colour.get(p.colour) : undefined,
       fabrics: p.fabrics.map((f) => fabric.get(f) ?? f),
@@ -234,6 +253,8 @@ export function createCatalogue(data: CatalogueData) {
 
   return {
     ...data,
+    /** Library URL for a CMS/settings photo, or "" when the library does not have it. */
+    photo: (url?: string) => resolvePhoto(url, data.frames),
     /** Top-level categories only (navigation tiles, search shortcuts). */
     topCategories: data.categories.filter((c) => !c.parent),
     children,

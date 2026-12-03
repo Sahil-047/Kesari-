@@ -6,12 +6,12 @@ import { notFound } from "next/navigation";
 import Photo from "@/components/store/Photo";
 import ProductCard from "@/components/store/ProductCard";
 import SectionHeading from "@/components/store/SectionHeading";
-import { getCatalogue } from "@/lib/store/data";
+import { getCatalogue, staticParams } from "@/lib/store/data";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateStaticParams() {
-  return (await getCatalogue()).crafts.map((c) => ({ slug: c.slug }));
+  return staticParams("slug", (await getCatalogue()).crafts.map((c) => c.slug));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

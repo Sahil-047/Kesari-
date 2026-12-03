@@ -70,7 +70,7 @@ router.delete(
   MediaController.deleteMedia,
 );
 
-/** Root-mounted media proxy: GET /img/media/2026/11/….png → S3 GetObject. */
+
 export const imgRouter = Router().get("/img/*key", MediaController.serveObject);
 
 export default router;

@@ -3,12 +3,12 @@ import { Suspense } from "react";
 import PageLoader from "@/components/store/PageLoader";
 import { notFound } from "next/navigation";
 import ListingPage from "@/components/store/ListingPage";
-import { getCatalogue } from "@/lib/store/data";
+import { getCatalogue, staticParams } from "@/lib/store/data";
 
 type Props = { params: Promise<{ category: string }> };
 
 export async function generateStaticParams() {
-  return (await getCatalogue()).categories.map((c) => ({ category: c.slug }));
+  return staticParams("category", (await getCatalogue()).categories.map((c) => c.slug));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import seed from "./src/lib/store/seed.json";
 
 type RemotePattern = {
   protocol?: "http" | "https";
@@ -58,6 +57,9 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle for the Docker image (see frontend/Dockerfile).
   output: "standalone",
   cacheComponents: true,
+  // Development only: print every server-side API call (full URL) in the `next dev` terminal.
+  // The storefront fetches the API on the server, so these calls never appear in the browser's Network tab.
+  logging: { fetches: { fullUrl: true } },
   partialPrefetching: true,
   images: {
     qualities: [75, 95, 100],
@@ -72,13 +74,14 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/products", destination: "/shop", permanent: true },
-      // Lookbook codes (KES-001) → product slugs, from the old and new paths.
-      ...seed.pieces.flatMap((p) => [
-        { source: `/product_detail/${p.code}`, destination: `/product/${p.slug}`, permanent: true },
-        { source: `/product/${p.code}`, destination: `/product/${p.slug}`, permanent: true },
-      ]),
+      // Old product URLs; /product/<code> resolves to the slug from API data on the page itself.
       { source: "/product_detail/:id", destination: "/product/:id", permanent: true },
       { source: "/atelier", destination: "/appointments", permanent: true },
+      // Categories renamed or folded into the five (Sarees, Lehengas, Dresses, Kurta Sets, Sherwani).
+      { source: "/shop/dresses-sets", destination: "/shop/dresses", permanent: true },
+      { source: "/shop/sherwanis", destination: "/shop/sherwani", permanent: true },
+      { source: "/shop/menswear", destination: "/menswear", permanent: true },
+      { source: "/shop/:old(indo-western|bundi-sets|bandhgalas)", destination: "/shop/kurta-sets", permanent: true },
     ];
   },
   turbopack: {

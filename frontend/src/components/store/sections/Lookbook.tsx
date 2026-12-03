@@ -36,7 +36,8 @@ export default function Lookbook({ s }: { s: Section }) {
       x: Number(b.settings.x) || 50,
       y: Number(b.settings.y) || 50,
     }))
-    .filter((f) => f.image);
+    // A frame without a photo stays, showing its product's name.
+    .filter((f) => f.image || f.piece);
   if (!frames.length) return null;
 
   return (
@@ -48,7 +49,7 @@ export default function Lookbook({ s }: { s: Section }) {
             <li key={f.id} className="lg:mb-6 lg:break-inside-avoid">
               <figure className={`group relative overflow-hidden bg-champagne max-lg:aspect-[3/4] ${RATIO[f.ratio] ?? RATIO["3/4"]}`}>
                 <button type="button" className="absolute inset-0 z-0 cursor-zoom-in" onClick={() => setActive(f)} aria-label={`Open look ${i + 1}${f.piece ? `: ${f.piece.name}` : ""}`}>
-                  <Photo src={f.image} alt="" sizes="(min-width: 1024px) 25vw, 50vw" className="transition-transform duration-500 group-hover:scale-[1.02]" />
+                  <Photo src={f.image} alt="" label={f.piece?.name} sizes="(min-width: 1024px) 25vw, 50vw" className="transition-transform duration-500 group-hover:scale-[1.02]" />
                 </button>
                 {f.piece ? (
                   <div className="group/hs absolute z-10 max-lg:hidden" style={{ left: `${f.x}%`, top: `${f.y}%` }}>
@@ -91,7 +92,7 @@ function LookDialog({ frame, onClose }: { frame: Frame; onClose: () => void }) {
     >
       <div className="grid md:grid-cols-[1.1fr_1fr]">
         <div className="relative aspect-[3/4]">
-          <Photo src={frame.image} alt="" sizes="(min-width: 768px) 50vw, 92vw" />
+          <Photo src={frame.image} alt="" sizes="(min-width: 768px) 50vw, 92vw" label={frame.piece?.name} />
         </div>
         <div className="flex flex-col p-6 md:p-10">
           <div className="flex items-start justify-between">

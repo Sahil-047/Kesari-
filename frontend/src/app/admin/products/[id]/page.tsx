@@ -398,8 +398,8 @@ export default function ProductEditorPage() {
               <Labelled label="Fabrics">
                 <Select mode="multiple" value={v.fabrics} onChange={(x) => set("fabrics", x)} options={termOptions("fabric")} optionFilterProp="label" style={{ width: "100%" }} />
               </Labelled>
-              <Labelled label="Colour">
-                <Select allowClear value={v.colour || undefined} onChange={(x) => set("colour", x)} options={termOptions("colour")} optionFilterProp="label" showSearch style={{ width: "100%" }} />
+              <Labelled label="Colour (optional)" hint="Leave empty if the piece has no single colour; the colour line is then not shown.">
+                <Select allowClear placeholder="No colour" value={v.colour || undefined} onChange={(x) => set("colour", x ?? undefined)} options={termOptions("colour")} optionFilterProp="label" showSearch style={{ width: "100%" }} />
               </Labelled>
             </Section>
           </div>

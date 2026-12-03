@@ -17,7 +17,7 @@ import StatusTag from "@/components/admin/StatusTag";
 import Field, { FieldLabel } from "@/components/admin/studio/Field";
 import { api } from "@/lib/api/client";
 import {
-  DEFAULT_PAGES,
+  EMPTY_PAGE,
   newBlock,
   newSection,
   PAGES,
@@ -68,7 +68,7 @@ export default function PageEditor() {
       .get<EditorView>(`/admin/pages/${slug}`)
       .then((v) => {
         const draft = asContent(v.draft);
-        const content = draft ?? DEFAULT_PAGES[slug];
+        const content = draft ?? EMPTY_PAGE;
         setView(v);
         setSaved(draft);
         setPage(content);
@@ -123,7 +123,7 @@ export default function PageEditor() {
 
   const discard = async () => {
     if (!view.publishedAt) {
-      setPage(saved ?? DEFAULT_PAGES[slug]);
+      setPage(saved ?? EMPTY_PAGE);
       return;
     }
     setBusy("discard");
@@ -131,7 +131,7 @@ export default function PageEditor() {
       const v = await api.post<EditorView>(`/admin/pages/${slug}/discard`);
       setView(v);
       setSaved(asContent(v.draft));
-      setPage(asContent(v.draft) ?? DEFAULT_PAGES[slug]);
+      setPage(asContent(v.draft) ?? EMPTY_PAGE);
       message.success("Changes discarded");
     } finally {
       setBusy(null);
@@ -253,7 +253,7 @@ export default function PageEditor() {
                   {def.fields.map((f) => (
                     <div key={f.name}>
                       <FieldLabel field={f} />
-                      <Field field={f} value={current.settings[f.name]} folder={`pages/${slug}`} onChange={(v) => patch(current.id, (s) => ({ ...s, settings: { ...s.settings, [f.name]: v } }))} />
+                      <Field field={f} value={current.settings[f.name]} libraryOnly onChange={(v) => patch(current.id, (s) => ({ ...s, settings: { ...s.settings, [f.name]: v } }))} />
                     </div>
                   ))}
                 </Flex>
@@ -284,7 +284,7 @@ export default function PageEditor() {
                                 <Field
                                   field={f}
                                   value={b.settings[f.name]}
-                                  folder={`pages/${slug}`}
+                                  libraryOnly
                                   onChange={(v) => patch(current.id, (s) => ({ ...s, blocks: s.blocks.map((x) => (x.id === b.id ? { ...x, settings: { ...x.settings, [f.name]: v } } : x)) }))}
                                 />
                               </div>
@@ -312,7 +312,7 @@ export default function PageEditor() {
         <div className="studio-savebar" role="region" aria-label="Unsaved changes">
           <Typography.Text strong>Unsaved changes</Typography.Text>
           <Space>
-            <Button onClick={() => setPage(saved ?? DEFAULT_PAGES[slug])}>Discard</Button>
+            <Button onClick={() => setPage(saved ?? EMPTY_PAGE)}>Discard</Button>
             <Button onClick={save} loading={busy === "save"}>
               Save draft
             </Button>

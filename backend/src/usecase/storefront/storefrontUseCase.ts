@@ -1,6 +1,7 @@
 import type { Types } from "mongoose";
 import CategoryModel from "../../model/category.model.js";
 import CollectionModel from "../../model/collection.model.js";
+import MediaModel from "../../model/media.model.js";
 import ProductModel from "../../model/product.model.js";
 import TermModel from "../../model/term.model.js";
 import { TermKindEnum } from "../../util/enum/catalogue.enum.js";
@@ -24,12 +25,27 @@ const media = (m?: IMediaRef | null) =>
  */
 class StorefrontUseCase {
   async catalogue() {
-    const [categories, terms, collections, products] = await Promise.all([
+    const [categories, terms, collections, products, library] = await Promise.all([
       CategoryModel.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean().exec(),
       TermModel.find().sort({ sortOrder: 1, name: 1 }).lean().exec(),
       CollectionModel.find({ isActive: true }).sort({ sortOrder: 1 }).lean().exec(),
       ProductModel.find({ status: ProductStatusEnum.ACTIVE }).sort({ sortOrder: 1, createdAt: -1 }).lean().exec(),
+      MediaModel.collection.find({ kind: { $in: ["image", "video"] } }, { projection: { key: 1, url: 1, sourcePath: 1 } }).sort({ createdAt: 1 }).toArray(),
     ]);
+
+    /**
+     * Camera frame → library URL ("dsc06377" → S3 copy). The storefront shows a
+     * /images/…DSC06377.jpg reference in CMS sections from the library copy,
+     * so one photo is served from one place in every environment.
+     */
+    const frames: Record<string, string> = {};
+    for (const m of library as unknown as { key: string; url: string; sourcePath?: string }[]) {
+      if (m.key.startsWith("site:")) continue;
+      // Imported storefront files also answer to their original path ("/images/hero-wedding.jpg").
+      if (m.sourcePath && !frames[m.sourcePath]) frames[m.sourcePath] = m.url;
+      const f = m.url.toLowerCase().match(/(dsc\d{4,})\.(?:jpe?g|png|webp|avif)$/)?.[1];
+      if (f && !frames[f]) frames[f] = m.url;
+    }
 
     // A subcategory is only shown while its parent is active too.
     const activeIds = new Set(categories.map((c) => key(c._id)));
@@ -47,6 +63,7 @@ class StorefrontUseCase {
         .map((t) => ({ slug: t.slug, name: t.name, line: t.line ?? "", story: t.story ?? "", image: media(t.image), swatch: t.swatch }));
 
     return {
+      frames,
       categories: visible.map((c) => ({
         slug: c.slug,
         name: c.name,

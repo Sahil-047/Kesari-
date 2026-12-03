@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { FOOTER_COLUMNS, SOCIAL } from "@/lib/store/navigation";
+import { useCatalogue, useSite } from "@/context/CatalogueContext";
+import { footerColumns } from "@/lib/store/navigation";
 import CountrySelect from "./CountrySelect";
 import Logo from "./Logo";
 
@@ -11,7 +12,11 @@ import Logo from "./Logo";
  * Email signup with an optional WhatsApp opt-in; Shop, House, Client care,
  * Contact columns (accordions on mobile); country selector.
  */
-export default function Footer() {
+/** `tagline` comes from the CMS (the founder-story quote), passed in by the store layout. */
+export default function Footer({ tagline }: { tagline?: string }) {
+  const FOOTER_COLUMNS = footerColumns(useCatalogue());
+  const { contact } = useSite();
+  const SOCIAL = contact.instagram ? [{ label: "Instagram", href: contact.instagram }] : [];
   const [sent, setSent] = useState(false);
   const [whatsapp, setWhatsapp] = useState(false);
 
@@ -86,7 +91,7 @@ export default function Footer() {
             <div className="inline-block bg-ivory px-4 py-3">
               <Logo className="h-14 w-auto" />
             </div>
-            <p className="mt-5 max-w-xs font-serif text-lg italic text-champagne">Same traditions. New stories.</p>
+            {tagline ? <p className="mt-5 max-w-xs font-serif text-lg italic text-champagne">{tagline}</p> : null}
           </div>
           {FOOTER_COLUMNS.map((col) => (
             <div key={col.title} className="col-span-2">

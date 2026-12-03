@@ -175,12 +175,15 @@ export default function MediaField({
   kind = "image",
   multiple = false,
   folder,
+  libraryOnly = false,
 }: {
   value: MediaRef | MediaRef[] | null | undefined;
   onChange: (value: MediaRef | MediaRef[] | null) => void;
   kind?: Kind;
   multiple?: boolean;
   folder?: string;
+  /** Pick from Files only (no upload here); used by the page editor. */
+  libraryOnly?: boolean;
 }) {
   const { message } = App.useApp();
   const [busy, setBusy] = useState(0);
@@ -237,7 +240,21 @@ export default function MediaField({
           ))}
         </div>
       )}
-      {(multiple || list.length === 0) && (
+      {libraryOnly && (multiple || list.length === 0) && (
+        <div className="studio-media-pick">
+          <Button icon={<FolderOpenOutlined />} onClick={() => setLibrary(true)}>
+            Select from files
+          </Button>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            New {kind === "video" ? "films" : "images"} are uploaded in{" "}
+            <a href="/admin/media" target="_blank" rel="noreferrer">
+              Files
+            </a>
+            .
+          </Typography.Text>
+        </div>
+      )}
+      {!libraryOnly && (multiple || list.length === 0) && (
         <Upload.Dragger
           accept={accept}
           multiple={multiple}

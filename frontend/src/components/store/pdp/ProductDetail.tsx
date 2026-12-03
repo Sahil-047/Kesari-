@@ -24,7 +24,8 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
   const cat = useCatalogue();
   const collection = piece.collection ? cat.collection(piece.collection) : undefined;
   const category = cat.category(piece.category);
-  const menswear = piece.category === "menswear";
+  // Men's size guide for any category in the Menswear department (Kurta Sets, Sherwani…).
+  const menswear = category?.gender === "men";
 
   const [option, setOption] = useState(piece.priceOptions[0]?.id);
   const [size, setSize] = useState<Size | "Custom" | null>(null);
@@ -138,16 +139,23 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             </fieldset>
           ) : null}
 
-          {/* 5 · Fabric and colour */}
-          <dl className="mt-7 grid grid-cols-[6.5rem_1fr] gap-y-2 border-y border-hairline py-4 text-[0.95rem]">
-            <dt className="field-label self-center">Fabric</dt>
-            <dd>{piece.fabrics.join(", ") || "Confirmed on request"}</dd>
-            <dt className="field-label self-center">Colour</dt>
-            <dd>
-              {piece.colour ?? "As photographed"}
-              <span className="text-ink-muted"> · other colours on request</span>
-            </dd>
-          </dl>
+          {/* 5 · Fabric and colour: each row only when the product has it (both are optional) */}
+          {piece.fabrics.length || piece.colour ? (
+            <dl className="mt-7 grid grid-cols-[6.5rem_1fr] gap-y-2 border-y border-hairline py-4 text-[0.95rem]">
+              {piece.fabrics.length ? (
+                <>
+                  <dt className="field-label self-center">Fabric</dt>
+                  <dd>{piece.fabrics.join(", ")}</dd>
+                </>
+              ) : null}
+              {piece.colour ? (
+                <>
+                  <dt className="field-label self-center">Colour</dt>
+                  <dd>{piece.colour}</dd>
+                </>
+              ) : null}
+            </dl>
+          ) : null}
 
           {/* 6 · Size selector with fit guide · 7 · Custom size */}
           <fieldset id="size-picker" className="mt-7 scroll-mt-32">

@@ -7,12 +7,12 @@ import Photo from "@/components/store/Photo";
 import ProductCard from "@/components/store/ProductCard";
 import Reveal from "@/components/store/Reveal";
 import SectionHeading from "@/components/store/SectionHeading";
-import { getCatalogue } from "@/lib/store/data";
+import { getCatalogue, staticParams } from "@/lib/store/data";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateStaticParams() {
-  return (await getCatalogue()).collections.map((c) => ({ slug: c.slug }));
+  return staticParams("slug", (await getCatalogue()).collections.map((c) => c.slug));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -70,7 +70,7 @@ async function Content({ params }: Props) {
               const piece = cat.piece(look.piece);
               if (!piece) return null;
               return (
-                <li key={look.image}>
+                <li key={`${look.piece}-${i}`}>
                   <Link href={`/product/${piece.slug}`} className="img-zoom group block">
                     <div className="relative aspect-[3/4] overflow-hidden">
                       <Photo src={look.image} alt={piece.name} sizes="(min-width: 768px) 33vw, 100vw" label={piece.name} />

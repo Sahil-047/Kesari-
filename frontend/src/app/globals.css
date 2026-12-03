@@ -41,6 +41,7 @@
   --color-ink-muted: var(--ink-muted);
   --color-rose: var(--rose);
   --color-hairline: var(--hairline);
+  --font-script: var(--font-script);
   --font-serif: var(--font-serif);
   --font-sans: var(--font-sans);
 }
@@ -61,8 +62,13 @@ body {
   margin: 0;
   background: var(--ivory);
   color: var(--ink);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  /* Storefront text: the light high-contrast serif, scaled to read at the old sans size. */
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 500;
   font-size: 1rem;
+  font-size-adjust: 0.46;
+  /* Even-height figures so prices, sizes and dates line up. */
+  font-feature-settings: "lnum" 1;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
@@ -119,17 +125,25 @@ button {
 
 /* ------------------------------------------------------------ typography */
 
+/*
+ * Headings: flowing script. A script's small x-height reads far smaller than
+ * the serif at the same size, so font-size-adjust scales it to match the
+ * existing heading sizes. Scripts are never slanted further (no italic).
+ */
 .display {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-script), "Pinyon Script", cursive;
   font-weight: 400;
-  letter-spacing: -0.01em;
-  line-height: 1.08;
+  font-style: normal !important;
+  font-size-adjust: 0.42;
+  letter-spacing: 0;
+  line-height: 1.22;
   color: var(--burgundy);
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 .eyebrow {
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-serif), Georgia, serif;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.24em;

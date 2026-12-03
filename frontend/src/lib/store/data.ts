@@ -1,8 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { API_URL } from "@/lib/api/client";
-import { DEFAULT_PAGES, type PageContent, type PageSlug } from "@/lib/cms/sections";
+import { EMPTY_PAGE, type PageContent, type PageSlug } from "@/lib/cms/sections";
 import { createCatalogue, fromApi, type ApiCatalogue, type CatalogueData } from "./catalogue";
-import seed from "./seed.json";
 
 /**
  * Server-side data for the storefront. Each read is a cached component
@@ -22,24 +21,46 @@ async function fetchJson<T>(path: string): Promise<T | null> {
   }
 }
 
+const EMPTY_CATALOGUE: CatalogueData = { categories: [], crafts: [], collections: [], occasions: [], pieces: [], frames: {} };
+
+/**
+ * Everything the storefront shows comes from the API. If it cannot be reached,
+ * pages render empty (no frontend copy of the data) and the empty result is
+ * cached for seconds only, so the site recovers as soon as the API is back.
+ */
 async function loadCatalogue(): Promise<CatalogueData> {
   "use cache";
-  cacheLife("hours");
   cacheTag("catalogue");
   const api = await fetchJson<ApiCatalogue>("/storefront/catalogue");
-  // Without the API (local preview, outage) the launch seed keeps the site up.
-  return api && api.products.length ? fromApi(api) : (seed as unknown as CatalogueData);
+  if (!api) {
+    cacheLife("seconds");
+    return EMPTY_CATALOGUE;
+  }
+  cacheLife("hours");
+  return fromApi(api);
+}
+
+/**
+ * Static params for a dynamic route. Cache Components requires at least one
+ * entry, so an empty list (no collections yet, empty catalogue) yields a
+ * placeholder that renders the route's "not found" page.
+ */
+export function staticParams<K extends string>(key: K, slugs: string[]): Record<K, string>[] {
+  const list = slugs.length ? slugs : ["__none"];
+  return list.map((slug) => ({ [key]: slug }) as Record<K, string>);
 }
 
 export async function getCatalogue() {
   return createCatalogue(await loadCatalogue());
 }
 
-/** A CMS page's published sections, or its defaults when never published. */
+/** A CMS page's published sections; an unpublished page has none. */
 export async function getPage<S extends PageSlug>(slug: S): Promise<PageContent> {
   "use cache";
-  cacheLife("hours");
   cacheTag(`page:${slug}`);
   const page = await fetchJson<{ content: PageContent }>(`/pages/${slug}`);
-  return page?.content?.sections ? page.content : DEFAULT_PAGES[slug];
+  // A 404 means "not published" (cache normally); unreachable API recovers in seconds.
+  if (page === null) cacheLife("minutes");
+  else cacheLife("hours");
+  return page?.content?.sections ? page.content : EMPTY_PAGE;
 }

@@ -13,7 +13,7 @@
  *   4 Products    old-schema products are converted in place, keeping their
  *                 own name, price, photos and copy; seed data only fills gaps;
  *                 menswear pieces move into their subcategory
- *   5 Collections from the seed (only missing ones)
+ *   5 Collections only cleaned of missing product references (never created)
  *   6 Library     every image/film used by a product, category, craft or
  *                 collection gets a Files record named after it; storefront
  *                 files (/images/…) are registered in place, nothing is copied
@@ -25,6 +25,10 @@
  * empty starter categories are removed after their products have moved.
  */
 import { Types, type AnyBulkWriteOperation } from "mongoose";
+import { ListObjectsV2Command } from "@aws-sdk/client-s3";
+import config from "../config/index.js";
+import { getStorage } from "../lib/aws/s3.js";
+import { publicUrlFor } from "../util/helper/s3.js";
 import { connectMongo, disconnectMongo } from "../lib/mongoose/index.js";
 import { revalidateStorefront } from "../lib/storefront/revalidate.js";
 import logger from "../lib/winston/logger.js";
@@ -35,6 +39,7 @@ import PageModel from "../model/page.model.js";
 import ProductModel from "../model/product.model.js";
 import TermModel from "../model/term.model.js";
 import seed from "../seed/catalogue.json" with { type: "json" };
+import seedPages from "../seed/pages.json" with { type: "json" };
 import { TermKindEnum } from "../util/enum/catalogue.enum.js";
 import { PageSlugEnum } from "../util/enum/page.enum.js";
 import { AvailabilityEnum, PRODUCT_SIZE_LABELS, ProductStatusEnum } from "../util/enum/product.enum.js";
@@ -53,6 +58,130 @@ async function change(description: string, run: () => Promise<unknown>) {
 
 const image = (url?: string) => (url ? { url, kind: "image" as const, alt: "" } : undefined);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+/* ------------------------------------------------------------ 0 Rebase */
+
+/** Media proxy URLs (…/img/<key>) point at the API that serves them. */
+const PROXY = /^https?:\/\/[^/]+\/img\//;
+
+/**
+ * Data copied between environments (e.g. production products imported into a
+ * local database) carries the other environment's media host. Rewrites every
+ * /img/ proxy URL to this environment's AWS_S3_PUBLIC_URL; a no-op where they
+ * already match, so production stays untouched.
+ */
+async function rebaseUrls() {
+  const base = config.awsConfig.publicUrl?.replace(/\/$/, "");
+  if (!base || !base.endsWith("/img")) return;
+  const fix = (u: unknown) => (typeof u === "string" && PROXY.test(u) && !u.startsWith(`${base}/`) ? u.replace(PROXY, `${base}/`) : u);
+  const fixRef = <T extends { url?: unknown; poster?: unknown } | null | undefined>(m: T): T =>
+    m && typeof m === "object" ? ({ ...m, url: fix(m.url), ...(m.poster !== undefined && { poster: fix(m.poster) }) } as T) : m;
+
+  let n = 0;
+  const targets: [typeof ProductModel.collection, (d: Doc) => Record<string, unknown>][] = [
+    [ProductModel.collection, (d) => ({
+      media: Array.isArray(d.media) ? (d.media as Ref[]).map(fixRef) : d.media,
+      images: Array.isArray(d.images) ? (d.images as Ref[]).map(fixRef) : d.images,
+      video: fix(d.video),
+      videoPoster: fix(d.videoPoster),
+      sizeGuideImage: fix(d.sizeGuideImage),
+    })],
+    [CategoryModel.collection, (d) => ({ image: fixRef(d.image as Ref) })],
+    [TermModel.collection, (d) => ({ image: fixRef(d.image as Ref) })],
+    [CollectionModel.collection, (d) => ({
+      hero: fixRef(d.hero as Ref),
+      heroVideo: fixRef(d.heroVideo as Ref),
+      looks: Array.isArray(d.looks) ? (d.looks as { image?: Ref }[]).map((l) => ({ ...l, image: fixRef(l.image) })) : d.looks,
+    })],
+    [MediaModel.collection, (d) => ({ url: fix(d.url), poster: fix(d.poster) })],
+  ];
+  for (const [raw, rebuild] of targets) {
+    for (const d of (await raw.find().toArray()) as Doc[]) {
+      const next = Object.fromEntries(Object.entries(rebuild(d)).filter(([k, v]) => v !== undefined && JSON.stringify(v) !== JSON.stringify(d[k])));
+      if (!Object.keys(next).length) continue;
+      n++;
+      if (APPLY) await raw.updateOne({ _id: d._id }, { $set: next });
+    }
+  }
+  if (n) changes.push(`urls: ${n} records point their media at ${base}/…`);
+}
+
+/* ------------------------------------------------- 0b Prefer the library */
+
+/** "/images/VIOLET/DSC06377.jpg" and "…-dsc06377.jpg" are the same camera frame. */
+const frame = (url: string) => url.toLowerCase().match(/(dsc\d{4,})\.(?:jpe?g|png|webp|avif)$/)?.[1];
+
+/**
+ * Storefront files (/images/…) exist only on the web server's disk. Where the
+ * same camera frame was also uploaded to the media library (S3), references
+ * point at the library copy instead, so every environment serves it from one
+ * place. A product never lists the same photo twice. Frames that are not in
+ * S3 keep their /images path; nothing is removed.
+ */
+async function preferLibrary() {
+  let storage;
+  try {
+    storage = getStorage();
+  } catch {
+    return; // no S3 configured: nothing to prefer
+  }
+  const inS3 = new Map<string, string>();
+  let token: string | undefined;
+  do {
+    const page = await storage.client.send(new ListObjectsV2Command({ Bucket: storage.bucket, Prefix: "media/", ContinuationToken: token }));
+    for (const o of page.Contents ?? []) {
+      const f = o.Key && frame(o.Key);
+      if (f && !inS3.has(f)) inS3.set(f, publicUrlFor(o.Key!));
+    }
+    token = page.NextContinuationToken;
+  } while (token);
+  // Files brought in by import-images remember their original path.
+  const bySource = new Map<string, string>();
+  for (const m of await MediaModel.collection.find({ sourcePath: { $exists: true } }, { projection: { sourcePath: 1, url: 1 } }).toArray()) {
+    bySource.set(String(m.sourcePath), String(m.url));
+  }
+  if (!inS3.size && !bySource.size) return;
+
+  const swap = (url: unknown) => {
+    if (typeof url !== "string" || !/^\/(images|videos)\//.test(url)) return url;
+    const f = frame(url);
+    return bySource.get(url) || (f && inS3.get(f)) || url;
+  };
+  const swapRef = <T extends { url?: unknown; media?: unknown } | null | undefined>(m: T): T => {
+    if (!m || typeof m !== "object") return m;
+    const url = swap(m.url);
+    if (url === m.url) return m;
+    const next = { ...m, url } as Record<string, unknown>;
+    delete next.media; // re-linked to the library record of the S3 copy by the Library step
+    return next as T;
+  };
+  const dedupe = (list: Ref[]) => [...new Map(list.map((m) => [m.url, m])).values()];
+
+  let swapped = 0;
+  const each = async (raw: typeof ProductModel.collection, label: (d: Doc) => string, rebuild: (d: Doc) => Record<string, unknown>) => {
+    for (const d of (await raw.find().toArray()) as Doc[]) {
+      const next = Object.fromEntries(Object.entries(rebuild(d)).filter(([k, v]) => v !== undefined && JSON.stringify(v) !== JSON.stringify(d[k])));
+      if (!Object.keys(next).length) continue;
+      swapped++;
+      await change(`library: ${label(d)} now uses the S3 copy of its storefront photos`, () => raw.updateOne({ _id: d._id }, { $set: next }));
+    }
+  };
+  await each(ProductModel.collection, (d) => str(d.name), (d) => ({ media: Array.isArray(d.media) ? dedupe((d.media as Ref[]).map(swapRef)) : d.media }));
+  await each(CategoryModel.collection, (d) => `category ${str(d.name)}`, (d) => ({ image: d.image ? swapRef(d.image as Ref) : undefined }));
+  await each(TermModel.collection, (d) => `${str(d.kind)} ${str(d.name)}`, (d) => ({ image: d.image ? swapRef(d.image as Ref) : undefined }));
+  await each(CollectionModel.collection, (d) => `collection ${str(d.name)}`, (d) => ({
+    hero: d.hero ? swapRef(d.hero as Ref) : undefined,
+    looks: Array.isArray(d.looks) ? (d.looks as { image?: Ref }[]).map((l) => ({ ...l, image: swapRef(l.image) })) : undefined,
+  }));
+  // CMS pages: any server-disk photo path anywhere in a draft or published page.
+  const walk = (v: unknown): unknown =>
+    typeof v === "string" ? swap(v) : Array.isArray(v) ? v.map(walk) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v;
+  const cms = new Set<string>(Object.values(PageSlugEnum));
+  await each(PageModel.collection, (d) => `page ${str(d.slug)}`, (d) =>
+    cms.has(str(d.slug)) ? { draft: d.draft ? walk(d.draft) : undefined, published: d.published ? walk(d.published) : undefined } : {},
+  );
+  if (swapped) logger.info("Storefront photos found in the library", { frames: inS3.size });
+}
 
 /* ------------------------------------------------------------- 1 Media */
 
@@ -110,89 +239,115 @@ const term = (kind: TermKindEnum, key?: string) => (key ? terms.get(kind)?.get(k
 
 /* -------------------------------------------------------- 3 Categories */
 
-/** Menswear subcategories, and which garment types belong in each. */
-const MENSWEAR_SUBS = [
-  { slug: "sherwanis", name: "Sherwanis", match: /sherwani/, note: "Raw silk sherwanis for the groom and his closest." },
-  { slug: "indo-western", name: "Indo-western", match: /indo[- ]?western/, note: "Indo-western sets cut close, worked by hand." },
-  { slug: "bundi-sets", name: "Bundi sets", match: /bundi/, note: "Bundis over dupion kurtas and trousers." },
-  { slug: "kurta-sets", name: "Kurta sets", match: /kurta/, note: "Dupion kurtas with trousers, for the days around the wedding." },
-  { slug: "bandhgalas", name: "Bandhgalas", match: /bandhgala|jodhpuri/, note: "Closed-neck bandhgalas in raw silk." },
+/**
+ * The house's categories, in order, all top-level. `from` lists older
+ * categories (previous schema, or earlier versions of this migration) whose
+ * products move in and whose records are reused or removed.
+ */
+const CATEGORY_PLAN = [
+  { slug: "sarees", name: "Sarees", department: "women", seed: "sarees", from: ["saree"] },
+  { slug: "lehengas", name: "Lehengas", department: "women", seed: "lehengas", from: ["lehenga"] },
+  { slug: "dresses", name: "Dresses", department: "women", seed: "dresses-sets", from: ["dresses-sets", "dress"] },
+  { slug: "kurta-sets", name: "Kurta Sets", department: "men", seed: null, from: ["kurta", "bundi-sets", "bundi", "indo-western", "bandhgalas", "bandhgala"] },
+  { slug: "sherwani", name: "Sherwani", department: "men", seed: null, from: ["sherwanis"] },
 ] as const;
 
-/** Old starter categories (free text on the previous schema) → their new home. */
-const LEGACY_CATEGORY: Record<string, string> = {
-  lehenga: "lehengas",
-  saree: "sarees",
-  dress: "dresses-sets",
-  sherwani: "sherwanis",
-  kurta: "kurta-sets",
-  bandhgala: "bandhgalas",
-  bundi: "bundi-sets",
-  menswear: "menswear",
-};
+/** A product filed directly under the old "Menswear" goes by its garment type. */
+const SHERWANI = /sherwani/i;
+const FROM = new Map<string, string>(CATEGORY_PLAN.flatMap((c) => [[c.slug, c.slug] as const, ...c.from.map((f) => [f, c.slug] as const)]));
+const REMOVABLE = new Set<string>([...CATEGORY_PLAN.flatMap((c) => c.from), "menswear"]);
 
 const categories = new Map<string, Id>();
-/** Subcategories created by this run: only then are existing Menswear pieces moved into them. */
-const createdSubs = new Set<string>();
-
-async function ensureCategory(slug: string, fields: Record<string, unknown>) {
-  const existing = await CategoryModel.findOne({ slug }).select("_id parent").lean().exec();
-  if (existing) {
-    categories.set(slug, existing._id as Id);
-    // A starter category that should now be a subcategory gets its parent.
-    if (fields.parent && !existing.parent) {
-      await change(`category: "${slug}" now sits under its parent`, () =>
-        CategoryModel.updateOne({ _id: existing._id }, { $set: { parent: fields.parent, name: fields.name, department: fields.department, isActive: true } }).exec(),
-      );
-    }
-    return existing._id as Id;
-  }
-  const id = new Types.ObjectId();
-  categories.set(slug, id);
-  if (fields.parent) createdSubs.add(slug);
-  await change(`category: + "${fields.name}" (/${slug})${fields.parent ? " as a subcategory" : ""}`, () =>
-    CategoryModel.create({ _id: id, slug, isActive: true, ...fields }),
-  );
-  return id;
-}
 
 async function migrateCategories() {
-  for (const [i, c] of seed.categories.entries()) {
-    const garmentTypes = [...new Set(seed.pieces.filter((p) => p.category === c.slug).map((p) => p.garmentType))];
-    await ensureCategory(c.slug, { name: c.label, department: c.gender, description: c.note, image: image(c.image), garmentTypes, sortOrder: i + 1 });
-  }
-  const menswear = categories.get("menswear")!;
-  for (const [i, s] of MENSWEAR_SUBS.entries()) {
-    const garmentTypes = [...new Set(seed.pieces.map((p) => p.garmentType).filter((g) => s.match.test(g)))];
-    // "sherwanis" may exist as the old starter "sherwani": reuse that record.
-    const legacySlug = Object.entries(LEGACY_CATEGORY).find(([, to]) => to === s.slug)?.[0];
-    const legacy = legacySlug ? await CategoryModel.findOne({ slug: legacySlug, parent: null }).select("_id").lean().exec() : null;
-    if (legacy && !(await CategoryModel.exists({ slug: s.slug }))) {
-      await change(`category: starter "${legacySlug}" becomes Menswear › ${s.name}`, () =>
-        CategoryModel.updateOne(
-          { _id: legacy._id },
-          { $set: { slug: s.slug, name: s.name, parent: menswear, department: "men", description: s.note, garmentTypes, sortOrder: i + 1, isActive: true } },
-        ).exec(),
+  const raw = CategoryModel.collection;
+  for (const [i, plan] of CATEGORY_PLAN.entries()) {
+    const fromSeed = plan.seed ? seed.categories.find((c) => c.slug === plan.seed) : undefined;
+    const garmentTypes = [
+      ...new Set(
+        seed.pieces
+          .filter((p) => (plan.seed ? p.category === plan.seed : p.category === "menswear" && (plan.slug === "sherwani") === SHERWANI.test(p.garmentType)))
+          .map((p) => p.garmentType),
+      ),
+    ];
+    let existing = (await raw.findOne({ slug: plan.slug })) as Doc | null;
+
+    // Not there yet: reuse the first older record (keeps its photo, description and products).
+    if (!existing) {
+      for (const old of plan.from) {
+        const rec = (await raw.findOne({ slug: old })) as Doc | null;
+        if (!rec) continue;
+        await change(`category: "${str(rec.name)}" (/${old}) becomes "${plan.name}" (/${plan.slug})`, () =>
+          raw.updateOne({ _id: rec._id }, { $set: { slug: plan.slug, name: plan.name, parent: null, department: plan.department, isActive: true, sortOrder: i + 1 } }),
+        );
+        existing = { ...rec, slug: plan.slug, name: plan.name, parent: null, department: plan.department };
+        break;
+      }
+    }
+
+    if (!existing) {
+      const id = new Types.ObjectId();
+      categories.set(plan.slug, id);
+      await change(`category: + "${plan.name}" (/${plan.slug})`, () =>
+        CategoryModel.create({
+          _id: id,
+          slug: plan.slug,
+          name: plan.name,
+          department: plan.department,
+          description: fromSeed?.note ?? "",
+          image: image(fromSeed?.image),
+          garmentTypes,
+          sortOrder: i + 1,
+          isActive: true,
+        }),
       );
-      categories.set(s.slug, legacy._id as Id);
-      createdSubs.add(s.slug);
       continue;
     }
-    await ensureCategory(s.slug, { name: s.name, parent: menswear, department: "men", description: s.note, garmentTypes, sortOrder: i + 1 });
+
+    categories.set(plan.slug, existing._id as Id);
+    const set: Record<string, unknown> = {};
+    // Sitting under a category that is being removed (e.g. Menswear): becomes top-level.
+    if (existing.parent) {
+      const parent = (await raw.findOne({ _id: existing.parent as Id })) as Doc | null;
+      if (!parent || REMOVABLE.has(str(parent.slug))) set.parent = null;
+    }
+    if (!existing.department) set.department = plan.department;
+    // Only a case difference ("Kurta sets" → "Kurta Sets"); a real Studio rename is kept.
+    if (str(existing.name) !== plan.name && str(existing.name).toLowerCase() === plan.name.toLowerCase()) set.name = plan.name;
+    if (!existing.description && fromSeed?.note) set.description = fromSeed.note;
+    if (!existing.image && fromSeed?.image) set.image = image(fromSeed.image);
+    if (!(existing.garmentTypes as unknown[] | undefined)?.length && garmentTypes.length) set.garmentTypes = garmentTypes;
+    if (Object.keys(set).length) {
+      await change(`category: "${plan.name}" gets ${Object.keys(set).join(", ")}`, () => raw.updateOne({ _id: existing!._id }, { $set: set }));
+    }
   }
 }
 
-/** Removes starter categories left empty once their products have moved. */
+/**
+ * Folds older categories into the plan: moves their products (Menswear's by
+ * garment type), makes any remaining children top-level, then removes them.
+ * Categories created in the Studio under other names are never touched.
+ */
 async function pruneStarterCategories() {
-  for (const [from, to] of Object.entries(LEGACY_CATEGORY)) {
-    if (from === to) continue;
-    const old = await CategoryModel.findOne({ slug: from }).select("_id").lean().exec();
-    if (!old || (old._id as Id).equals(categories.get(to)!)) continue;
-    const moved = await ProductModel.collection.countDocuments({ category: old._id });
-    await change(`category: merge starter "${from}" into "${to}"${moved ? ` (${moved} products moved)` : ""}, then remove it`, async () => {
-      await ProductModel.collection.updateMany({ category: old._id }, { $set: { category: categories.get(to) } });
-      await CategoryModel.deleteOne({ _id: old._id }).exec();
-    });
+  const raw = CategoryModel.collection;
+  const old = ((await raw.find({ slug: { $in: [...REMOVABLE] } }).toArray()) as Doc[])
+    // Never a record the plan uses (a renamed one keeps its old slug during a dry run).
+    .filter((c) => !categories.has(str(c.slug)) && ![...categories.values()].some((id) => id.equals(c._id as Id)))
+    // Children before their parents.
+    .sort((a, b) => Number(Boolean(b.parent)) - Number(Boolean(a.parent)));
+  for (const c of old) {
+    const slug = str(c.slug);
+    const products = (await ProductModel.collection.find({ category: c._id }).project({ _id: 1, name: 1, garmentType: 1 }).toArray()) as Doc[];
+    const target = (p: Doc) => (slug === "menswear" ? (SHERWANI.test(`${str(p.garmentType)} ${str(p.name)}`) ? "sherwani" : "kurta-sets") : FROM.get(slug)!);
+    const children = await raw.countDocuments({ parent: c._id });
+    await change(
+      `category: "${str(c.name)}" (/${slug}) removed${products.length ? `; ${products.map((p) => `${str(p.name)} → ${target(p)}`).join(", ")}` : ""}${children ? `; ${children} subcategories become top-level` : ""}`,
+      async () => {
+        for (const p of products) await ProductModel.collection.updateOne({ _id: p._id }, { $set: { category: categories.get(target(p)) } });
+        await raw.updateMany({ parent: c._id }, { $set: { parent: null } });
+        await raw.deleteOne({ _id: c._id });
+      },
+    );
   }
 }
 
@@ -201,23 +356,20 @@ async function pruneStarterCategories() {
 const seedBySlug = new Map(seed.pieces.map((p) => [p.slug, p]));
 const seedByCode = new Map(seed.pieces.map((p) => [p.code, p]));
 
-/**
- * Where a product belongs: its own category, or a Menswear subcategory by
- * garment type (old-schema products always; others only when that
- * subcategory is new, so a later Studio choice is never undone).
- */
-function placeProduct(categoryKey: string, garmentType: string, legacy = true): { id?: Id; slug?: string } {
-  const slug = LEGACY_CATEGORY[categoryKey] ?? categoryKey;
-  if (slug === "menswear") {
-    const sub = MENSWEAR_SUBS.find((s) => s.match.test(garmentType) && (legacy || createdSubs.has(s.slug)));
-    if (sub) return { id: categories.get(sub.slug), slug: sub.slug };
-  }
+/** Where a product belongs in the plan; a category outside the plan maps to itself (left alone). */
+function placeProduct(categoryKey: string, garmentType: string, _legacy = true): { id?: Id; slug?: string } {
+  const slug = categoryKey === "menswear" ? (SHERWANI.test(garmentType) ? "sherwani" : "kurta-sets") : (FROM.get(categoryKey) ?? categoryKey);
   return { id: categories.get(slug), slug };
 }
 
+/** Every term id that exists in this database (for spotting dangling references). */
+const termIds = new Set<string>();
+
 async function migrateProducts() {
+  for (const t of await TermModel.find().select("_id").lean().exec()) termIds.add(String(t._id));
   const raw = ProductModel.collection;
-  const byId = new Map([...categories.entries()].map(([slug, id]) => [String(id), slug]));
+  // Every category in the database, so one made in the Studio is recognised (and left alone).
+  const byId = new Map((await CategoryModel.collection.find({}, { projection: { slug: 1 } }).toArray()).map((c) => [String(c._id), String(c.slug)]));
   const ops: AnyBulkWriteOperation[] = [];
 
   for (const p of (await raw.find().toArray()) as Doc[]) {
@@ -229,18 +381,41 @@ async function migrateProducts() {
     const legacy = !(p.category instanceof Types.ObjectId) || "images" in p || !Array.isArray(p.media);
 
     // Category: free text (old schema) → id; Menswear pieces → their subcategory.
+    // An id that no longer exists here (data copied from another database) is
+    // re-placed from the seed, or by the name for pieces outside the seed.
     const current = p.category instanceof Types.ObjectId ? byId.get(String(p.category)) : str(p.category).toLowerCase();
     const garment = str(p.garmentType) || s?.garmentType || "";
-    const placed = placeProduct(current ?? s?.category ?? "", garment, legacy);
+    const dangling = p.category instanceof Types.ObjectId && !current;
+    const byName = /sherwani|kurta|bundi|indo[- ]?western|bandhgala/i.test(`${name} ${garment}`) ? "menswear" : "";
+    const placed = placeProduct(current ?? s?.category ?? byName, garment || name.toLowerCase(), legacy || dangling);
     if (placed.id && !(p.category instanceof Types.ObjectId && placed.id.equals(p.category))) {
       set.category = placed.id;
       notes.push(`category → ${placed.slug}`);
-    } else if (!placed.id && !(p.category instanceof Types.ObjectId)) {
+    } else if (!placed.id && (dangling || !(p.category instanceof Types.ObjectId))) {
       set.category = categories.get("dresses-sets");
       set.status = ProductStatusEnum.DRAFT;
       notes.push(`unknown category "${current}" → dresses-sets, as a draft to review`);
     }
     if (!p.garmentType && garment) set.garmentType = garment;
+
+    // Attribute ids that do not exist here are dropped and re-filled from the seed.
+    const fields = [
+      ["crafts", TermKindEnum.CRAFT, s?.crafts],
+      ["occasions", TermKindEnum.OCCASION, s?.occasions],
+      ["fabrics", TermKindEnum.FABRIC, s?.fabrics],
+    ] as const;
+    for (const [field, kind, fromSeed] of fields) {
+      const ids = Array.isArray(p[field]) ? (p[field] as Id[]) : [];
+      const valid = ids.filter((id) => termIds.has(String(id)));
+      if (valid.length === ids.length) continue;
+      const refill = (fromSeed ?? []).map((k) => term(kind, k)).filter((id): id is Id => Boolean(id));
+      set[field] = [...new Map([...valid, ...refill].map((id) => [String(id), id])).values()];
+      notes.push(`${field} re-linked`);
+    }
+    if (p.colour && !termIds.has(String(p.colour))) {
+      set.colour = term(TermKindEnum.COLOUR, s?.colour) ?? null;
+      notes.push("colour re-linked");
+    }
 
     // Everything below converts old-schema products only; current ones are left as edited.
     if (!legacy) {
@@ -351,26 +526,21 @@ async function migrateProducts() {
 
 /* ------------------------------------------------------- 5 Collections */
 
+/**
+ * Collections are created only in the Studio; the migration never adds any.
+ * It only removes product references that no longer exist (e.g. data copied
+ * from another database), so a collection never lists a missing product.
+ */
 async function migrateCollections() {
-  const productId = async (slug: string) => (await ProductModel.collection.findOne({ slug }, { projection: { _id: 1 } }))?._id;
-  for (const [i, c] of seed.collections.entries()) {
-    if (await CollectionModel.exists({ slug: c.slug })) continue;
-    const products = (await Promise.all(seed.pieces.filter((p) => p.collection === c.slug).map((p) => productId(p.slug)))).filter(Boolean);
-    const looks = await Promise.all(c.looks.map(async (l) => ({ image: image(l.image), product: await productId(l.piece) })));
-    await change(`collection: + ${c.name} (${products.length} products)`, () =>
-      CollectionModel.create({
-        name: c.name,
-        slug: c.slug,
-        eyebrow: c.eyebrow,
-        note: c.note,
-        story: c.collectionNote,
-        hero: image(c.hero),
-        ...("heroVideo" in c && c.heroVideo ? { heroVideo: { url: c.heroVideo, kind: "video", alt: "" } } : {}),
-        craft: term(TermKindEnum.CRAFT, c.craft),
-        looks,
-        products,
-        sortOrder: i + 1,
-      }),
+  const productIds = new Set((await ProductModel.collection.find({}, { projection: { _id: 1 } }).toArray()).map((p) => String(p._id)));
+  for (const c of (await CollectionModel.collection.find().toArray()) as Doc[]) {
+    const ids = Array.isArray(c.products) ? (c.products as Id[]) : [];
+    const looks = Array.isArray(c.looks) ? (c.looks as { product?: Id | null }[]) : [];
+    const products = ids.filter((id) => productIds.has(String(id)));
+    const fixedLooks = looks.map((l) => (l.product && !productIds.has(String(l.product)) ? { ...l, product: null } : l));
+    if (products.length === ids.length && JSON.stringify(fixedLooks) === JSON.stringify(looks)) continue;
+    await change(`collection: ${str(c.name)} — ${ids.length - products.length} missing product references removed`, () =>
+      CollectionModel.collection.updateOne({ _id: c._id }, { $set: { products, looks: fixedLooks } }),
     );
   }
 }
@@ -452,7 +622,8 @@ async function linkRef(ref: Ref, owner: Owner, position: number): Promise<Ref> {
   if (!ref?.url) return ref;
   const raw = MediaModel.collection;
   const label = position > 0 ? `${owner.name} · ${position + 1}` : owner.name;
-  let id = ref.media ?? library.get(ref.url);
+  // A media id that does not exist here (copied data) is ignored and re-resolved by URL.
+  let id = library.get(ref.url) ?? (ref.media && (await raw.findOne({ _id: ref.media }, { projection: { _id: 1 } })) ? ref.media : undefined);
 
   if (!id) {
     const found = (await raw.findOne({ url: ref.url }, { projection: { _id: 1 } })) as Doc | null;
@@ -466,7 +637,8 @@ async function linkRef(ref: Ref, owner: Owner, position: number): Promise<Ref> {
     await change(`files: + "${label}" (${ref.url})`, () =>
       raw.insertOne({
         _id: newId,
-        key: `site:${ref.url}`,
+        // S3 files keep their storage key (so Files can delete them); storefront files are marked site:.
+        key: PROXY.test(ref.url) ? decodeURIComponent(ref.url.replace(PROXY, "")) : `site:${ref.url}`,
         url: ref.url,
         kind,
         originalName: decodeURIComponent(ref.url.split("/").pop() ?? ref.url),
@@ -548,20 +720,46 @@ async function linkLibrary() {
   }
 }
 
+/* ------------------------------------------------------- 8 Page content */
+
+/**
+ * Publishes the launch content (src/seed/pages.json) for pages that have none
+ * yet: never saved, or emptied when old content was moved aside. A page
+ * anyone has saved or published in the Studio is left alone.
+ */
+async function migratePageContent() {
+  const raw = PageModel.collection;
+  for (const [slug, content] of Object.entries(seedPages as Record<string, { sections: unknown[] }>)) {
+    const page = (await raw.findOne({ slug })) as Doc | null;
+    const draftEmpty = !hasSections(page?.draft) || !((page?.draft as { sections: unknown[] }).sections.length);
+    if (page && (!draftEmpty || hasSections(page.published))) continue;
+    await change(`page: ${slug} — launch content published (${content.sections.length} sections)`, () =>
+      raw.updateOne(
+        { slug },
+        { $set: { draft: content, published: content, publishedAt: new Date(), updatedAt: new Date() }, $setOnInsert: { slug, createdAt: new Date() } },
+        { upsert: true },
+      ),
+    );
+  }
+}
+
 /* --------------------------------------------------------------- main */
 
 async function main() {
   await connectMongo();
   logger.info(APPLY ? "Migrating (applying changes)…" : "Dry run: nothing will be written. Re-run with --apply.");
 
+  await rebaseUrls();
   await migrateMedia();
   await migrateTerms();
   await migrateCategories();
   await migrateProducts();
   await pruneStarterCategories();
   await migrateCollections();
-  await linkLibrary();
   await migratePages();
+  await migratePageContent();
+  await preferLibrary();
+  await linkLibrary();
 
   console.log(changes.length ? `\n${changes.map((c) => `  • ${c}`).join("\n")}\n` : "\n  Already up to date.\n");
   if (APPLY && changes.length) {

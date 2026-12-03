@@ -3,8 +3,9 @@ import * as yup from "yup";
 import config from "../config/index.js";
 import { PublishStatusEnum } from "../util/enum/common.enum.js";
 
+/** A Mongo id. Absent or null passes here; `.required()` / `.nullable()` decide whether that is allowed. */
 export const objectId = () =>
-  yup.string().test("objectId", "Invalid id", (v) => v === undefined || isValidObjectId(v));
+  yup.string().test("objectId", "Invalid id", (v) => v == null || isValidObjectId(v));
 
 export const slug = () =>
   yup
