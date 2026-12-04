@@ -819,6 +819,12 @@
 .studio-media-tile:focus-within .studio-media-tools {
   opacity: 1;
 }
+/* Touch screens cannot hover: the reorder/remove buttons were invisible there. */
+@media (hover: none), (pointer: coarse) {
+  .studio-media-tile .studio-media-tools {
+    opacity: 1;
+  }
+}
 .studio-media-cover-tag {
   position: absolute;
   top: 6px;

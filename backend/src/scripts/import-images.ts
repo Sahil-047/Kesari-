@@ -70,6 +70,11 @@ async function main() {
   let uploaded = 0;
   let skipped = 0;
   for (const root of roots) {
+    // A folder that is not there (e.g. no videos) is skipped, not fatal.
+    if (!(await stat(root).then((st) => st.isDirectory(), () => false))) {
+      logger.warn("Folder not found, skipped", { folder: root });
+      continue;
+    }
     for (const file of await walk(root)) {
       const name = basename(file);
       const f = frame(name);

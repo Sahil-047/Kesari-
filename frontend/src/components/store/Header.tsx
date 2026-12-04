@@ -28,6 +28,7 @@ export default function Header() {
   const [searching, setSearching] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const closeTimer = useRef<number | undefined>(undefined);
+  const headerRef = useRef<HTMLElement>(null);
 
   // Close every panel on navigation.
   useEffect(() => {
@@ -45,14 +46,30 @@ export default function Header() {
         setSearching(false);
       }
     };
+    // Touch screens never fire mouseleave, so a tap outside the header closes its panels.
+    const onPointerDown = (e: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) setOpen(null);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, []);
 
   const show = (s: NavSection | null) => {
     window.clearTimeout(closeTimer.current);
     setSearching(false);
     setOpen(s?.columns ? s : null);
+  };
+  /**
+   * The mega panel is a hover affordance for mice only. On touch screens a tap
+   * fires synthetic mouseenter, which used to open the panel over the page with
+   * no way to close it (and on iPad the first tap was swallowed by the "hover").
+   */
+  const hoverShow = (e: React.PointerEvent, s: NavSection | null) => {
+    if (e.pointerType === "mouse") show(s);
   };
   const hide = () => {
     window.clearTimeout(closeTimer.current);
@@ -64,8 +81,9 @@ export default function Header() {
   return (
     <>
       <header
+        ref={headerRef}
         className="sticky top-0 z-40 border-b border-hairline bg-ivory/95 backdrop-blur-sm"
-        onMouseLeave={hide}
+        onPointerLeave={(e) => e.pointerType === "mouse" && hide()}
       >
         <div
           className="container-x grid grid-cols-[1fr_auto_1fr] items-center gap-4"
@@ -97,10 +115,10 @@ export default function Header() {
             <nav aria-label="Main" className="hidden xl:block">
               <ul className="flex items-center gap-[1.15rem]">
                 {nav.map((s) => (
-                  <li key={s.label} onMouseEnter={() => show(s)}>
+                  <li key={s.label} onPointerEnter={(e) => hoverShow(e, s)}>
                     <Link
                       href={s.href}
-                      onFocus={() => show(s)}
+                      onFocus={(e) => e.currentTarget.matches(":focus-visible") && show(s)}
                       aria-expanded={s.columns ? open?.label === s.label : undefined}
                       aria-haspopup={s.columns ? "true" : undefined}
                       className={`relative inline-flex min-h-11 items-center text-[0.84rem] font-semibold tracking-[0.04em] transition-colors hover:text-rose ${
@@ -122,12 +140,12 @@ export default function Header() {
           </div>
 
           {/* Centre: logo */}
-          <div onMouseEnter={() => show(null)}>
+          <div onPointerEnter={(e) => hoverShow(e, null)}>
             <Logo priority />
           </div>
 
           {/* Right: utilities */}
-          <div className="flex items-center justify-end gap-1 lg:gap-2" onMouseEnter={() => show(null)}>
+          <div className="flex items-center justify-end gap-1 lg:gap-2" onPointerEnter={(e) => hoverShow(e, null)}>
             <Link
               href="/appointments"
               className="mr-2 hidden min-h-11 items-center text-[0.78rem] font-semibold uppercase tracking-[0.14em] text-burgundy hover:text-rose lg:inline-flex"
@@ -178,7 +196,7 @@ export default function Header() {
         {open?.columns ? (
           <div
             className="anim-fade absolute inset-x-0 top-full border-b border-hairline bg-ivory shadow-[0_30px_40px_-30px_rgba(42,33,30,0.25)]"
-            onMouseEnter={() => show(open)}
+            onPointerEnter={(e) => hoverShow(e, open)}
           >
             <div className="container-x grid grid-cols-12 gap-8 py-10">
               {open.columns.map((col) => (

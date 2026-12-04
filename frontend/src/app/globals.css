@@ -31,6 +31,13 @@
   }
 }
 
+/*
+ * Hover-only effects (reveals, overlays) for a real mouse. Touch tablets and
+ * touch laptops report wide viewports but cannot hover, so anything hidden
+ * until hover must stay visible there.
+ */
+@custom-variant can-hover (@media (hover: hover) and (pointer: fine));
+
 @theme inline {
   --color-ivory: var(--ivory);
   --color-champagne: var(--champagne);
@@ -180,9 +187,11 @@ button {
     color 300ms var(--ease);
 }
 
-.btn:hover {
-  background: var(--rose);
-  border-color: var(--rose);
+@media (hover: hover) {
+  .btn:hover {
+    background: var(--rose);
+    border-color: var(--rose);
+  }
 }
 
 .btn:disabled {
@@ -195,10 +204,12 @@ button {
   color: var(--burgundy);
 }
 
-.btn-outline:hover {
-  background: var(--burgundy);
-  border-color: var(--burgundy);
-  color: var(--ivory);
+@media (hover: hover) {
+  .btn-outline:hover {
+    background: var(--burgundy);
+    border-color: var(--burgundy);
+    color: var(--ivory);
+  }
 }
 
 .btn-light {
@@ -207,10 +218,12 @@ button {
   color: var(--burgundy);
 }
 
-.btn-light:hover {
-  background: var(--champagne);
-  border-color: var(--champagne);
-  color: var(--burgundy);
+@media (hover: hover) {
+  .btn-light:hover {
+    background: var(--champagne);
+    border-color: var(--champagne);
+    color: var(--burgundy);
+  }
 }
 
 .btn-ghost-light {
@@ -219,10 +232,12 @@ button {
   color: var(--ivory);
 }
 
-.btn-ghost-light:hover {
-  background: var(--ivory);
-  border-color: var(--ivory);
-  color: var(--burgundy);
+@media (hover: hover) {
+  .btn-ghost-light:hover {
+    background: var(--ivory);
+    border-color: var(--ivory);
+    color: var(--burgundy);
+  }
 }
 
 /* Text link with arrow — the house's quiet CTA. */
@@ -252,21 +267,27 @@ button {
   transition: transform 300ms var(--ease);
 }
 
-.text-link:hover {
-  color: var(--rose);
-  background-size: 100% 1px;
+@media (hover: hover) {
+  .text-link:hover {
+    color: var(--rose);
+    background-size: 100% 1px;
+  }
 }
 
-.text-link:hover::after {
-  transform: translateX(4px);
+@media (hover: hover) {
+  .text-link:hover::after {
+    transform: translateX(4px);
+  }
 }
 
 .text-link-light {
   color: var(--ivory);
 }
 
-.text-link-light:hover {
-  color: var(--champagne);
+@media (hover: hover) {
+  .text-link-light:hover {
+    color: var(--champagne);
+  }
 }
 
 .chip {
@@ -422,8 +443,10 @@ details.acc[open] > summary::after {
   transition: transform 500ms var(--ease);
 }
 
-.img-zoom:hover img {
-  transform: scale(1.03);
+@media (hover: hover) {
+  .img-zoom:hover img {
+    transform: scale(1.03);
+  }
 }
 
 @keyframes kenburns {

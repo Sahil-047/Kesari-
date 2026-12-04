@@ -182,9 +182,9 @@ export default function ProductEditorPage() {
         <ScreenBody>
           {masters && !masters.categories.length ? (
             <Empty description="No categories yet">
-              <Link href="/admin/categories">
-                <Button type="primary">Create a category</Button>
-              </Link>
+              <Button type="primary" onClick={() => router.push("/admin/categories")}>
+                Create a category
+              </Button>
             </Empty>
           ) : (
             <Flex vertical gap={28}>

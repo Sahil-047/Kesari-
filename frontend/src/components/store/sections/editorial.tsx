@@ -247,7 +247,7 @@ export function Craftsmanship({ s, cat }: SectionProps) {
             <Link href={`/crafts/${c.slug}`} className="group block">
               <div className="relative aspect-[3/4] overflow-hidden bg-ivory/50">
                 <Photo src={c.image} alt={`${c.name} embroidery, close-up`} sizes="(min-width: 1024px) 20vw, 76vw" label={c.name} className="transition-transform duration-500 group-hover:scale-[1.04]" />
-                <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgba(42,33,30,0.7),transparent)] p-4 pt-16 text-ivory transition-opacity duration-500 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-visible:opacity-100">
+                <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgba(42,33,30,0.7),transparent)] p-4 pt-16 text-ivory transition-opacity duration-500 lg:can-hover:opacity-0 lg:group-hover:opacity-100 lg:group-focus-visible:opacity-100">
                   <p className="text-[0.95rem] leading-snug">{c.line}</p>
                 </div>
               </div>

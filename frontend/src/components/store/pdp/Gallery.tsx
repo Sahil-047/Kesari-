@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type MouseEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import Photo from "@/components/store/Photo";
 
 /**
@@ -13,7 +13,10 @@ export default function Gallery({ images, name }: { images: string[]; name: stri
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const rail = useRef<HTMLUListElement>(null);
 
-  const onMove = (e: MouseEvent<HTMLDivElement>) => {
+  // Hover zoom follows a mouse only: a tap on a touch laptop or iPad used to
+  // leave the photo stuck at 2x, because touch never sends a "leave".
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
     const r = e.currentTarget.getBoundingClientRect();
     setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
   };
@@ -46,8 +49,9 @@ export default function Gallery({ images, name }: { images: string[]; name: stri
         </ul>
         <div
           className="relative aspect-[4/5] cursor-zoom-in overflow-hidden bg-champagne"
-          onMouseMove={onMove}
-          onMouseLeave={() => setZoom(null)}
+          onPointerMove={onMove}
+          onPointerLeave={() => setZoom(null)}
+          onPointerCancel={() => setZoom(null)}
         >
           <div
             className="absolute inset-0 transition-transform duration-300 ease-out"

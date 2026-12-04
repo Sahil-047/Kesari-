@@ -61,6 +61,9 @@ const nextConfig: NextConfig = {
   // The storefront fetches the API on the server, so these calls never appear in the browser's Network tab.
   logging: { fetches: { fullUrl: true } },
   partialPrefetching: true,
+  // Development only: `next dev` blocks its scripts for any host but localhost, so a phone or
+  // tablet opening http://<LAN IP>:3000 got the HTML with no JavaScript (no buttons worked).
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*", "*.local"],
   images: {
     qualities: [75, 95, 100],
     formats: ["image/avif", "image/webp"],

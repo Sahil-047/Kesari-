@@ -136,11 +136,14 @@ export default function ProductsPage() {
         title="Products"
         description="Every piece, added under a category. Only active products appear on the site."
         actions={
-          <Link href="/admin/products/new">
-            <Button type="primary" icon={<PlusOutlined />} disabled={Boolean(noCategories)}>
-              Add product
-            </Button>
-          </Link>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            disabled={Boolean(noCategories)}
+            onClick={() => router.push("/admin/products/new")}
+          >
+            Add product
+          </Button>
         }
       />
       <ScreenBody>

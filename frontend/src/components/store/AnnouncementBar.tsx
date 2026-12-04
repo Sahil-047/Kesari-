@@ -21,6 +21,16 @@ export default function AnnouncementBar() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const rail = useRef<HTMLDivElement>(null);
+  const settle = useRef<number | undefined>(undefined);
+  const resume = useRef<number | undefined>(undefined);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(settle.current);
+      window.clearTimeout(resume.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -49,11 +59,24 @@ export default function AnnouncementBar() {
         ref={rail}
         className="snap-rail h-full !gap-0"
         onScroll={(e) => {
+          // Sync from the rail only once scrolling settles. Reading it mid-way fought the
+          // smooth auto-rotation (half-way positions snapped the index back), so the bar
+          // jittered or never advanced.
           const el = e.currentTarget;
-          const n = Math.round(el.scrollLeft / el.clientWidth);
-          if (n !== i) setI(n);
+          window.clearTimeout(settle.current);
+          settle.current = window.setTimeout(() => {
+            if (el.clientWidth) setI(Math.round(el.scrollLeft / el.clientWidth));
+          }, 150);
         }}
-        onTouchStart={() => setPaused(true)}
+        onTouchStart={() => {
+          window.clearTimeout(resume.current);
+          setPaused(true);
+        }}
+        // Touch has no "leave": resume rotation a little after the finger lifts.
+        onTouchEnd={() => {
+          window.clearTimeout(resume.current);
+          resume.current = window.setTimeout(() => setPaused(false), 6000);
+        }}
       >
         {messages.map((m, n) => (
           <p
