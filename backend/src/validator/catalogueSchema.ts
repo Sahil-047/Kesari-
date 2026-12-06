@@ -58,7 +58,6 @@ export const categorySchemas = pair(
     department: yup.string().oneOf(Object.values(DepartmentEnum)),
     description: yup.string().trim().max(600),
     image: mediaRef(),
-    garmentTypes: yup.array(slug().required()).max(30),
     sortOrder: yup.number().integer(),
     isActive: yup.boolean(),
     seo: seo(),

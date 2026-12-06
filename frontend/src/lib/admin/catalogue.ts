@@ -26,7 +26,6 @@ export type AdminCategory = {
   department: "women" | "men";
   description: string;
   image?: MediaRef;
-  garmentTypes: string[];
   sortOrder: number;
   isActive: boolean;
   seo?: { title?: string; description?: string };

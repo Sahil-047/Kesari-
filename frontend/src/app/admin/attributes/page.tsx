@@ -24,7 +24,7 @@ export default function AttributesPage() {
   const meta = TERM_KINDS.find((k) => k.kind === kind)!;
   return (
     <>
-      <ScreenHeader title="Attributes" description="The master lists products are tagged with. Each one becomes a filter on the shop." />
+      <ScreenHeader title="Attributes" />
       <ScreenBody>
         <MasterList
           key={kind}

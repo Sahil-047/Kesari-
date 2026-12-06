@@ -101,7 +101,7 @@ export default function FilesPage() {
 
   return (
     <>
-      <ScreenHeader title="Files" description="Every image and film on the site, in one place. Upload here or straight from any field." />
+      <ScreenHeader title="Files" />
       <ScreenBody>
         <Upload.Dragger multiple accept={`${IMAGE_ACCEPT},${VIDEO_ACCEPT}`} showUploadList={false} beforeUpload={(f) => (upload(f), false)} className="studio-media-drop" style={{ marginBottom: 16 }}>
           <Spin spinning={uploading > 0}>

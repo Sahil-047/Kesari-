@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Pinyon_Script, Source_Sans_3 } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
+import { Cormorant_Garamond, Pinyon_Script } from "next/font/google";
 import "./globals.css";
 
 /*
@@ -8,7 +9,7 @@ import "./globals.css";
  * (both SIL Open Font License, free for commercial use). To switch to the
  * licensed fonts later, replace these loaders with next/font/local and keep
  * the --font-script / --font-serif variable names. The Studio keeps its own
- * sans (--font-sans) for a working interface.
+ * sans, Geist (--font-geist-sans), for a working interface.
  */
 const script = Pinyon_Script({
   variable: "--font-script",
@@ -25,14 +26,6 @@ const serif = Cormorant_Garamond({
   display: "swap",
 });
 
-/** Studio (admin) interface only. */
-const sans = Source_Sans_3({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["400", "600"],
-  display: "swap",
-});
-
 export const metadata: Metadata = {
   title: "Kesari by Bhumika Patel",
   description:
@@ -46,7 +39,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${script.variable} ${serif.variable} ${sans.variable} h-full antialiased`}>
+    <html lang="en" className={`${script.variable} ${serif.variable} ${GeistSans.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

@@ -62,7 +62,6 @@ export type Category = {
   gender: "women" | "men";
   image: string;
   note: string;
-  garmentTypes?: string[];
 };
 
 export type Look = { image: string; piece: string; caption?: string };
@@ -124,7 +123,6 @@ export type ApiCatalogue = {
     department: "women" | "men";
     description: string;
     image: ApiMedia;
-    garmentTypes: string[];
   }[];
   terms: { crafts: ApiTerm[]; occasions: ApiTerm[]; colours: ApiTerm[]; fabrics: ApiTerm[] };
   collections: {
@@ -182,7 +180,6 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       gender: c.department,
       image: photo(c.image?.url),
       note: c.description,
-      garmentTypes: c.garmentTypes,
     })),
     crafts: api.terms.crafts.map((c) => ({
       slug: c.slug,

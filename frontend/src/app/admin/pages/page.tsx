@@ -22,7 +22,7 @@ export default function PagesIndex() {
 
   return (
     <>
-      <ScreenHeader title="Pages" description="Each page is built from sections. Add, reorder, hide and edit them, then publish." />
+      <ScreenHeader title="Pages" />
       <ScreenBody>
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
         <div className="studio-panel">

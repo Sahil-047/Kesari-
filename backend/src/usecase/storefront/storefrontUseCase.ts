@@ -71,7 +71,6 @@ class StorefrontUseCase {
         department: c.department,
         description: c.description,
         image: media(c.image),
-        garmentTypes: c.garmentTypes ?? [],
         seo: c.seo ?? null,
       })),
       terms: {

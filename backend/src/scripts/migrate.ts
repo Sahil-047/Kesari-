@@ -263,13 +263,6 @@ async function migrateCategories() {
   const raw = CategoryModel.collection;
   for (const [i, plan] of CATEGORY_PLAN.entries()) {
     const fromSeed = plan.seed ? seed.categories.find((c) => c.slug === plan.seed) : undefined;
-    const garmentTypes = [
-      ...new Set(
-        seed.pieces
-          .filter((p) => (plan.seed ? p.category === plan.seed : p.category === "menswear" && (plan.slug === "sherwani") === SHERWANI.test(p.garmentType)))
-          .map((p) => p.garmentType),
-      ),
-    ];
     let existing = (await raw.findOne({ slug: plan.slug })) as Doc | null;
 
     // Not there yet: reuse the first older record (keeps its photo, description and products).
@@ -296,7 +289,6 @@ async function migrateCategories() {
           department: plan.department,
           description: fromSeed?.note ?? "",
           image: image(fromSeed?.image),
-          garmentTypes,
           sortOrder: i + 1,
           isActive: true,
         }),
@@ -316,7 +308,6 @@ async function migrateCategories() {
     if (str(existing.name) !== plan.name && str(existing.name).toLowerCase() === plan.name.toLowerCase()) set.name = plan.name;
     if (!existing.description && fromSeed?.note) set.description = fromSeed.note;
     if (!existing.image && fromSeed?.image) set.image = image(fromSeed.image);
-    if (!(existing.garmentTypes as unknown[] | undefined)?.length && garmentTypes.length) set.garmentTypes = garmentTypes;
     if (Object.keys(set).length) {
       await change(`category: "${plan.name}" gets ${Object.keys(set).join(", ")}`, () => raw.updateOne({ _id: existing!._id }, { $set: set }));
     }

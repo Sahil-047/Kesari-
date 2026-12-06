@@ -1,7 +1,7 @@
 "use client";
 
-import { LeftOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Flex, Input, Segmented, Select, Space, Table, Typography, type TableColumnsType } from "antd";
+import { DeleteOutlined, LeftOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
+import { Alert, App, Button, Flex, Input, Popconfirm, Segmented, Select, Space, Table, Typography, type TableColumnsType } from "antd";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -90,6 +90,23 @@ export default function ProductsPage() {
     }
   };
 
+  /** Deletes products one by one (the API deletes by id) and reports what failed. */
+  const removeProducts = async (ids: string[]) => {
+    const results = await Promise.allSettled(ids.map((id) => api.delete(`/admin/products/${id}`)));
+    const failed = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+    const done = ids.length - failed.length;
+    if (done) message.success(`${done} product${done === 1 ? "" : "s"} deleted`);
+    if (failed.length) {
+      const reason = failed[0].reason instanceof Error ? failed[0].reason.message : "Could not delete";
+      message.error(`${failed.length} could not be deleted: ${reason}`);
+    }
+    // Keep the ones that failed selected so they can be retried.
+    const failedIds = ids.filter((_, i) => results[i].status === "rejected");
+    setSelected((s) => s.filter((id) => !ids.includes(id) || failedIds.includes(id)));
+    invalidateMasters();
+    load();
+  };
+
   /** "Menswear › Sherwanis" for a subcategory, "Lehengas" for a top-level one. */
   const categoryPath = (p: AdminProduct) => {
     if (typeof p.category !== "object" || !p.category) return "—";
@@ -126,6 +143,24 @@ export default function ProductsPage() {
     { key: "availability", title: "Availability", width: 140, render: (_, p) => <span className="studio-nowrap">{p.availability === "ready" ? "Ready to ship" : "Made to order"}</span> },
     { key: "category", title: "Category", width: 170, ellipsis: true, render: (_, p) => categoryPath(p) },
     { key: "price", title: "Price", width: 120, align: "right", render: (_, p) => <span className="studio-num studio-nowrap">{inr(p.priceInr)}</span> },
+    {
+      key: "actions",
+      width: 56,
+      align: "center",
+      // Clicks here must not open the product (the whole row is a link to the editor).
+      onCell: () => ({ onClick: (e) => e.stopPropagation() }),
+      render: (_, p) => (
+        <Popconfirm
+          title="Delete this product?"
+          description="It is also removed from its collections. This cannot be undone."
+          okText="Delete"
+          okButtonProps={{ danger: true }}
+          onConfirm={() => removeProducts([p.id])}
+        >
+          <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Delete ${p.name}`} />
+        </Popconfirm>
+      ),
+    },
   ];
 
   const noCategories = masters && masters.categories.length === 0;
@@ -134,7 +169,6 @@ export default function ProductsPage() {
     <>
       <ScreenHeader
         title="Products"
-        description="Every piece, added under a category. Only active products appear on the site."
         actions={
           <Button
             type="primary"
@@ -200,6 +234,17 @@ export default function ProductsPage() {
                 <Button size="small" onClick={() => bulk("archived")}>
                   Archive
                 </Button>
+                <Popconfirm
+                  title={`Delete ${selected.length} product${selected.length === 1 ? "" : "s"}?`}
+                  description="They are also removed from their collections. This cannot be undone."
+                  okText="Delete"
+                  okButtonProps={{ danger: true }}
+                  onConfirm={() => removeProducts(selected)}
+                >
+                  <Button size="small" danger icon={<DeleteOutlined />}>
+                    Delete
+                  </Button>
+                </Popconfirm>
               </Space>
             </div>
           )}
@@ -214,7 +259,7 @@ export default function ProductsPage() {
             pagination={false}
             tableLayout="fixed"
             // Fixed columns + ~300px for Product: narrower windows scroll inside the panel.
-            scroll={{ x: 960 }}
+            scroll={{ x: 1016 }}
           />
           {meta && meta.total > 0 && (
             <div className="studio-pager">

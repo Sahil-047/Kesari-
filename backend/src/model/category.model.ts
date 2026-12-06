@@ -11,7 +11,6 @@ const categorySchema = new Schema<ICategory>(
     department: { type: String, enum: Object.values(DepartmentEnum), default: DepartmentEnum.WOMEN },
     description: { type: String, default: "", trim: true, maxlength: 600 },
     image: { type: mediaRefSchema },
-    garmentTypes: { type: [String], default: [] },
     sortOrder: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true, index: true },
     seo: { type: seoSchema },

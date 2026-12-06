@@ -139,7 +139,7 @@ function toPayload(config: ResourceConfig, values: Record<string, unknown>, isNe
 const WIDE_TYPES = ["images", "image", "video", "textarea", "list"];
 
 /** List + edit screen for one resource: Ant Table, filters, and a Drawer form. */
-export default function ResourceManager({ config, description }: { config: ResourceConfig; description?: string }) {
+export default function ResourceManager({ config }: { config: ResourceConfig }) {
   const { message } = App.useApp();
   const screens = Grid.useBreakpoint();
   const drawerWide = Boolean(screens.md);
@@ -272,7 +272,6 @@ export default function ResourceManager({ config, description }: { config: Resou
     <>
       <ScreenHeader
         title={config.title}
-        description={description ?? (meta ? `${meta.total} in total` : undefined)}
         actions={
           config.canCreate && (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => open("new")} block={!drawerWide}>

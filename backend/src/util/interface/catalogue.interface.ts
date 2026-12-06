@@ -30,8 +30,6 @@ export interface ICategory extends Document {
   department: DepartmentEnum;
   description: string;
   image?: IMediaRef;
-  /** Garment types offered in this category, e.g. lehenga, lehenga-set. */
-  garmentTypes: string[];
   sortOrder: number;
   isActive: boolean;
   seo?: ISeo;

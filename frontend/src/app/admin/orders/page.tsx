@@ -95,9 +95,6 @@ export default function AdminOrdersPage() {
     <>
       <ScreenHeader
         title="Orders"
-        description={
-          meta ? `${meta.total} order${meta.total === 1 ? "" : "s"} from the website, WhatsApp and the store` : undefined
-        }
         actions={
           <Button type="primary" icon={<PlusOutlined />} block={isNarrow} onClick={() => setEditing("new")}>
             Record a sale

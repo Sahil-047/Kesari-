@@ -10,7 +10,6 @@ export default function CollectionsPage() {
       config={{
         title: "Collections",
         singular: "Collection",
-        description: "Editorial edits with their own landing page. Pick and order the products; the first look leads the page.",
         endpoint: "/collections",
         folder: "collections",
         thumb: (r) => r.hero as { url: string; kind: string } | undefined,

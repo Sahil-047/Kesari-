@@ -150,7 +150,6 @@ export default function PageEditor() {
         title={meta.title}
         crumbs={[{ href: "/admin/pages", label: "Pages" }]}
         meta={status}
-        description={meta.description}
         actions={
           <Space wrap>
             {meta.path && (

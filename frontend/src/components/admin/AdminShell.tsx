@@ -183,7 +183,6 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       {!menuCollapsed && (
         <div className="studio-brand-copy">
           <strong>Kesari Studio</strong>
-          <span>Catalogue first · then the site</span>
         </div>
       )}
     </div>
@@ -301,7 +300,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 {!isMobile && (
                   <>
                     <span style={{ fontWeight: 500 }}>{user.name}</span>
-                    <Typography.Text type="secondary" style={{ fontSize: 12, textTransform: "capitalize" }}>
+                    <Typography.Text type="secondary" style={{ fontSize: 12, textTransform: "capitalize", marginLeft: 6 }}>
                       {user.role}
                     </Typography.Text>
                   </>

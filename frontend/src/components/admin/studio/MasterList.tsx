@@ -14,7 +14,6 @@ type Row = { id: string; name: string; slug: string; sortOrder?: number } & Reco
 export type MasterConfig = {
   title: string;
   singular: string;
-  description?: ReactNode;
   /** Admin path, e.g. "/categories" → /admin/categories. */
   endpoint: string;
   /** Fixed list/create values, e.g. { kind: "craft" }. */
@@ -232,7 +231,6 @@ export default function MasterList({ config }: { config: MasterConfig }) {
         <>
           <ScreenHeader
             title={config.title}
-            description={config.description}
             actions={
               <Button type="primary" icon={<PlusOutlined />} onClick={() => open("new")}>
                 Add {config.singular.toLowerCase()}
