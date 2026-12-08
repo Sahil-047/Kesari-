@@ -44,7 +44,7 @@ export default function ClientCarePage() {
   return (
     <div className="container-x grid gap-12 pb-24 pt-10 lg:grid-cols-12 lg:pt-16">
       <div className="lg:col-span-4">
-        <div className="lg:sticky lg:top-[calc(var(--header-h)+2rem)]">
+        <div className="follow-header lg:sticky lg:top-[calc(var(--header-offset)+2rem)]">
           <p className="eyebrow">Client care</p>
           <h1 className="display mt-3 text-[2.6rem] lg:text-[3.6rem]">How we look after you</h1>
           <ul className="mt-8 space-y-1">

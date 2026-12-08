@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { api, type PageMeta } from "@/lib/api/client";
 import { toRef, type LibraryMedia, type MediaRef } from "@/lib/admin/catalogue";
 import { IMAGE_ACCEPT, VIDEO_ACCEPT } from "@/lib/admin/uploadAccept";
+import { localPreview, rememberLocal, thumbSources, warmThumb } from "@/lib/admin/mediaSrc";
 
 type Kind = "image" | "video" | "any";
 
@@ -32,34 +33,118 @@ function probe(file: File): Promise<{ width?: number; height?: number; duration?
   });
 }
 
+/** Longest side kept for uploaded photos: sharp on a 4K screen, still a fraction of a camera file. */
+const MAX_EDGE = 3200;
+const SHRINK_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+/**
+ * Camera photos arrive at 25–35 MB. Before upload, photos larger than needed
+ * are scaled to MAX_EDGE on the long side and re-encoded (JPEG stays JPEG,
+ * PNG/WebP become WebP to keep transparency): ~1 MB, so uploading and every
+ * later view is fast. Anything else (GIF, AVIF, films) is sent as it is.
+ */
+async function shrinkPhoto(file: File): Promise<File> {
+  if (!SHRINK_TYPES.includes(file.type) || typeof createImageBitmap !== "function") return file;
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    return file;
+  }
+  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+  if (scale === 1 && file.size <= 2_500_000) {
+    bitmap.close();
+    return file;
+  }
+  const width = Math.round(bitmap.width * scale);
+  const height = Math.round(bitmap.height * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    bitmap.close();
+    return file;
+  }
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  const type = file.type === "image/jpeg" ? "image/jpeg" : "image/webp";
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.88));
+  canvas.width = canvas.height = 0;
+  // Keep the original if re-encoding did not actually make it smaller.
+  if (!blob || blob.size >= file.size) return file;
+  const name = file.name.replace(/\.[^.]+$/, "") + (type === "image/jpeg" ? ".jpg" : ".webp");
+  return new File([blob], name, { type, lastModified: file.lastModified });
+}
+
 /** Uploads one file to the media library (S3 + CDN) and returns the library record. */
-export async function uploadMedia(file: File, folder?: string): Promise<LibraryMedia> {
+export async function uploadMedia(original: File, folder?: string): Promise<LibraryMedia> {
+  const file = await shrinkPhoto(original);
   const form = new FormData();
   form.append("file", file);
-  form.append("alt", file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "));
+  form.append("alt", original.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "));
   if (folder) form.append("folder", folder);
   const dims = await probe(file);
   for (const [k, v] of Object.entries(dims)) if (v) form.append(k, String(v));
-  return api.post<LibraryMedia>("/admin/media", form);
+  const media = await api.post<LibraryMedia>("/admin/media", form);
+  // Show the new file from the browser's own copy at once, and have the small
+  // thumbnail made in the background for every later view.
+  rememberLocal(media.url, file);
+  warmThumb(media.url, 200);
+  return media;
 }
 
-/** Square preview of an image or film; a quiet placeholder if the file cannot load. */
+/**
+ * Square preview of an image or film. Images are served resized through the
+ * image optimizer (cached), straight from the browser after an upload, and fall
+ * back to the original file, then to a quiet placeholder.
+ */
 export function Thumb({ media, size = 96 }: { media?: { url: string; kind: string; poster?: string } | null; size?: number }) {
-  const [failed, setFailed] = useState<string | null>(null);
-  const broken = !media?.url || failed === media.url;
+  const url = media?.url ?? "";
+  // Which source failed for which URL: "small" = optimizer, "full" = original file.
+  const [failed, setFailed] = useState<{ url: string; level: "small" | "full" } | null>(null);
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const level = failed?.url === url ? failed.level : null;
+  const broken = !url || level === "full";
+  const isVideo = media?.kind === "video";
+  const local = isVideo ? undefined : localPreview(url);
+  const source = local ? { src: local } : level === "small" ? { src: url } : thumbSources(url, size);
+  const fail = () => setFailed({ url, level: level === null && !local && source.src !== url ? "small" : "full" });
+
   return (
-    <div className="studio-thumb" data-empty={broken || undefined} style={{ width: size, height: size }}>
+    <div className="studio-thumb" data-empty={broken || undefined} data-loaded={loaded === url || undefined} style={{ width: size, height: size }}>
       {broken ? (
         <FileImageOutlined className="studio-thumb-empty" aria-hidden />
-      ) : media.kind === "video" ? (
+      ) : isVideo ? (
         <>
-          <video src={media.url} poster={media.poster} muted playsInline preload="metadata" onError={() => setFailed(media.url)} />
+          {media?.poster ? (
+            // eslint-disable-next-line @next/next/no-img-element -- poster still, resized like any image
+            <img {...thumbSources(media.poster, size)} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(url)} onError={() => setFailed({ url, level: "full" })} />
+          ) : (
+            <video src={url} muted playsInline preload="metadata" onLoadedData={() => setLoaded(url)} onError={() => setFailed({ url, level: "full" })} />
+          )}
           <PlayCircleOutlined className="studio-thumb-badge" />
         </>
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element -- library previews (CDN or /images)
-        <img src={media.url} alt="" loading="lazy" onError={() => setFailed(media.url)} />
+        // eslint-disable-next-line @next/next/no-img-element -- srcset to optimizer URLs, with fallbacks
+        <img key={source.src} {...source} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(url)} onError={fail} />
       )}
+    </div>
+  );
+}
+
+/** Placeholder tiles in the grid's exact shape, so the page does not jump when files arrive. */
+export function MediaGridSkeleton({ count = 12 }: { count?: number }) {
+  return (
+    <div className="studio-media-grid" aria-hidden>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="studio-media-skeleton">
+          <div className="studio-thumb" />
+          <span />
+          <span />
+        </div>
+      ))}
     </div>
   );
 }
@@ -135,8 +220,10 @@ export function LibraryModal({
         )}
         <Input.Search allowClear placeholder="Search by name, alt text or tag" onSearch={(v) => (setSearch(v), setPage(1))} style={{ maxWidth: 320 }} />
       </Flex>
-      <Spin spinning={loading}>
-        {!loading && !items.length ? (
+      <Spin spinning={loading && items.length > 0} delay={200}>
+        {loading && !items.length ? (
+          <MediaGridSkeleton count={10} />
+        ) : !items.length ? (
           <Empty description="No files yet. Upload from the field or the Files screen." />
         ) : (
           <div className="studio-media-grid">

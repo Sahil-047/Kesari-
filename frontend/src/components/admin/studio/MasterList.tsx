@@ -1,5 +1,6 @@
 "use client";
 
+import TableSkeleton, { tableLoading } from "@/components/admin/TableSkeleton";
 import { ArrowDownOutlined, ArrowUpOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert, App, Button, Drawer, Empty, Flex, Grid, Input, Popconfirm, Space, Table, Typography, type TableColumnsType } from "antd";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -203,14 +204,14 @@ export default function MasterList({ config }: { config: MasterConfig }) {
         <Table<Row>
           rowKey="id"
           size="middle"
-          loading={loading}
+          loading={tableLoading(loading, visible.length)}
           columns={columns}
           dataSource={visible}
           pagination={false}
           scroll={{ x: 640 + (config.columns?.length ?? 0) * 150 }}
           onRow={(r) => ({ onClick: () => open(r), style: { cursor: "pointer" } })}
           locale={{
-            emptyText: (
+            emptyText: loading ? <TableSkeleton /> : (
               <Empty description={`No ${config.title.toLowerCase()} yet`}>
                 <Button type="primary" icon={<PlusOutlined />} onClick={() => open("new")}>
                   Add {config.singular.toLowerCase()}

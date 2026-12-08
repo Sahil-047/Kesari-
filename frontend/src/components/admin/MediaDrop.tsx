@@ -1,5 +1,6 @@
 "use client";
 
+import { resized } from "@/lib/admin/mediaSrc";
 import { DeleteOutlined, FolderOpenOutlined, InboxOutlined, LinkOutlined, ScissorOutlined } from "@ant-design/icons";
 import { IMAGE_ACCEPT, VIDEO_ACCEPT, VIDEO_HINT, looksLikeImage, looksLikeVideo } from "@/lib/admin/uploadAccept";
 import { api, type PageMeta } from "@/lib/api/client";
@@ -23,7 +24,7 @@ export async function uploadToLibrary(file: File, folder?: string): Promise<ApiM
 export function MediaPreview({ kind, url, className }: { kind: MediaKind; url: string; className?: string }) {
   return kind === "image" ? (
     // eslint-disable-next-line @next/next/no-img-element -- S3 proxy or /public URLs
-    <img src={url} alt="" className={className} />
+    <img {...resized(url, 240)} alt="" className={className} />
   ) : (
     <video src={url} muted loop autoPlay playsInline className={className} />
   );

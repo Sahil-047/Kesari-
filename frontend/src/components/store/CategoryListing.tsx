@@ -227,7 +227,7 @@ function Listing({
   return (
     <div className="container-x pb-20 lg:pb-28">
       {/* Bar: Lehengas · 4 pieces | Sort */}
-      <div className="sticky top-[var(--header-h)] z-20 -mx-[var(--gutter)] mb-8 flex items-center justify-between gap-4 border-y border-hairline bg-ivory/95 px-[var(--gutter)] py-2 backdrop-blur-sm">
+      <div className="follow-header sticky top-[var(--header-offset)] z-20 -mx-[var(--gutter)] mb-8 flex items-center justify-between gap-4 border-y border-hairline bg-ivory/95 px-[var(--gutter)] py-2 backdrop-blur-sm">
         <p className="text-[0.95rem] text-ink" aria-live="polite">
           <span className="font-serif text-[1.2rem] text-burgundy">{title}</span>
           <span className="text-ink-muted"> · {results.length} {results.length === 1 ? "piece" : "pieces"}</span>
@@ -247,7 +247,7 @@ function Listing({
 
       <div className="grid gap-10 lg:grid-cols-[15rem_1fr] xl:grid-cols-[16.5rem_1fr]">
         <aside className="hidden lg:block" aria-label="Filters">
-          <div className="sticky top-[calc(var(--header-h)+5rem)]">
+          <div className="follow-header sticky top-[calc(var(--header-offset)+5rem)]">
             <div className="mb-2 flex items-center justify-between">
               <p className="eyebrow">Filter</p>
               {activeCount ? (

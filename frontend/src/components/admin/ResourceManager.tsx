@@ -1,5 +1,7 @@
 "use client";
 
+import TableSkeleton, { tableLoading } from "@/components/admin/TableSkeleton";
+import { resized } from "@/lib/admin/mediaSrc";
 import { DeleteOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
 import { api, ApiRequestError, type PageMeta } from "@/lib/api/client";
 import type { Column, ResourceConfig } from "@/lib/admin/resources";
@@ -76,7 +78,7 @@ function renderCell(value: unknown, column: Column) {
     case "image":
       return typeof value === "string" && value ? (
         // eslint-disable-next-line @next/next/no-img-element -- S3 or /public URLs
-        <img src={value} alt="" className="studio-thumb" />
+        <img {...resized(value, 52)} alt="" loading="lazy" className="studio-thumb" />
       ) : (
         <div className="studio-thumb" />
       );
@@ -326,11 +328,11 @@ export default function ResourceManager({ config }: { config: ResourceConfig }) 
             rowKey="id"
             columns={columns}
             dataSource={rows}
-            loading={loading}
+            loading={tableLoading(loading, rows.length)}
             scroll={{ x: "max-content" }}
             onRow={(row) => ({ onClick: () => open(row), style: { cursor: "pointer" } })}
             locale={{
-              emptyText: (
+              emptyText: loading ? <TableSkeleton /> : (
                 <Empty description={`No ${config.title.toLowerCase()} yet`}>
                   {config.canCreate && (
                     <Button type="primary" icon={<PlusOutlined />} onClick={() => open("new")}>

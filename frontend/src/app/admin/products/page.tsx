@@ -1,5 +1,6 @@
 "use client";
 
+import TableSkeleton, { tableLoading } from "@/components/admin/TableSkeleton";
 import { DeleteOutlined, LeftOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
 import { Alert, App, Button, Flex, Input, Popconfirm, Segmented, Select, Space, Table, Typography, type TableColumnsType } from "antd";
 import Link from "next/link";
@@ -251,7 +252,8 @@ export default function ProductsPage() {
           <Table<AdminProduct>
             rowKey="id"
             size="middle"
-            loading={loading}
+            loading={tableLoading(loading, rows.length)}
+            locale={loading && !rows.length ? { emptyText: <TableSkeleton /> } : undefined}
             columns={columns}
             dataSource={rows}
             rowSelection={{ selectedRowKeys: selected, onChange: (keys) => setSelected(keys as string[]) }}

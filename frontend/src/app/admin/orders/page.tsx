@@ -1,5 +1,6 @@
 "use client";
 
+import TableSkeleton, { tableLoading } from "@/components/admin/TableSkeleton";
 import { PlusOutlined } from "@ant-design/icons";
 import OrderForm from "@/components/admin/OrderForm";
 import ScreenHeader, { ScreenBody } from "@/components/admin/ScreenHeader";
@@ -137,11 +138,11 @@ export default function AdminOrdersPage() {
             rowKey="id"
             columns={COLUMNS}
             dataSource={orders}
-            loading={loading}
+            loading={tableLoading(loading, orders.length)}
             scroll={{ x: "max-content" }}
             onRow={(o) => ({ onClick: () => setEditing(o), style: { cursor: "pointer" } })}
             locale={{
-              emptyText: (
+              emptyText: loading ? <TableSkeleton /> : (
                 <Empty description="No orders here yet">
                   <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing("new")}>
                     Record a sale

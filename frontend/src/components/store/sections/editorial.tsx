@@ -15,7 +15,7 @@ export type SectionProps = { s: Section; cat: Catalogue; first: boolean };
 const H = ({ first, ...p }: { first: boolean } & React.HTMLAttributes<HTMLHeadingElement>) =>
   first ? <h1 {...p} /> : <h2 {...p} />;
 
-/* 3 · Campaign hero: full-viewport still or film, type bottom-left. */
+/* 3 · Campaign hero: full-viewport still or film, type centred at the bottom. */
 export function Hero({ s, first }: SectionProps) {
   const st = s.settings;
   const video = mediaUrl(st, "video");
@@ -42,14 +42,14 @@ export function Hero({ s, first }: SectionProps) {
         />
       ) : null}
       <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgba(42,33,30,0.62),rgba(42,33,30,0.12)_45%,transparent_70%)]" />
-      <div className="container-x absolute inset-x-0 bottom-0 pb-8 lg:pb-16">
-        <div className="rise-in max-w-xl text-ivory">
+      <div className="container-x absolute inset-x-0 bottom-0 flex justify-center pb-8 lg:pb-16">
+        <div className="rise-in flex max-w-xl flex-col items-center text-center text-ivory">
           {str(st, "eyebrow") ? <p className="eyebrow !text-champagne">{str(st, "eyebrow")}</p> : null}
           <H first={first} id={`${s.id}-t`} className="display mt-3 text-[2.75rem] !text-ivory lg:text-[5rem]">
             {str(st, "title")}
           </H>
           {str(st, "line") ? <p className="mt-3 max-w-md text-[1.02rem] text-ivory/90">{str(st, "line")}</p> : null}
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:mt-8">
+          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row lg:mt-8">
             {str(st, "primaryLabel") ? (
               <Link href={str(st, "primaryHref", "/")} className="btn btn-light">
                 {str(st, "primaryLabel")}
@@ -103,30 +103,20 @@ export function Categories({ s, cat }: SectionProps) {
   );
 }
 
-/* 5 · Featured looks: one large look, two stacked, your own text beside. */
-export function FeaturedCollection({ s, cat, first }: SectionProps) {
-  // Everything here is set in the Studio: looks (image from Files + product), eyebrow, heading, text, link.
-  const looks = s.blocks
-    .map((b) => ({ image: mediaUrl(b.settings, "image"), piece: str(b.settings, "product") }))
-    .filter((l) => l.image || l.piece);
+/* 5 · Featured looks: one film, your own text beside. */
+export function FeaturedCollection({ s, first }: SectionProps) {
+  // Everything here is set in the Studio: the film (from Files), eyebrow, heading, text, link.
+  const video = mediaUrl(s.settings, "video");
   const title = str(s.settings, "title");
-  if (!looks.length && !title) return null;
-  const [large, ...small] = looks;
-  const href = (piece: string) => (piece ? `/product/${piece}` : str(s.settings, "linkHref", "/shop"));
+  if (!video && !title) return null;
   const linkLabel = str(s.settings, "linkLabel");
+  const large = Boolean(video);
   return (
     <section className="section bg-champagne/45" aria-labelledby={`${s.id}-t`}>
       <div className="container-x grid gap-8 lg:grid-cols-12 lg:gap-12">
-        {large ? (
-          <div className="grid grid-cols-2 gap-3 lg:col-span-7 lg:grid-cols-[2fr_1fr] lg:gap-4">
-            <Link href={href(large.piece)} className="img-zoom relative col-span-2 aspect-[4/5] overflow-hidden lg:col-span-1 lg:row-span-2 lg:aspect-auto">
-              <Photo src={large.image} alt={cat.piece(large.piece)?.name ?? ""} sizes="(min-width: 1024px) 40vw, 100vw" label={cat.piece(large.piece)?.name} />
-            </Link>
-            {small.slice(0, 2).map((look, i) => (
-              <Link key={`${look.piece}-${i}`} href={href(look.piece)} className="img-zoom relative aspect-[3/4] overflow-hidden">
-                <Photo src={look.image} alt={cat.piece(look.piece)?.name ?? ""} sizes="(min-width: 1024px) 20vw, 50vw" label={cat.piece(look.piece)?.name} />
-              </Link>
-            ))}
+        {video ? (
+          <div className="relative aspect-[4/5] overflow-hidden bg-champagne lg:col-span-7">
+            <video className="absolute inset-0 h-full w-full object-cover" src={video} autoPlay muted loop playsInline preload="metadata" aria-hidden />
           </div>
         ) : null}
         <Reveal className={`flex flex-col justify-center ${large ? "lg:col-span-4 lg:col-start-9" : "lg:col-span-8 lg:col-start-3"}`}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { resized } from "@/lib/admin/mediaSrc";
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { Button, Flex, Input, InputNumber, Select, Switch, Typography } from "antd";
 import type { FieldDef } from "@/lib/cms/sections";
@@ -186,7 +187,7 @@ function ProductsPicker({ value, onChange }: { value: string[]; onChange: (v: st
           <Flex key={id} align="center" gap={10} className="studio-row-item">
             {p?.cover ? (
               // eslint-disable-next-line @next/next/no-img-element -- small preview
-              <img src={p.cover} alt="" width={36} height={44} style={{ objectFit: "cover" }} />
+              <img {...resized(p.cover, 44)} alt="" width={36} height={44} loading="lazy" style={{ objectFit: "cover" }} />
             ) : null}
             <Typography.Text style={{ flex: 1 }} ellipsis>
               {p?.name ?? "Removed product"}

@@ -1,5 +1,6 @@
 "use client";
 
+import { resized } from "@/lib/admin/mediaSrc";
 import { ArrowLeftOutlined, ArrowRightOutlined, DeleteOutlined, PlusOutlined, ScissorOutlined } from "@ant-design/icons";
 import { api } from "@/lib/api/client";
 import type { ApiImage, ApiProduct, ApiProductSizing, ProductSizeLabel } from "@/lib/api/types";
@@ -147,7 +148,7 @@ function ImageGallery({
             cover={
               <div style={{ position: "relative" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- S3 or /public URLs */}
-                <img src={img.url} alt="" className="studio-media-cover" />
+                <img {...resized(img.url, 220)} alt="" loading="lazy" className="studio-media-cover" />
                 {i === 0 && (
                   <span style={{ position: "absolute", top: 6, left: 6 }}>
                     <StatusTag tone="solid">Cover</StatusTag>

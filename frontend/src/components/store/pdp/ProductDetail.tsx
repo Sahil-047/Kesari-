@@ -74,7 +74,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
     <>
       <div className="container-x grid gap-8 pb-16 pt-0 lg:grid-cols-12 lg:gap-12 lg:pb-24 lg:pt-8">
         <div className="lg:col-span-7">
-          <div className="lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
+          <div className="follow-header lg:sticky lg:top-[calc(var(--header-offset)+1.5rem)]">
             <Gallery images={piece.images} name={piece.name} />
           </div>
         </div>

@@ -1,10 +1,11 @@
 "use client";
 
+import { resized } from "@/lib/admin/mediaSrc";
 import { CopyOutlined, DeleteOutlined, InboxOutlined } from "@ant-design/icons";
 import { Alert, App, Button, Card, Descriptions, Drawer, Empty, Flex, Grid, Input, Pagination, Popconfirm, Segmented, Select, Spin, Typography, Upload } from "antd";
 import { useCallback, useEffect, useState } from "react";
 import ScreenHeader, { ScreenBody } from "@/components/admin/ScreenHeader";
-import { Thumb, uploadMedia } from "@/components/admin/studio/MediaField";
+import { MediaGridSkeleton, Thumb, uploadMedia } from "@/components/admin/studio/MediaField";
 import type { LibraryMedia } from "@/lib/admin/catalogue";
 import { IMAGE_ACCEPT, VIDEO_ACCEPT } from "@/lib/admin/uploadAccept";
 import { api, type PageMeta } from "@/lib/api/client";
@@ -132,9 +133,11 @@ export default function FilesPage() {
               <Select allowClear placeholder="All folders" value={folder} onChange={(v) => (setFolder(v), setPage(1))} options={folders.map((f) => ({ value: f, label: f }))} style={{ minWidth: 180 }} />
             </Flex>
           </div>
-          <Spin spinning={loading}>
+          <Spin spinning={loading && items.length > 0} delay={200}>
             <div style={{ padding: 16 }}>
-              {!loading && !items.length ? (
+              {loading && !items.length ? (
+                <MediaGridSkeleton />
+              ) : !items.length ? (
                 <Empty description="No files here yet" />
               ) : (
                 <div className="studio-media-grid">
@@ -168,7 +171,7 @@ export default function FilesPage() {
                 <video src={open.url} poster={open.poster} controls playsInline />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element -- library preview
-                <img src={open.url} alt={open.alt} />
+                <img {...resized(open.url, 480)} alt={open.alt} />
               )}
             </div>
             <div>

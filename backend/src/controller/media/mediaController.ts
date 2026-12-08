@@ -6,7 +6,12 @@ import { pipeline } from "node:stream/promises";
 import MediaUseCase from "../../usecase/media/mediaUseCase.js";
 import { bodyOf, currentUser, paramOf, queryOf } from "../../util/helper/request.js";
 import { sendCreated, sendNoContent, sendPage, sendSuccess } from "../../util/helper/response.js";
+import { objectCache } from "../../util/helper/objectCache.js";
 import { objectKeyFromParams } from "../../util/helper/s3.js";
+import { getThumb, thumbWidth } from "../../util/helper/thumbnail.js";
+
+const RESIZABLE = /\.(jpe?g|png|webp|avif|gif|tiff?)$/i;
+const IMMUTABLE = "public, max-age=31536000, immutable";
 import type {
   ListMediaQuery,
   UpdateMediaInput,
@@ -86,18 +91,77 @@ class MediaController {
       }
 
       const range = typeof req.headers.range === "string" ? req.headers.range : undefined;
+
+      // The storefront loads these from a different origin (e.g. :3000 → :4000).
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+      res.setHeader("Accept-Ranges", "bytes");
+
+      // ?w=256: a small WebP made from the original once, then served from memory/disk.
+      const width = range ? undefined : thumbWidth(req.query.w);
+      if (width && RESIZABLE.test(key)) {
+        const body = await getThumb(key, width, async () => {
+          const obj = await MediaUseCase.readObject(key);
+          if (!obj.Body) throw new NoSuchKey({ message: "Not found", $metadata: {} });
+          return Buffer.from(await obj.Body.transformToByteArray());
+        }).catch((error: unknown) => {
+          const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+          if (error instanceof NoSuchKey || status === HttpStatusCode.NotFound) throw error;
+          return undefined; // not decodable: serve the original below
+        });
+        if (body) {
+          const etag = `"w${width}-${body.length}"`;
+          res.setHeader("Content-Type", "image/webp");
+          res.setHeader("Cache-Control", IMMUTABLE);
+          res.setHeader("ETag", etag);
+          if (req.headers["if-none-match"] === etag) {
+            res.status(HttpStatusCode.NotModified).end();
+            return;
+          }
+          res.setHeader("Content-Length", String(body.length));
+          res.status(HttpStatusCode.Ok).end(body);
+          return;
+        }
+      }
+
+      // Recently served images come from memory: no S3 round trip.
+      const hit = range ? undefined : objectCache.get(key);
+      if (hit) {
+        res.setHeader("Content-Type", hit.contentType);
+        res.setHeader("Cache-Control", hit.cacheControl);
+        res.setHeader("ETag", hit.etag);
+        res.setHeader("X-Cache", "HIT");
+        if (req.headers["if-none-match"] === hit.etag) {
+          res.status(HttpStatusCode.NotModified).end();
+          return;
+        }
+        res.setHeader("Content-Length", String(hit.body.length));
+        res.status(HttpStatusCode.Ok).end(hit.body);
+        return;
+      }
+
       const obj = await MediaUseCase.readObject(key, range);
       if (!obj.Body) {
         res.status(HttpStatusCode.NotFound).type("text").send("Not found");
         return;
       }
 
-      // The storefront loads these from a different origin (e.g. :3000 → :4000).
-      res.setHeader("Access-Control-Allow-Origin", "*");
-      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
-      res.setHeader("Accept-Ranges", "bytes");
+      const cacheControl = obj.CacheControl ?? IMMUTABLE;
+      if (!range && obj.ETag && objectCache.accepts(obj.ContentType, obj.ContentLength ?? 0)) {
+        // Small image: read it whole, keep a copy, then send it.
+        const body = Buffer.from(await obj.Body.transformToByteArray());
+        objectCache.set(key, { body, contentType: obj.ContentType!, etag: obj.ETag, cacheControl });
+        res.setHeader("Content-Type", obj.ContentType!);
+        res.setHeader("Cache-Control", cacheControl);
+        res.setHeader("ETag", obj.ETag);
+        res.setHeader("Content-Length", String(body.length));
+        res.setHeader("X-Cache", "MISS");
+        res.status(HttpStatusCode.Ok).end(body);
+        return;
+      }
+
       res.setHeader("Content-Type", obj.ContentType ?? "application/octet-stream");
-      res.setHeader("Cache-Control", obj.CacheControl ?? "public, max-age=31536000, immutable");
+      res.setHeader("Cache-Control", cacheControl);
       if (obj.ETag) res.setHeader("ETag", obj.ETag);
       if (obj.ContentLength != null) res.setHeader("Content-Length", String(obj.ContentLength));
       if (obj.ContentRange) res.setHeader("Content-Range", obj.ContentRange);

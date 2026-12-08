@@ -11,7 +11,9 @@ import { CacheTag, MediaKindEnum } from "../../util/enum/catalogue.enum.js";
 import CustomError from "../../util/helper/customError.js";
 import { paginate } from "../../util/helper/paginate.js";
 import { searchFilter } from "../../util/helper/regex.js";
+import { objectCache } from "../../util/helper/objectCache.js";
 import { objectKey, publicUrlFor } from "../../util/helper/s3.js";
+import { prewarmThumbs } from "../../util/helper/thumbnail.js";
 import type { IMedia } from "../../util/interface/house.interface.js";
 import type { ListMediaQuery, UpdateMediaInput, UploadMediaInput } from "../../validator/mediaSchema.js";
 
@@ -42,15 +44,19 @@ class MediaUseCase {
 
     const { client, bucket } = getStorage();
     const key = objectKey(file.originalname, input.folder);
-    await client.send(
+    const cacheControl = "public, max-age=31536000, immutable";
+    const put = await client.send(
       new PutObjectCommand({
         Bucket: bucket,
         Key: key,
         Body: file.buffer,
         ContentType: file.mimetype,
-        CacheControl: "public, max-age=31536000, immutable",
+        CacheControl: cacheControl,
       }),
     );
+    // The Studio shows the new file straight away: serve that first view from memory, not S3.
+    if (put.ETag) objectCache.set(key, { body: file.buffer, contentType: file.mimetype, etag: put.ETag, cacheControl });
+    if (file.mimetype.startsWith("image/")) prewarmThumbs(key, file.buffer);
 
     return MediaModel.create({
       key,
@@ -128,6 +134,7 @@ class MediaUseCase {
     if (!media.key.startsWith("site:")) {
       const { client, bucket } = getStorage();
       await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: media.key }));
+      objectCache.delete(media.key);
     }
     await MediaModel.findByIdAndDelete(id).exec();
   }

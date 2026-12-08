@@ -76,13 +76,41 @@ export default function Header() {
     closeTimer.current = window.setTimeout(() => setOpen(null), 160);
   };
 
+  // Hide the bar while scrolling down the page; bring it back on any scroll up.
+  const [tucked, setTucked] = useState(false);
+  const pinned = Boolean(open) || searching || drawer;
+  useEffect(() => {
+    // Scroll events already arrive at most once per frame; setState bails out when unchanged.
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = Math.max(0, window.scrollY);
+      const delta = y - lastY;
+      if (Math.abs(delta) < 6) return; // ignore jitter and momentum wobble
+      const barH = headerRef.current?.offsetHeight ?? 80;
+      setTucked(delta > 0 && y > barH * 2);
+      lastY = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const hidden = tucked && !pinned;
+  // Sticky bars further down the page (filters, product details) follow the header.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-header-hidden", hidden);
+    return () => document.documentElement.removeAttribute("data-header-hidden");
+  }, [hidden]);
+  // Keyboard users tabbing into the hidden bar get it back.
+  const reveal = () => setTucked(false);
+
   const isActive = (href: string) => href !== "/" && pathname.startsWith(href.split("?")[0]);
 
   return (
     <>
       <header
         ref={headerRef}
-        className="sticky top-0 z-40 border-b border-hairline bg-ivory/95 backdrop-blur-sm"
+        data-hidden={hidden || undefined}
+        onFocusCapture={reveal}
+        className="sticky top-0 z-40 border-b border-hairline bg-ivory/95 backdrop-blur-sm transition-transform duration-300 ease-out will-change-transform data-[hidden]:-translate-y-full motion-reduce:transition-none"
         onPointerLeave={(e) => e.pointerType === "mouse" && hide()}
       >
         <div

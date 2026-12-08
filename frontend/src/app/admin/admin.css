@@ -709,6 +709,9 @@
   position: relative;
   overflow: hidden;
   flex: none;
+  /* Holds the tile's exact size and a calm tone while the picture arrives. */
+  background: var(--studio-wash, #ebe7e1);
+  contain: layout paint;
 }
 .studio-thumb > img,
 .studio-thumb > video {
@@ -716,6 +719,18 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.18s ease-out;
+}
+.studio-thumb[data-loaded] > img,
+.studio-thumb[data-loaded] > video {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-thumb > img,
+  .studio-thumb > video {
+    transition: none;
+  }
 }
 .studio-thumb-badge {
   position: absolute;
@@ -731,6 +746,50 @@
   height: auto !important;
   aspect-ratio: 4 / 5;
   border-radius: 8px 8px 0 0;
+}
+.studio-table-skeleton {
+  padding: 8px 0;
+  text-align: start;
+}
+.studio-table-skeleton .ant-skeleton-paragraph > li {
+  height: 22px;
+  margin-block-start: 22px !important;
+}
+.studio-media-skeleton {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 8px;
+  border: 1px solid var(--studio-hairline, #e8e4de);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.studio-media-skeleton > .studio-thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: 0;
+}
+.studio-media-skeleton > span {
+  height: 10px;
+  margin-inline: 8px;
+  border-radius: 4px;
+  background: var(--studio-wash, #ebe7e1);
+}
+.studio-media-skeleton > span:last-child {
+  width: 40%;
+}
+.studio-media-skeleton > * {
+  animation: studio-pulse 1.4s ease-in-out infinite;
+}
+@keyframes studio-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-media-skeleton > * {
+    animation: none;
+  }
 }
 .ant-card.is-picked {
   outline: 2px solid var(--studio-ink, #1c1917);

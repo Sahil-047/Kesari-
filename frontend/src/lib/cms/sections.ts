@@ -128,22 +128,16 @@ export const SECTIONS: SectionDef[] = [
   {
     type: "featured-collection",
     label: "Featured looks",
-    description: "Up to three looks (images from Files, each linked to a product) beside your own heading and text.",
+    description: "One film (from Files) beside your own heading, text and link.",
     pages: STORE_PAGES,
     fields: [
+      { name: "video", label: "Video", type: "video" },
       text("eyebrow", "Eyebrow"),
       text("title", "Heading"),
       area("text", "Text"),
       text("linkLabel", "Link label"),
       link("linkHref", "Link"),
     ],
-    block: {
-      type: "look",
-      label: "Look",
-      titleField: "product",
-      fields: [image("image", "Image (from Files)"), { name: "product", label: "Links to product", type: "product" }],
-    },
-    maxBlocks: 3,
   },
   {
     type: "product-rail",
