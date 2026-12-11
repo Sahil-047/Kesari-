@@ -114,6 +114,7 @@ export interface IProduct extends Document {
   details: string[];
   /** Images and videos in display order; the first image is the cover. */
   media: IMediaRef[];
+  tags: string[];
   crafts: Types.ObjectId[];
   occasions: Types.ObjectId[];
   fabrics: Types.ObjectId[];

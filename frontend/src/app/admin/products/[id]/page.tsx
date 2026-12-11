@@ -1,12 +1,13 @@
 "use client";
 
 import { CloseOutlined, CopyOutlined, DeleteOutlined, ExportOutlined, PlusOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Checkbox, Empty, Input, InputNumber, Popconfirm, Select, Skeleton, Space, Switch } from "antd";
+import { Alert, App, Button, Checkbox, Empty, Input, InputNumber, Popconfirm, Select, Skeleton, Space, Switch, Typography } from "antd";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import ScreenHeader, { ScreenBody } from "@/components/admin/ScreenHeader";
 import StatusTag from "@/components/admin/StatusTag";
 import MediaField, { Thumb } from "@/components/admin/studio/MediaField";
+import ProductTags, { PRODUCT_TAG_MAX_LENGTH } from "@/components/admin/studio/ProductTags";
 import { categoryOptions, categoryTree, invalidateMasters, useMasters, type AdminProduct, type MediaRef } from "@/lib/admin/catalogue";
 import { api, ApiRequestError } from "@/lib/api/client";
 
@@ -25,6 +26,7 @@ const EMPTY: Values = {
   description: "",
   details: [],
   media: [],
+  tags: [],
   crafts: [],
   occasions: [],
   fabrics: [],
@@ -41,7 +43,7 @@ function fromProduct(p: AdminProduct): Values {
   const rest: Partial<AdminProduct> = { ...p };
   delete rest.id;
   delete rest.updatedAt;
-  return { ...EMPTY, ...(rest as Omit<AdminProduct, "id" | "updatedAt">), category: typeof p.category === "object" ? p.category.id : p.category, code: p.code ?? "" };
+  return { ...EMPTY, ...(rest as Omit<AdminProduct, "id" | "updatedAt">), category: typeof p.category === "object" ? p.category.id : p.category, code: p.code ?? "", tags: p.tags ?? [] };
 }
 
 function toPayload(v: Values) {
@@ -187,7 +189,9 @@ export default function ProductEditorPage() {
     setError(null);
     try {
       const body = toPayload(v);
-      const saved = isNew ? await api.post<AdminProduct>("/admin/products", body) : await api.patch<AdminProduct>(`/admin/products/${id}`, body);
+      const tagsChanged = JSON.stringify(initial?.tags) !== JSON.stringify(v.tags);
+      const patch = { ...body, tags: tagsChanged ? body.tags : undefined };
+      const saved = isNew ? await api.post<AdminProduct>("/admin/products", body) : await api.patch<AdminProduct>(`/admin/products/${id}`, patch);
       const values = fromProduct(saved);
       setInitial(values);
       setV(values);
@@ -267,6 +271,7 @@ export default function ProductEditorPage() {
   const live = !isNew && initial.status === "active";
   const active = v.status === "active";
   const canSave = Boolean(v.name.trim());
+  const tagsTooLong = v.tags.some((tag) => tag.length > PRODUCT_TAG_MAX_LENGTH);
 
   return (
     <>
@@ -439,6 +444,10 @@ export default function ProductEditorPage() {
               <FormField label="Product code" htmlFor="pe-code">
                 <Input id="pe-code" value={v.code} placeholder="KES-018" onChange={(e) => set("code", e.target.value.toUpperCase())} />
               </FormField>
+              <FormField label="Tags" htmlFor="pe-tags" note="Internal tags for organizing and finding products in the CMS.">
+                <ProductTags mode="add" id="pe-tags" value={v.tags} onChange={(tags) => set("tags", tags)} disabled={saving} />
+                {tagsTooLong && <Typography.Text type="danger">Tags must be 40 characters or fewer.</Typography.Text>}
+              </FormField>
             </Panel>
 
             {/* Save sits under Organisation, in the side column (sticky with it on desktop). */}
@@ -449,7 +458,7 @@ export default function ProductEditorPage() {
                   <Button onClick={() => (isNew ? router.push("/admin/products") : setV(initial))} disabled={saving}>
                     Discard
                   </Button>
-                  <Button type="primary" loading={saving} onClick={save} disabled={!canSave}>
+                  <Button type="primary" loading={saving} onClick={save} disabled={!canSave || tagsTooLong}>
                     Save
                   </Button>
                 </div>

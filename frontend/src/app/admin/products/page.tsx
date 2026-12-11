@@ -2,15 +2,16 @@
 
 import TableSkeleton, { tableLoading } from "@/components/admin/TableSkeleton";
 import { DeleteOutlined, LeftOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Flex, Input, Popconfirm, Segmented, Select, Space, Table, Typography, type TableColumnsType } from "antd";
+import { Alert, App, Button, Flex, Input, Modal, Popconfirm, Segmented, Select, Space, Table, Typography, type TableColumnsType } from "antd";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ScreenHeader, { ScreenBody } from "@/components/admin/ScreenHeader";
 import StatusTag from "@/components/admin/StatusTag";
 import { Thumb } from "@/components/admin/studio/MediaField";
+import ProductTags, { PRODUCT_TAG_MAX_LENGTH } from "@/components/admin/studio/ProductTags";
 import { categoryOptions, invalidateMasters, STATUS_LABEL, useMasters, type AdminProduct, type ProductStatus } from "@/lib/admin/catalogue";
-import { api, type CursorMeta } from "@/lib/api/client";
+import { api, ApiRequestError, type CursorMeta } from "@/lib/api/client";
 
 const TONE = { active: "solid", draft: "muted", archived: "soft" } as const;
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -18,8 +19,10 @@ const PAGE_SIZE = 25;
 
 /** Where the current page starts: nothing (first page), after a row, or before a row. */
 type Cursor = { after?: string; before?: string };
+type TagOperation = "add" | "remove";
+type TagDialog = { operation: TagOperation; ids: string[]; available: string[] };
 
-/** Products index: status tabs, search, category filter, bulk status changes. */
+/** Products index with search, filters, and actions on selected rows. */
 export default function ProductsPage() {
   const router = useRouter();
   const { message } = App.useApp();
@@ -27,6 +30,7 @@ export default function ProductsPage() {
   const [status, setStatus] = useState<ProductStatus | "all">("all");
   const [category, setCategory] = useState<string>();
   const [search, setSearch] = useState("");
+  const [tag, setTag] = useState<string>();
   const [cursor, setCursor] = useState<Cursor>({});
   const [pageNo, setPageNo] = useState(1);
   const [rows, setRows] = useState<AdminProduct[]>([]);
@@ -34,26 +38,41 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
+  const [tagDialog, setTagDialog] = useState<TagDialog | null>(null);
+  const [bulkTags, setBulkTags] = useState<string[]>([]);
+  const [tagError, setTagError] = useState<string | null>(null);
+  const [savingTags, setSavingTags] = useState(false);
+  const [tagRevision, setTagRevision] = useState(0);
+  const latestLoad = useRef(0);
 
   const load = useCallback(async () => {
+    const request = ++latestLoad.current;
     setLoading(true);
     try {
       const r = await api.cursor<AdminProduct>("/admin/products", {
         limit: PAGE_SIZE,
         ...cursor,
         search,
+        tag,
         category,
         status: status === "all" ? undefined : status,
       });
+      if (request !== latestLoad.current) return;
+      if (r.items.length === 0 && (cursor.after || cursor.before)) {
+        setCursor({});
+        setPageNo(1);
+        setSelected([]);
+        return;
+      }
       setRows(r.items);
       setMeta(r.meta);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load products");
+      if (request === latestLoad.current) setError(e instanceof Error ? e.message : "Could not load products");
     } finally {
-      setLoading(false);
+      if (request === latestLoad.current) setLoading(false);
     }
-  }, [cursor, search, category, status]);
+  }, [cursor, search, tag, category, status]);
 
   /** Filters change the result set, so paging starts again from the first page. */
   const reset = () => {
@@ -65,11 +84,13 @@ export default function ProductsPage() {
     if (!meta?.nextCursor) return;
     setCursor({ after: meta.nextCursor });
     setPageNo((n) => n + 1);
+    setSelected([]);
   };
   const prev = () => {
     if (!meta?.prevCursor) return;
     setCursor({ before: meta.prevCursor });
     setPageNo((n) => Math.max(1, n - 1));
+    setSelected([]);
   };
   const from = (pageNo - 1) * PAGE_SIZE + (rows.length ? 1 : 0);
   const to = (pageNo - 1) * PAGE_SIZE + rows.length;
@@ -91,12 +112,51 @@ export default function ProductsPage() {
     }
   };
 
+  const openTags = (operation: TagOperation) => {
+    const available = rows.filter((row) => selected.includes(row.id)).flatMap((row) => row.tags ?? []);
+    setTagDialog({ operation, ids: selected, available: [...new Set(available)].sort() });
+    setBulkTags([]);
+    setTagError(null);
+  };
+
+  const tagsTooLong = bulkTags.some((value) => value.length > PRODUCT_TAG_MAX_LENGTH);
+  const saveTags = async () => {
+    if (!tagDialog || savingTags || bulkTags.length === 0 || tagsTooLong) return;
+    setSavingTags(true);
+    setTagError(null);
+    const { operation, ids } = tagDialog;
+    try {
+      const { requested, matched, changed } = await api.post<{ requested: number; matched: number; changed: number }>(
+        "/admin/products/bulk-tags",
+        { operation, ids, tags: bulkTags },
+      );
+      const missing = requested - matched;
+      const unchanged = matched - changed;
+      const summary = `Updated ${changed} of ${requested} selected products.`;
+      const skipped = unchanged
+        ? operation === "add" ? ` ${unchanged} already had all selected tags.` : ` ${unchanged} had none of the selected tags.`
+        : "";
+      const missingText = missing ? ` ${missing} could not be found.` : "";
+      message.success(summary + skipped + missingText);
+      setTagDialog(null);
+      setSelected([]);
+      setTagRevision((value) => value + 1);
+      void load();
+    } catch (e) {
+      const detail = e instanceof ApiRequestError ? e.details?.[0] : undefined;
+      setTagError(detail?.message ?? (e instanceof Error ? e.message : "Could not update tags"));
+    } finally {
+      setSavingTags(false);
+    }
+  };
+
   /** Deletes products one by one (the API deletes by id) and reports what failed. */
   const removeProducts = async (ids: string[]) => {
     const results = await Promise.allSettled(ids.map((id) => api.delete(`/admin/products/${id}`)));
     const failed = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
     const done = ids.length - failed.length;
     if (done) message.success(`${done} product${done === 1 ? "" : "s"} deleted`);
+    if (done) setTagRevision((value) => value + 1);
     if (failed.length) {
       const reason = failed[0].reason instanceof Error ? failed[0].reason.message : "Could not delete";
       message.error(`${failed.length} could not be deleted: ${reason}`);
@@ -137,6 +197,11 @@ export default function ProductsPage() {
           <Typography.Text type="secondary" ellipsis style={{ display: "block", fontSize: 12 }}>
             {[p.code, p.garmentType.replace(/-/g, " ")].filter(Boolean).join(" · ")}
           </Typography.Text>
+          {Boolean(p.tags?.length) && (
+            <Typography.Text type="secondary" ellipsis={{ tooltip: p.tags.join(", ") }} style={{ display: "block", fontSize: 12 }}>
+              Tags · {p.tags.join(", ")}
+            </Typography.Text>
+          )}
         </div>
       ),
     },
@@ -209,7 +274,7 @@ export default function ProductsPage() {
               ]}
             />
             <Flex gap={8} wrap style={{ flex: 1, justifyContent: "flex-end" }}>
-              <Input.Search allowClear placeholder="Search name or code" onSearch={(v) => (setSearch(v), reset())} style={{ maxWidth: 260 }} />
+              <Input.Search allowClear placeholder="Search name, code, slug, or tag" onSearch={(v) => (setSearch(v), reset())} style={{ maxWidth: 260 }} />
               <Select
                 allowClear
                 placeholder="All categories"
@@ -220,12 +285,19 @@ export default function ProductsPage() {
                 options={categoryOptions(masters?.categories ?? [])}
                 style={{ minWidth: 180 }}
               />
+              <ProductTags mode="filter" value={tag} onChange={(value) => { setTag(value); reset(); }} revision={tagRevision} />
             </Flex>
           </div>
           {selected.length > 0 && (
             <div className="studio-bulkbar">
               <Typography.Text strong>{selected.length} selected</Typography.Text>
               <Space wrap>
+                <Button size="small" disabled={loading} onClick={() => openTags("add")}>
+                  Add tags
+                </Button>
+                <Button size="small" disabled={loading} onClick={() => openTags("remove")}>
+                  Remove tags
+                </Button>
                 <Button size="small" onClick={() => bulk("active")}>
                   Set active
                 </Button>
@@ -256,7 +328,11 @@ export default function ProductsPage() {
             locale={loading && !rows.length ? { emptyText: <TableSkeleton /> } : undefined}
             columns={columns}
             dataSource={rows}
-            rowSelection={{ selectedRowKeys: selected, onChange: (keys) => setSelected(keys as string[]) }}
+            rowSelection={{
+              selectedRowKeys: selected,
+              onChange: (keys) => { if (!loading) setSelected(keys as string[]); },
+              getCheckboxProps: () => ({ disabled: loading }),
+            }}
             onRow={(p) => ({ onClick: () => router.push(`/admin/products/${p.id}`), style: { cursor: "pointer" } })}
             pagination={false}
             tableLayout="fixed"
@@ -275,6 +351,31 @@ export default function ProductsPage() {
             </div>
           )}
         </div>
+        {tagDialog && (
+          <Modal
+            open
+            title={tagDialog.operation === "add" ? "Add tags" : "Remove tags"}
+            okText={tagDialog.operation === "add" ? "Add tags" : "Remove tags"}
+            onOk={saveTags}
+            onCancel={() => { if (!savingTags) setTagDialog(null); }}
+            confirmLoading={savingTags}
+            okButtonProps={{ disabled: bulkTags.length === 0 || tagsTooLong }}
+            cancelButtonProps={{ disabled: savingTags }}
+          >
+            <Space vertical style={{ width: "100%" }}>
+              <Typography.Text>{tagDialog.ids.length} selected {tagDialog.ids.length === 1 ? "product" : "products"}</Typography.Text>
+              {tagDialog.operation === "add" ? (
+                <ProductTags mode="add" value={bulkTags} onChange={setBulkTags} disabled={savingTags} />
+              ) : tagDialog.available.length ? (
+                <ProductTags mode="remove" value={bulkTags} onChange={setBulkTags} available={tagDialog.available} disabled={savingTags} />
+              ) : (
+                <Typography.Text>These products have no tags to remove.</Typography.Text>
+              )}
+              {tagsTooLong && <Typography.Text type="danger">Tags must be 40 characters or fewer.</Typography.Text>}
+              {tagError && <Alert type="error" showIcon title={tagError} />}
+            </Space>
+          </Modal>
+        )}
       </ScreenBody>
     </>
   );

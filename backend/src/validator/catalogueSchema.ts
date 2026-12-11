@@ -114,6 +114,13 @@ export const collectionSchemas = pair(
 
 /* ------------------------------------------------------------ products */
 
+const productTag = () =>
+  yup.string()
+    .transform((_value, raw: unknown) => typeof raw === "string" ? raw.trim().replace(/\s+/g, " ").toLowerCase() : raw)
+    .max(40, "Tags must be 40 characters or fewer");
+
+const productTags = () => yup.array(productTag().required("Enter a tag"));
+
 const sizing = yup.object({
   enabled: yup.boolean().required(),
   allowCustom: yup.boolean().required(),
@@ -141,6 +148,7 @@ export const productSchemas = pair(
     description: yup.string().max(4000),
     details: textList(),
     media: yup.array(mediaRef().required()).max(30),
+    tags: productTags().optional(),
     crafts: idList(),
     occasions: idList(),
     fabrics: idList(),
@@ -167,6 +175,7 @@ export const listProductsSchema = yup.object({
   after: cursor(),
   before: cursor(),
   search: yup.string().trim().max(100).optional(),
+  tag: productTag().min(1, "Enter a tag").optional(),
   status: yup.string().oneOf(Object.values(ProductStatusEnum)).optional(),
   category: objectId().optional(),
   availability: yup.string().oneOf(Object.values(AvailabilityEnum)).optional(),
@@ -177,6 +186,18 @@ export const bulkStatusSchema = yup.object({
   status: yup.string().oneOf(Object.values(ProductStatusEnum)).required(),
 });
 
+export const productTagSuggestionsSchema = yup.object({
+  q: productTag().optional(),
+});
+
+export const bulkProductTagsSchema = yup.object({
+  ids: idList().min(1).required(),
+  operation: yup.string<"add" | "remove">().oneOf(["add", "remove"]).required(),
+  tags: productTags().min(1, "Choose at least one tag").required(),
+});
+
 export type ListProductsQuery = yup.InferType<typeof listProductsSchema>;
 export type ProductInput = yup.InferType<typeof productSchemas.update>;
 export type BulkStatusInput = yup.InferType<typeof bulkStatusSchema>;
+export type ProductTagSuggestionsQuery = yup.InferType<typeof productTagSuggestionsSchema>;
+export type BulkProductTagsInput = yup.InferType<typeof bulkProductTagsSchema>;
