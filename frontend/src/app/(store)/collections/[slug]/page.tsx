@@ -88,7 +88,7 @@ async function Content({ params }: Props) {
 
       {/* Craft call-out */}
       {craft ? (
-        <section className="bg-champagne" aria-labelledby="craft-title">
+        <section aria-labelledby="craft-title">
           <div className="container-x grid items-center gap-8 py-14 lg:grid-cols-12 lg:py-20">
             <div className="relative aspect-[4/3] lg:col-span-5">
               <Photo src={craft.image} alt={`${craft.name}, close-up`} sizes="(min-width: 1024px) 40vw, 100vw" label={craft.name} />

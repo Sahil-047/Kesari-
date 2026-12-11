@@ -11,7 +11,7 @@ import { cursorPaginate } from "../../util/helper/paginate.js";
 import { escapeRegex, inList, searchFilter } from "../../util/helper/regex.js";
 import { resolveSlug } from "../../util/helper/slug.js";
 import type { IProduct } from "../../util/interface/catalogue.interface.js";
-import type { BulkProductTagsInput, BulkStatusInput, ListProductsQuery, ProductInput } from "../../validator/catalogueSchema.js";
+import type { BulkProductTagsInput, BulkStatusInput, DeleteProductTagInput, ListProductsQuery, ProductInput, RenameProductTagInput } from "../../validator/catalogueSchema.js";
 
 /** Splits a PATCH body into $set and $unset (null clears an optional field). */
 function toUpdate(input: Record<string, unknown>) {
@@ -39,13 +39,22 @@ class ProductUseCase {
   }
 
   async list(query: ListProductsQuery) {
+    const tags = [...(query.tags ?? []), ...(query.tag ? [query.tag] : [])];
+    const price = {
+      ...(query.minPrice !== undefined && { $gte: query.minPrice }),
+      ...(query.maxPrice !== undefined && { $lte: query.maxPrice }),
+    };
+    // Every word must appear somewhere, so "red lehenga" finds a lehenga tagged red.
+    const words = query.search?.split(/\s+/).filter(Boolean) ?? [];
     const filter: FilterQuery<IProduct> = {
       ...(query.status && { status: query.status }),
       // A top-level category includes its subcategories.
       ...(query.category && { category: inList(await CategoryUseCase.withChildren(query.category)) }),
       ...(query.availability && { availability: query.availability }),
-      ...(query.tag && { tags: query.tag }),
-      ...(query.search && searchFilter(["name", "code", "slug", "tags"], query.search)),
+      ...(tags.length > 0 && { tags: trusted({ $all: tags }) }),
+      ...(query.newArrival !== undefined && { newArrival: query.newArrival }),
+      ...(Object.keys(price).length > 0 && { priceInr: trusted(price) }),
+      ...(words.length > 0 && { $and: words.map((word) => searchFilter(["name", "code", "slug", "tags"], word)) }),
     };
     return cursorPaginate(ProductModel, {
       filter,
@@ -67,6 +76,31 @@ class ProductUseCase {
       { $limit: 20 },
     ]).exec();
     return { tags: rows.map((row) => row._id) };
+  }
+
+  /** Every tag in use with how many products carry it, A to Z. */
+  async listTags() {
+    return ProductModel.aggregate<{ name: string; products: number }>([
+      { $unwind: "$tags" },
+      { $group: { _id: "$tags", products: { $sum: 1 } } },
+      { $sort: { _id: 1 } },
+      { $project: { _id: 0, name: "$_id", products: 1 } },
+    ]).exec();
+  }
+
+  /** Renames a tag on every product. Renaming to a tag that already exists merges the two. */
+  async renameTag({ from, to }: RenameProductTagInput) {
+    if (from === to) return { updated: 0 };
+    const keep = { $filter: { input: "$tags", cond: { $not: [{ $in: ["$$this", { $literal: [from, to] }] }] } } };
+    const result = await ProductModel.updateMany({ tags: from }, [
+      { $set: { tags: { $concatArrays: [keep, { $literal: [to] }] } } },
+    ]).exec();
+    return { updated: result.modifiedCount };
+  }
+
+  async deleteTag({ tag }: DeleteProductTagInput) {
+    const result = await ProductModel.updateMany({ tags: tag }, { $pull: { tags: tag } }).exec();
+    return { updated: result.modifiedCount };
   }
 
   get(id: string) {

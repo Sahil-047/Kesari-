@@ -219,7 +219,7 @@ export default function ImageCropModal({
           position: "relative",
           width: "100%",
           height: 360,
-          background: "#0c0a09",
+          background: "#0a0a0a",
           borderRadius: 10,
           overflow: "hidden",
           touchAction: "none",
@@ -246,7 +246,7 @@ export default function ImageCropModal({
             zoomWithScroll
             restrictPosition
             style={{
-              containerStyle: { background: "#0c0a09" },
+              containerStyle: { background: "#0a0a0a" },
               cropAreaStyle: { border: "2px solid rgba(255,255,255,0.85)" },
             }}
           />
@@ -254,7 +254,7 @@ export default function ImageCropModal({
       </div>
 
       <Flex align="center" gap={12} style={{ marginTop: 14 }}>
-        <Typography.Text type="secondary" style={{ fontSize: 12, width: 40 }}>
+        <Typography.Text type="secondary" style={{ fontSize: 13, width: 40 }}>
           Zoom
         </Typography.Text>
         <Slider

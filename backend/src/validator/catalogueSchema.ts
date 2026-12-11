@@ -176,6 +176,15 @@ export const listProductsSchema = yup.object({
   before: cursor(),
   search: yup.string().trim().max(100).optional(),
   tag: productTag().min(1, "Enter a tag").optional(),
+  /** Repeat the parameter for several tags (?tags=a&tags=b); a product must have them all. */
+  tags: yup
+    .array(productTag().min(1, "Enter a tag").required("Enter a tag"))
+    .transform((_value, raw: unknown) => (raw === undefined || Array.isArray(raw) ? raw : [raw]))
+    .max(10)
+    .optional(),
+  newArrival: yup.boolean().optional(),
+  minPrice: yup.number().integer().min(0).optional(),
+  maxPrice: yup.number().integer().min(0).optional(),
   status: yup.string().oneOf(Object.values(ProductStatusEnum)).optional(),
   category: objectId().optional(),
   availability: yup.string().oneOf(Object.values(AvailabilityEnum)).optional(),
@@ -196,8 +205,17 @@ export const bulkProductTagsSchema = yup.object({
   tags: productTags().min(1, "Choose at least one tag").required(),
 });
 
+export const renameProductTagSchema = yup.object({
+  from: productTag().required("Choose a tag"),
+  to: productTag().required("Enter a name"),
+});
+
+export const deleteProductTagSchema = yup.object({ tag: productTag().required("Choose a tag") });
+
 export type ListProductsQuery = yup.InferType<typeof listProductsSchema>;
 export type ProductInput = yup.InferType<typeof productSchemas.update>;
 export type BulkStatusInput = yup.InferType<typeof bulkStatusSchema>;
 export type ProductTagSuggestionsQuery = yup.InferType<typeof productTagSuggestionsSchema>;
+export type RenameProductTagInput = yup.InferType<typeof renameProductTagSchema>;
+export type DeleteProductTagInput = yup.InferType<typeof deleteProductTagSchema>;
 export type BulkProductTagsInput = yup.InferType<typeof bulkProductTagsSchema>;

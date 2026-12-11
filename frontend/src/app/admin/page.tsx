@@ -34,7 +34,7 @@ function Delta({ value }: { value: number | null | undefined }) {
   );
 }
 
-/** One white card. `span` is how many of the four main columns it takes. */
+/** One card. `span` is how many of the four main columns it takes. */
 function Tile({ label, span = 1, action, className = "", children }: { label: string; span?: 1 | 2 | 4; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <section className={`db-card ${className}`} data-span={span} aria-label={label}>
@@ -70,7 +70,7 @@ const RECENT_COLUMNS: TableColumnsType<ApiOrder> = [
 ];
 
 /**
- * Sales dashboard: light canvas, white cards, one ink colour: the period's
+ * Sales dashboard: cards in one ink colour: the period's
  * revenue and orders, three figures and the latest orders.
  */
 export default function SalesDashboardPage() {

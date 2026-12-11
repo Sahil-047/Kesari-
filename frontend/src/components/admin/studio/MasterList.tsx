@@ -17,8 +17,6 @@ export type MasterConfig = {
   singular: string;
   /** Admin path, e.g. "/categories" → /admin/categories. */
   endpoint: string;
-  /** Fixed list/create values, e.g. { kind: "craft" }. */
-  scope?: Record<string, string>;
   fields: (AdminField & { section?: string })[];
   defaults: Record<string, unknown>;
   columns?: { key: string; label: string; render: (row: Row) => ReactNode }[];
@@ -27,9 +25,6 @@ export type MasterConfig = {
   folder?: string;
   /** Rows form a two-level tree via `parent` (categories): children are listed under their parent. */
   tree?: boolean;
-  /** Shown above the list, e.g. the attribute tabs. */
-  toolbar?: ReactNode;
-  embedded?: boolean;
 };
 
 const ID_FIELDS = new Set(["term", "collection", "product", "parent-category"]);
@@ -43,7 +38,7 @@ function asTree(rows: Row[]): Row[] {
 
 /** Turns form values into an API body: empty ids clear, an empty slug is generated. */
 function toPayload(config: MasterConfig, values: Record<string, unknown>) {
-  const out: Record<string, unknown> = { ...config.scope };
+  const out: Record<string, unknown> = {};
   for (const f of config.fields) {
     let v = values[f.name];
     if (f.type === "slug" && !v) continue;
@@ -55,7 +50,7 @@ function toPayload(config: MasterConfig, values: Record<string, unknown>) {
 }
 
 /**
- * Shopify-style index for one master list (categories, collections, terms):
+ * Shopify-style index for one master list (categories, collections):
  * an ordered table, drag-free reordering with arrows, and an edit drawer.
  */
 export default function MasterList({ config }: { config: MasterConfig }) {
@@ -70,12 +65,11 @@ export default function MasterList({ config }: { config: MasterConfig }) {
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const scopeKey = JSON.stringify(config.scope ?? {});
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const list = await api.get<Row[]>(base, JSON.parse(scopeKey));
+      const list = await api.get<Row[]>(base);
       setRows(config.tree ? asTree(list) : list);
       setError(null);
     } catch (e) {
@@ -83,10 +77,10 @@ export default function MasterList({ config }: { config: MasterConfig }) {
     } finally {
       setLoading(false);
     }
-  }, [base, scopeKey, config.tree]);
+  }, [base, config.tree]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount / scope change
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount
     load();
   }, [load]);
 
@@ -165,9 +159,9 @@ export default function MasterList({ config }: { config: MasterConfig }) {
       title: "Name",
       width: 280,
       render: (_, r) => (
-        <div style={r.parent ? { paddingLeft: 22, borderLeft: "2px solid var(--studio-hairline, #e8e4de)" } : undefined}>
+        <div style={r.parent ? { paddingLeft: 22, borderLeft: "2px solid var(--studio-border)" } : undefined}>
           <Typography.Text strong={!r.parent}>{r.name}</Typography.Text>
-          <Typography.Text type="secondary" style={{ display: "block", fontSize: 12 }}>
+          <Typography.Text type="secondary" style={{ display: "block", fontSize: 13 }}>
             /{r.slug}
           </Typography.Text>
         </div>
@@ -194,7 +188,6 @@ export default function MasterList({ config }: { config: MasterConfig }) {
   const sections = [...new Set(config.fields.map((f) => f.section ?? ""))];
   const body = (
     <>
-      {config.toolbar}
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       <div className="studio-panel">
         <div className="studio-toolbar">
@@ -226,28 +219,15 @@ export default function MasterList({ config }: { config: MasterConfig }) {
 
   return (
     <>
-      {config.embedded ? (
-        body
-      ) : (
-        <>
-          <ScreenHeader
-            title={config.title}
-            actions={
-              <Button type="primary" icon={<PlusOutlined />} onClick={() => open("new")}>
-                Add {config.singular.toLowerCase()}
-              </Button>
-            }
-          />
-          <ScreenBody>{body}</ScreenBody>
-        </>
-      )}
-      {config.embedded && (
-        <Flex justify="end" style={{ marginTop: 12 }}>
+      <ScreenHeader
+        title={config.title}
+        actions={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => open("new")}>
             Add {config.singular.toLowerCase()}
           </Button>
-        </Flex>
-      )}
+        }
+      />
+      <ScreenBody>{body}</ScreenBody>
 
       <Drawer
         open={editing !== null}
@@ -268,7 +248,7 @@ export default function MasterList({ config }: { config: MasterConfig }) {
             )}
             <Space>
               <Button onClick={() => setEditing(null)}>Cancel</Button>
-              <Button type="primary" loading={saving} onClick={save}>
+              <Button className="studio-save" type="primary" loading={saving} onClick={save}>
                 {editing === "new" ? `Add ${config.singular.toLowerCase()}` : "Save"}
               </Button>
             </Space>

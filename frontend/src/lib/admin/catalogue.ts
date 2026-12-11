@@ -106,13 +106,6 @@ export type LibraryMedia = {
   createdAt: string;
 };
 
-export const TERM_KINDS: { kind: TermKind; label: string; plural: string; hint: string }[] = [
-  { kind: "craft", label: "Craft", plural: "Crafts", hint: "Hand techniques; each gets its own page on the site." },
-  { kind: "occasion", label: "Occasion", plural: "Occasions", hint: "Bridal, festive… used for filters and the bridal edit." },
-  { kind: "colour", label: "Colour", plural: "Colours", hint: "One colour per product; shown as a filter." },
-  { kind: "fabric", label: "Fabric", plural: "Fabrics", hint: "Raw silk, organza… shown as a filter." },
-];
-
 /** Top-level categories in order, each with its subcategories. */
 export function categoryTree(categories: AdminCategory[]) {
   const sorted = [...categories].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -156,8 +149,34 @@ type Masters = {
   categories: AdminCategory[];
   terms: AdminTerm[];
   collections: AdminCollection[];
-  products: { id: string; name: string; slug: string; status: ProductStatus; cover?: string }[];
+  products: MasterProduct[];
 };
+
+/** What pickers need to know about a product: enough to show it and reuse its photos. */
+export type MasterProduct = {
+  id: string;
+  name: string;
+  slug: string;
+  status: ProductStatus;
+  priceInr: number;
+  /** Category id. */
+  category: string;
+  photos: MediaRef[];
+  film?: MediaRef;
+  cover?: string;
+};
+
+/** Every product, not just the first page (the API returns at most 100 at a time). */
+async function allProducts() {
+  const items: AdminProduct[] = [];
+  let after: string | undefined;
+  do {
+    const page = await api.cursor<AdminProduct>("/admin/products", { limit: 100, after });
+    items.push(...page.items);
+    after = page.meta.nextCursor ?? undefined;
+  } while (after);
+  return items;
+}
 
 let cache: Promise<Masters> | null = null;
 const listeners = new Set<() => void>();
@@ -167,18 +186,25 @@ function load(): Promise<Masters> {
     api.get<AdminCategory[]>("/admin/categories"),
     api.get<AdminTerm[]>("/admin/terms"),
     api.get<AdminCollection[]>("/admin/collections"),
-    api.list<AdminProduct>("/admin/products", { limit: 100 }),
+    allProducts(),
   ]).then(([categories, terms, collections, products]) => ({
     categories,
     terms,
     collections,
-    products: products.items.map((p) => ({
-      id: p.id,
-      name: p.name,
-      slug: p.slug,
-      status: p.status,
-      cover: p.media.find((m) => m.kind === "image")?.url,
-    })),
+    products: products.map((p) => {
+      const photos = p.media.filter((m) => m.kind === "image");
+      return {
+        id: p.id,
+        name: p.name,
+        slug: p.slug,
+        status: p.status,
+        priceInr: p.priceInr,
+        category: typeof p.category === "string" ? p.category : (p.category?.id ?? ""),
+        photos,
+        film: p.media.find((m) => m.kind === "video"),
+        cover: photos[0]?.url,
+      };
+    }),
   }));
   cache.catch(() => (cache = null));
   return cache;

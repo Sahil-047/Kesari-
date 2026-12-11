@@ -24,7 +24,12 @@ export type FieldType =
   | "select"
   | "collection"
   | "product"
+  /** Hand-ordered product slugs. */
+  | "products"
   | "category";
+
+/** What a blank field takes from the product chosen in the same section or block. */
+export type AutoFrom = "name" | "image" | "film" | "link" | "action";
 
 export type FieldDef = {
   name: string;
@@ -32,9 +37,17 @@ export type FieldDef = {
   type: FieldType;
   options?: readonly { value: string; label: string }[];
   hint?: string;
+  /** Left blank, the field follows the chosen product (see `resolveSettings`). */
+  from?: AutoFrom;
+  /** Rarely needed: kept under "More options" in the Studio. */
+  more?: boolean;
+  /** Only relevant while another field has one of these values. */
+  showIf?: { field: string; in: readonly string[] };
+  /** Value in a newly added section. */
+  initial?: unknown;
 };
 
-export type BlockDef = { type: string; label: string; fields: FieldDef[]; /** Field shown as the block's title in the list. */ titleField: string };
+export type BlockDef = { type: string; label: string; fields: FieldDef[] };
 
 export type SectionDef = {
   type: string;
@@ -53,204 +66,268 @@ export type Block = { id: string; type: string; settings: Record<string, unknown
 export type Section = { id: string; type: string; enabled: boolean; settings: Record<string, unknown>; blocks: Block[] };
 export type PageContent = { sections: Section[]; seo?: { title?: string; description?: string } };
 
+/* ------------------------------------------------- filled from a product */
+
+/**
+ * A section names a product once; its photo, name and link are read from
+ * the catalogue when the page is shown. Nothing is copied, so editing the
+ * product updates every page that features it. The Studio and the storefront
+ * both use `resolveSettings`, so the editor shows exactly what visitors get.
+ */
+export type SourceProduct = { slug: string; name: string; image?: MediaValue; film?: MediaValue };
+
+const isBlank = (v: unknown) =>
+  v === null || v === undefined || (typeof v === "string" && !v.trim()) || (typeof v === "object" && !Array.isArray(v) && !(v as { url?: string }).url);
+
+export function autoValue(product: SourceProduct, from: AutoFrom): unknown {
+  switch (from) {
+    case "name":
+      return product.name;
+    case "image":
+      return product.image ?? null;
+    case "film":
+      return product.film ?? null;
+    case "link":
+      return `/product/${product.slug}`;
+    case "action":
+      return "Explore";
+  }
+}
+
+/** Fills blank fields from the chosen product. Anything typed or picked by hand wins. */
+export function resolveSettings(fields: FieldDef[], settings: Record<string, unknown>, product?: SourceProduct) {
+  if (!product) return settings;
+  // A photo picked by hand must not be covered by the product's own film.
+  const ownPhoto = fields.some((f) => f.from === "image" && !isBlank(settings[f.name]));
+  const out = { ...settings };
+  for (const f of fields) {
+    if (!f.from || !isBlank(settings[f.name]) || (f.from === "film" && ownPhoto)) continue;
+    out[f.name] = autoValue(product, f.from);
+  }
+  return out;
+}
+
+/** `resolveSettings` for a whole section and its blocks. */
+export function resolveSection(section: Section, find: (slug: string) => SourceProduct | undefined): Section {
+  const def = SECTION_BY_TYPE.get(section.type);
+  if (!def) return section;
+  const product = (s: Record<string, unknown>) => (typeof s.product === "string" && s.product ? find(s.product) : undefined);
+  return {
+    ...section,
+    settings: resolveSettings(def.fields, section.settings, product(section.settings)),
+    blocks: section.blocks.map((b) => ({ ...b, settings: resolveSettings(def.block?.fields ?? [], b.settings, product(b.settings)) })),
+  };
+}
+
 /* ----------------------------------------------------------------- fields */
 
-const text = (name: string, label: string, hint?: string): FieldDef => ({ name, label, type: "text", hint });
-const area = (name: string, label: string, hint?: string): FieldDef => ({ name, label, type: "textarea", hint });
-const link = (name: string, label: string): FieldDef => ({ name, label, type: "link", hint: "Choose a product (or a category or page) for the button to open" });
-const image = (name: string, label: string): FieldDef => ({ name, label, type: "image" });
+type Extra = Partial<Omit<FieldDef, "name" | "label" | "type">>;
+const text = (name: string, label: string, extra?: Extra): FieldDef => ({ name, label, type: "text", ...extra });
+const area = (name: string, label: string, extra?: Extra): FieldDef => ({ name, label, type: "textarea", ...extra });
+const link = (name: string, label: string, extra?: Extra): FieldDef => ({ name, label, type: "link", ...extra });
+const image = (name: string, label: string, extra?: Extra): FieldDef => ({ name, label, type: "image", ...extra });
+const film = (name: string, label: string, extra?: Extra): FieldDef => ({ name, label, type: "video", ...extra });
+const product: FieldDef = { name: "product", label: "Product", type: "product" };
+const MORE = { more: true } as const;
 const STORE_PAGES: PageSlug[] = ["home", "weddings", "world-of-kesari"];
 
+/** Where a product grid gets its products. */
 const SOURCE_OPTIONS = [
-  { value: "curated", label: "Curated (ready to ship first)" },
+  { value: "chosen", label: "Outfits I choose" },
   { value: "new", label: "New arrivals" },
-  { value: "ready", label: "Ready to ship" },
-  { value: "bridal", label: "Bridal" },
+  { value: "category", label: "One category" },
+  { value: "curated", label: "All products" },
 ] as const;
+/** Sources saved by older versions of the page editor; still rendered, no longer offered. */
+export const LEGACY_SOURCES: Record<string, string> = { ready: "Ready to ship", bridal: "Bridal" };
 
 /* -------------------------------------------------------------- sections */
 
 export const SECTIONS: SectionDef[] = [
   {
     type: "announcement",
-    label: "Announcement bar",
-    description: "Slim burgundy bar above the header; rotates its messages.",
+    label: "Top message strip",
+    description: "Offers or notices at the very top of every page",
     pages: ["site"],
     single: true,
     fields: [],
-    block: { type: "message", label: "Message", titleField: "text", fields: [text("text", "Text"), link("href", "Link (optional)")] },
+    block: { type: "message", label: "Message", fields: [text("text", "Message"), link("href", "Goes to (optional)")] },
     maxBlocks: 3,
   },
   {
     type: "contact",
     label: "Contact details",
-    description: "WhatsApp, phone and email used across the site.",
+    description: "WhatsApp, phone, email and Instagram",
     pages: ["site"],
     single: true,
     fields: [
-      text("whatsapp", "WhatsApp number", "With country code, e.g. 919876543210"),
+      text("whatsapp", "WhatsApp number", { hint: "With country code, e.g. 919876543210" }),
       text("phone", "Phone"),
       text("email", "Email"),
-      link("instagram", "Instagram URL"),
+      text("instagram", "Instagram link"),
     ],
   },
   {
     type: "hero",
-    label: "Campaign hero",
-    description: "Full-height image or film with a headline and two buttons.",
+    label: "Main banner",
+    description: "Big photo or video with a heading and button",
     pages: STORE_PAGES,
     fields: [
-      text("eyebrow", "Eyebrow"),
-      text("title", "Headline"),
-      area("line", "Supporting line"),
-      image("image", "Image"),
-      { name: "video", label: "Film (optional)", type: "video", hint: "Plays muted on loop; the image is its poster" },
-      text("primaryLabel", "Primary button"),
-      link("primaryHref", "Primary link"),
-      text("secondaryLabel", "Secondary button"),
-      link("secondaryHref", "Secondary link"),
+      product,
+      image("image", "Photo", { from: "image" }),
+      film("video", "Video", { from: "film" }),
+      text("title", "Heading", { from: "name" }),
+      text("eyebrow", "Small line above heading"),
+      text("primaryLabel", "Button text", { from: "action" }),
+      link("primaryHref", "Button goes to", { from: "link" }),
+      area("line", "Text below heading", MORE),
+      text("secondaryLabel", "Second button text", MORE),
+      link("secondaryHref", "Second button goes to", MORE),
     ],
   },
   {
     type: "categories",
     label: "Shop by category",
-    description: "Arch tiles. Add tiles to choose the categories and their images from Files; with none, every top-level category shows with its own image.",
+    description: "Lehengas, sarees and your other categories",
     pages: STORE_PAGES,
-    fields: [text("eyebrow", "Eyebrow"), text("title", "Heading")],
+    fields: [text("title", "Heading"), text("eyebrow", "Small line above heading")],
     block: {
       type: "tile",
-      label: "Tile",
-      titleField: "category",
-      fields: [{ name: "category", label: "Category", type: "category" }, image("image", "Image (from Files)")],
+      label: "Category",
+      fields: [{ name: "category", label: "Category", type: "category" }, image("image", "Photo")],
     },
-    maxBlocks: 8,
+    maxBlocks: 20,
   },
   {
     type: "featured-collection",
-    label: "Featured looks",
-    description: "One film (from Files) beside your own heading, text and link.",
+    label: "Video highlight",
+    description: "A video with a heading and button beside it",
     pages: STORE_PAGES,
     fields: [
-      { name: "video", label: "Video", type: "video" },
-      text("eyebrow", "Eyebrow"),
-      text("title", "Heading"),
+      product,
+      film("video", "Video", { from: "film" }),
+      text("title", "Heading", { from: "name" }),
+      text("eyebrow", "Small line above heading"),
       area("text", "Text"),
-      text("linkLabel", "Link label"),
-      link("linkHref", "Link"),
+      text("linkLabel", "Button text", { from: "action" }),
+      link("linkHref", "Button goes to", { from: "link" }),
     ],
   },
   {
     type: "product-rail",
-    label: "Product grid",
-    description: "A grid of products from a source you choose.",
+    label: "Product showcase",
+    description: "Outfits you choose, new arrivals or a category",
     pages: STORE_PAGES,
     fields: [
-      text("eyebrow", "Eyebrow"),
+      { name: "source", label: "What to show", type: "select", options: SOURCE_OPTIONS, initial: "chosen" },
+      { name: "products", label: "Products", type: "products", initial: [], showIf: { field: "source", in: ["chosen"] } },
+      { name: "category", label: "Category", type: "category", showIf: { field: "source", in: ["category"] } },
+      { name: "count", label: "How many", type: "number", initial: 8, showIf: { field: "source", in: ["", "new", "category", "curated", "ready", "bridal"] } },
       text("title", "Heading"),
-      { name: "source", label: "Products", type: "select", options: SOURCE_OPTIONS },
-      { name: "count", label: "How many", type: "number" },
-      text("linkLabel", "Link label"),
-      link("linkHref", "Link"),
+      text("eyebrow", "Small line above heading"),
+      text("linkLabel", "Button text", MORE),
+      link("linkHref", "Button goes to", MORE),
     ],
   },
   {
     type: "bridal-journey",
-    label: "Bridal journey",
-    description: "Bridal image beside a burgundy panel of numbered steps.",
+    label: "Bridal highlight",
+    description: "Bridal photo beside a burgundy box, with steps if you want",
     pages: STORE_PAGES,
     fields: [
-      text("eyebrow", "Eyebrow"),
-      text("title", "Heading"),
-      area("intro", "Introduction"),
-      image("image", "Image"),
-      text("primaryLabel", "Button"),
-      link("primaryHref", "Button link"),
-      text("secondaryLabel", "Text link"),
-      link("secondaryHref", "Text link target"),
+      product,
+      image("image", "Photo", { from: "image" }),
+      text("title", "Heading", { from: "name" }),
+      text("eyebrow", "Small line above heading"),
+      area("intro", "Text"),
+      text("primaryLabel", "Button text", { from: "action" }),
+      link("primaryHref", "Button goes to", { from: "link" }),
+      text("secondaryLabel", "Second button text", MORE),
+      link("secondaryHref", "Second button goes to", MORE),
     ],
-    block: { type: "step", label: "Step", titleField: "title", fields: [text("title", "Title"), area("line", "Line")] },
+    block: { type: "step", label: "Step", fields: [text("title", "Heading"), area("line", "Text")] },
     maxBlocks: 6,
   },
   {
-    type: "craftsmanship",
-    label: "Craftsmanship",
-    description: "Macro frames of each craft in the master list.",
-    pages: STORE_PAGES,
-    fields: [text("eyebrow", "Eyebrow"), text("title", "Heading"), area("intro", "Introduction")],
-  },
-  {
-    type: "world",
-    label: "Founder story",
-    description: "Portrait, atelier image and a pull-quote.",
-    pages: STORE_PAGES,
-    fields: [
-      { name: "layout", label: "Layout", type: "select", options: [{ value: "home", label: "Homepage block" }, { value: "page", label: "Page opening" }] },
-      text("eyebrow", "Eyebrow"),
-      text("quote", "Quote"),
-      area("body", "Body"),
-      text("attribution", "Attribution"),
-      image("portrait", "Portrait"),
-      image("atelier", "Atelier image"),
-      text("linkLabel", "Link label"),
-      link("linkHref", "Link"),
-    ],
-  },
-  {
-    type: "image-with-text",
-    label: "Image with text",
-    description: "Wide image beside a heading, text and button.",
-    pages: STORE_PAGES,
-    fields: [
-      { name: "tone", label: "Colour", type: "select", options: [{ value: "light", label: "Ivory" }, { value: "dark", label: "Burgundy" }] },
-      image("image", "Image"),
-      text("eyebrow", "Eyebrow"),
-      text("title", "Heading"),
-      area("body", "Text"),
-      text("buttonLabel", "Button"),
-      link("buttonHref", "Button link"),
-    ],
-  },
-  {
     type: "lookbook",
-    label: "Lookbook",
-    description: "Masonry of campaign frames with shoppable hotspots.",
+    label: "Shop the look",
+    description: "Outfit photos customers can tap to buy",
     pages: STORE_PAGES,
-    fields: [text("eyebrow", "Eyebrow"), text("title", "Heading")],
+    fields: [text("title", "Heading"), text("eyebrow", "Small line above heading")],
     block: {
       type: "frame",
-      label: "Frame",
-      titleField: "product",
+      label: "Photo",
       fields: [
-        image("image", "Image"),
+        image("image", "Photo", { from: "image" }),
+        product,
         {
           name: "ratio",
           label: "Shape",
           type: "select",
           options: [
-            { value: "3/4", label: "Portrait 3:4" },
-            { value: "4/5", label: "Portrait 4:5" },
-            { value: "2/3", label: "Tall 2:3" },
+            { value: "3/4", label: "Portrait" },
+            { value: "4/5", label: "Portrait, shorter" },
+            { value: "2/3", label: "Tall" },
             { value: "1/1", label: "Square" },
           ],
         },
-        { name: "product", label: "Product", type: "product" },
-        { name: "x", label: "Hotspot across (%)", type: "number" },
-        { name: "y", label: "Hotspot down (%)", type: "number" },
+        { name: "x", label: "Dot across (%)", type: "number" },
+        { name: "y", label: "Dot down (%)", type: "number" },
       ],
     },
     maxBlocks: 12,
   },
   {
-    type: "cta",
-    label: "Call to action",
-    description: "Centred heading, line and one button on champagne.",
+    type: "image-with-text",
+    label: "Photo with text",
+    description: "One photo with a heading, text and button beside it",
     pages: STORE_PAGES,
-    fields: [text("eyebrow", "Eyebrow"), text("title", "Heading"), area("body", "Text"), text("buttonLabel", "Button"), link("buttonHref", "Button link")],
+    fields: [
+      product,
+      image("image", "Photo", { from: "image" }),
+      text("title", "Heading", { from: "name" }),
+      text("eyebrow", "Small line above heading"),
+      area("body", "Text"),
+      text("buttonLabel", "Button text", { from: "action" }),
+      link("buttonHref", "Button goes to", { from: "link" }),
+      { name: "tone", label: "Background colour", type: "select", options: [{ value: "light", label: "Ivory" }, { value: "dark", label: "Burgundy" }], initial: "light", more: true },
+    ],
+  },
+  {
+    type: "world",
+    label: "Designer’s story",
+    description: "The designer’s photo, quote and story",
+    pages: STORE_PAGES,
+    fields: [
+      image("portrait", "Designer’s photo"),
+      text("quote", "Quote"),
+      area("body", "Text"),
+      text("attribution", "Designer’s name"),
+      text("eyebrow", "Small line above heading"),
+      image("atelier", "Workshop photo", MORE),
+      text("linkLabel", "Button text", MORE),
+      link("linkHref", "Button goes to", MORE),
+      { name: "layout", label: "Layout", type: "select", options: [{ value: "home", label: "Inside a page" }, { value: "page", label: "Top of a page" }], initial: "home", more: true },
+    ],
+  },
+  {
+    type: "craftsmanship",
+    label: "Our handwork",
+    description: "Close-ups of your embroidery and crafts",
+    pages: STORE_PAGES,
+    fields: [text("title", "Heading"), text("eyebrow", "Small line above heading"), area("intro", "Text")],
+  },
+  {
+    type: "cta",
+    label: "Message with button",
+    description: "A short message and one button, no photo",
+    pages: STORE_PAGES,
+    fields: [text("title", "Heading"), text("eyebrow", "Small line above heading"), area("body", "Text"), text("buttonLabel", "Button text"), link("buttonHref", "Button goes to")],
   },
   {
     type: "appointments",
-    label: "Stores & appointments",
-    description: "Store list with the booking form.",
+    label: "Book an appointment",
+    description: "Your stores and the booking form",
     pages: STORE_PAGES,
     single: true,
     fields: [],
@@ -260,10 +337,10 @@ export const SECTIONS: SectionDef[] = [
 export const SECTION_BY_TYPE = new Map(SECTIONS.map((s) => [s.type, s]));
 
 export const PAGES: { slug: PageSlug; title: string; path: string | null; description: string }[] = [
-  { slug: "home", title: "Home", path: "/", description: "The homepage, section by section." },
-  { slug: "weddings", title: "Weddings", path: "/weddings", description: "Bridal journey, bridal pieces and sitting." },
-  { slug: "world-of-kesari", title: "World of Kesari", path: "/world-of-kesari", description: "The designer, the atelier, the crafts." },
-  { slug: "site", title: "Site settings", path: null, description: "Announcement bar and contact details, shown on every page." },
+  { slug: "home", title: "Home", path: "/", description: "The first page customers see" },
+  { slug: "weddings", title: "Weddings", path: "/weddings", description: "Bridal outfits and appointments" },
+  { slug: "world-of-kesari", title: "World of Kesari", path: "/world-of-kesari", description: "The designer, the workshop and your handwork" },
+  { slug: "site", title: "Contact and top message", path: null, description: "Shown on every page of the site" },
 ];
 
 /* ----------------------------------------------------------- empty page */
@@ -279,13 +356,19 @@ export const EMPTY_PAGE: PageContent = { sections: [] };
 export function newSection(type: string): Section {
   const id = `${type}-${Math.random().toString(36).slice(2, 8)}`;
   const def = SECTION_BY_TYPE.get(type);
-  const settings = Object.fromEntries((def?.fields ?? []).map((f) => [f.name, f.type === "number" ? 0 : f.type === "boolean" ? false : f.type === "image" || f.type === "video" ? null : ""]));
+  const settings = Object.fromEntries((def?.fields ?? []).map((f) => [f.name, f.initial !== undefined ? f.initial : f.type === "number" ? 0 : f.type === "boolean" ? false : f.type === "image" || f.type === "video" ? null : ""]));
   return { id, type, enabled: true, settings, blocks: [] };
 }
 
-export function newBlock(section: Section): Block {
+export function newBlock(section: Section, settings: Record<string, unknown> = {}): Block {
   const def = SECTION_BY_TYPE.get(section.type)?.block;
-  return { id: `${def?.type ?? "block"}-${Math.random().toString(36).slice(2, 8)}`, type: def?.type ?? "block", settings: {} };
+  return { id: `${def?.type ?? "block"}-${Math.random().toString(36).slice(2, 8)}`, type: def?.type ?? "block", settings };
+}
+
+/** The same section again, with fresh ids. */
+export function copySection(section: Section): Section {
+  const id = (type: string) => `${type}-${Math.random().toString(36).slice(2, 8)}`;
+  return { ...structuredClone(section), id: id(section.type), blocks: section.blocks.map((b) => ({ ...structuredClone(b), id: id(b.type) })) };
 }
 
 /** Reads a string setting with a fallback. */

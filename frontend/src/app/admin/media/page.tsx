@@ -108,8 +108,8 @@ export default function FilesPage() {
           <Spin spinning={uploading > 0}>
             <Flex vertical align="center" gap={4} style={{ padding: "8px 0" }}>
               <InboxOutlined style={{ fontSize: 28 }} />
-              <Typography.Text strong>Drop images or films to upload</Typography.Text>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              <Typography.Text strong>Drop images or videos to upload</Typography.Text>
+              <Typography.Text type="secondary" style={{ fontSize: 13 }}>
                 JPG, PNG, WebP, AVIF, MP4, WebM or MOV{folder ? ` · into ${folder}` : ""}
               </Typography.Text>
             </Flex>
@@ -125,7 +125,7 @@ export default function FilesPage() {
               options={[
                 { value: "all", label: "All" },
                 { value: "image", label: "Images" },
-                { value: "video", label: "Films" },
+                { value: "video", label: "Videos" },
               ]}
             />
             <Flex gap={8} wrap style={{ flex: 1, justifyContent: "flex-end" }}>
@@ -143,11 +143,11 @@ export default function FilesPage() {
                 <div className="studio-media-grid">
                   {items.map((m) => (
                     <Card key={m.id} hoverable size="small" onClick={() => setOpen(m)} cover={<Thumb media={m} size={170} />} styles={{ body: { padding: "6px 8px" } }}>
-                      <Typography.Text ellipsis style={{ fontSize: 12, display: "block" }}>
+                      <Typography.Text ellipsis style={{ fontSize: 13, display: "block" }}>
                         {m.alt || m.originalName}
                       </Typography.Text>
-                      <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-                        {m.kind === "video" ? "Film" : "Image"} · {size(m.size)}
+                      <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+                        {m.kind === "video" ? "Video" : "Image"} · {size(m.size)}
                       </Typography.Text>
                     </Card>
                   ))}

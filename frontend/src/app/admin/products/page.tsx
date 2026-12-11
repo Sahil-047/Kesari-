@@ -2,15 +2,16 @@
 
 import TableSkeleton, { tableLoading } from "@/components/admin/TableSkeleton";
 import { DeleteOutlined, LeftOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Flex, Input, Modal, Popconfirm, Segmented, Select, Space, Table, Typography, type TableColumnsType } from "antd";
+import { Alert, App, Button, Empty, Modal, Popconfirm, Space, Table, Typography, type TableColumnsType } from "antd";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ScreenHeader, { ScreenBody } from "@/components/admin/ScreenHeader";
 import StatusTag from "@/components/admin/StatusTag";
 import { Thumb } from "@/components/admin/studio/MediaField";
+import ProductSearch, { filterQuery, NO_FILTERS, readFilters, type ProductFilters } from "@/components/admin/studio/ProductSearch";
 import ProductTags, { PRODUCT_TAG_MAX_LENGTH } from "@/components/admin/studio/ProductTags";
-import { categoryOptions, invalidateMasters, STATUS_LABEL, useMasters, type AdminProduct, type ProductStatus } from "@/lib/admin/catalogue";
+import { invalidateMasters, STATUS_LABEL, useMasters, type AdminProduct, type ProductStatus } from "@/lib/admin/catalogue";
 import { api, ApiRequestError, type CursorMeta } from "@/lib/api/client";
 
 const TONE = { active: "solid", draft: "muted", archived: "soft" } as const;
@@ -19,20 +20,28 @@ const PAGE_SIZE = 25;
 
 /** Where the current page starts: nothing (first page), after a row, or before a row. */
 type Cursor = { after?: string; before?: string };
+const FIRST_PAGE: { cursor: Cursor; pageNo: number } = { cursor: {}, pageNo: 1 };
 type TagOperation = "add" | "remove";
 type TagDialog = { operation: TagOperation; ids: string[]; available: string[] };
 
-/** Products index with search, filters, and actions on selected rows. */
+/** Products index: one search bar for everything, and actions on selected rows. */
 export default function ProductsPage() {
   const router = useRouter();
   const { message } = App.useApp();
   const masters = useMasters();
-  const [status, setStatus] = useState<ProductStatus | "all">("all");
-  const [category, setCategory] = useState<string>();
-  const [search, setSearch] = useState("");
-  const [tag, setTag] = useState<string>();
-  const [cursor, setCursor] = useState<Cursor>({});
-  const [pageNo, setPageNo] = useState(1);
+  const pathname = usePathname();
+  const params = useSearchParams().toString();
+  // The page address follows the filters a moment late, so they live here and
+  // are read back only when the address changes by itself (menu link, Back).
+  const [{ address, filters }, setView] = useState(() => ({ address: params, filters: readFilters(new URLSearchParams(params)) }));
+  const [seenParams, setSeenParams] = useState(params);
+  if (seenParams !== params) {
+    setSeenParams(params);
+    if (params !== address) setView({ address: params, filters: readFilters(new URLSearchParams(params)) });
+  }
+  // A page number only means something for the filters it was reached with.
+  const [paging, setPaging] = useState<{ address: string; cursor: Cursor; pageNo: number }>({ address, cursor: {}, pageNo: 1 });
+  const { cursor, pageNo } = paging.address === address ? paging : FIRST_PAGE;
   const [rows, setRows] = useState<AdminProduct[]>([]);
   const [meta, setMeta] = useState<CursorMeta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,15 +61,11 @@ export default function ProductsPage() {
       const r = await api.cursor<AdminProduct>("/admin/products", {
         limit: PAGE_SIZE,
         ...cursor,
-        search,
-        tag,
-        category,
-        status: status === "all" ? undefined : status,
+        ...filterQuery(filters),
       });
       if (request !== latestLoad.current) return;
       if (r.items.length === 0 && (cursor.after || cursor.before)) {
-        setCursor({});
-        setPageNo(1);
+        setPaging({ address, ...FIRST_PAGE });
         setSelected([]);
         return;
       }
@@ -72,24 +77,29 @@ export default function ProductsPage() {
     } finally {
       if (request === latestLoad.current) setLoading(false);
     }
-  }, [cursor, search, tag, category, status]);
+  }, [cursor, filters, address]);
 
-  /** Filters change the result set, so paging starts again from the first page. */
-  const reset = () => {
-    setCursor({});
-    setPageNo(1);
-    setSelected([]);
-  };
+  const setFilters = useCallback(
+    (f: ProductFilters) => {
+      const next = new URLSearchParams();
+      for (const [key, value] of Object.entries(filterQuery(f))) {
+        if (value !== undefined) [value].flat().forEach((v) => next.append(key, String(v)));
+      }
+      setSelected([]);
+      setView({ address: next.toString(), filters: f });
+      window.history.replaceState(null, "", next.size ? `${pathname}?${next}` : pathname);
+    },
+    [pathname],
+  );
+  const filtered = address !== "";
   const next = () => {
     if (!meta?.nextCursor) return;
-    setCursor({ after: meta.nextCursor });
-    setPageNo((n) => n + 1);
+    setPaging({ address, cursor: { after: meta.nextCursor }, pageNo: pageNo + 1 });
     setSelected([]);
   };
   const prev = () => {
     if (!meta?.prevCursor) return;
-    setCursor({ before: meta.prevCursor });
-    setPageNo((n) => Math.max(1, n - 1));
+    setPaging({ address, cursor: { before: meta.prevCursor }, pageNo: Math.max(1, pageNo - 1) });
     setSelected([]);
   };
   const from = (pageNo - 1) * PAGE_SIZE + (rows.length ? 1 : 0);
@@ -194,11 +204,11 @@ export default function ProductsPage() {
           <Typography.Text strong ellipsis={{ tooltip: p.name }} style={{ display: "block" }}>
             {p.name}
           </Typography.Text>
-          <Typography.Text type="secondary" ellipsis style={{ display: "block", fontSize: 12 }}>
+          <Typography.Text type="secondary" ellipsis style={{ display: "block", fontSize: 13 }}>
             {[p.code, p.garmentType.replace(/-/g, " ")].filter(Boolean).join(" · ")}
           </Typography.Text>
           {Boolean(p.tags?.length) && (
-            <Typography.Text type="secondary" ellipsis={{ tooltip: p.tags.join(", ") }} style={{ display: "block", fontSize: 12 }}>
+            <Typography.Text type="secondary" ellipsis={{ tooltip: p.tags.join(", ") }} style={{ display: "block", fontSize: 13 }}>
               Tags · {p.tags.join(", ")}
             </Typography.Text>
           )}
@@ -207,7 +217,7 @@ export default function ProductsPage() {
     },
     { key: "status", title: "Status", width: 110, render: (_, p) => <StatusTag tone={TONE[p.status]}>{STATUS_LABEL[p.status]}</StatusTag> },
     { key: "availability", title: "Availability", width: 140, render: (_, p) => <span className="studio-nowrap">{p.availability === "ready" ? "Ready to ship" : "Made to order"}</span> },
-    { key: "category", title: "Category", width: 170, ellipsis: true, render: (_, p) => categoryPath(p) },
+    { key: "category", title: "Category", width: 150, ellipsis: true, render: (_, p) => categoryPath(p) },
     { key: "price", title: "Price", width: 120, align: "right", render: (_, p) => <span className="studio-num studio-nowrap">{inr(p.priceInr)}</span> },
     {
       key: "actions",
@@ -261,33 +271,8 @@ export default function ProductsPage() {
           />
         )}
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+        <ProductSearch filters={filters} onChange={setFilters} revision={tagRevision} />
         <div className="studio-panel">
-          <div className="studio-toolbar">
-            <Segmented
-              value={status}
-              onChange={(v) => (setStatus(v as typeof status), reset())}
-              options={[
-                { value: "all", label: "All" },
-                { value: "active", label: "Active" },
-                { value: "draft", label: "Draft" },
-                { value: "archived", label: "Archived" },
-              ]}
-            />
-            <Flex gap={8} wrap style={{ flex: 1, justifyContent: "flex-end" }}>
-              <Input.Search allowClear placeholder="Search name, code, slug, or tag" onSearch={(v) => (setSearch(v), reset())} style={{ maxWidth: 260 }} />
-              <Select
-                allowClear
-                placeholder="All categories"
-                value={category}
-                onChange={(v) => (setCategory(v), reset())}
-                showSearch
-                optionFilterProp="label"
-                options={categoryOptions(masters?.categories ?? [])}
-                style={{ minWidth: 180 }}
-              />
-              <ProductTags mode="filter" value={tag} onChange={(value) => { setTag(value); reset(); }} revision={tagRevision} />
-            </Flex>
-          </div>
           {selected.length > 0 && (
             <div className="studio-bulkbar">
               <Typography.Text strong>{selected.length} selected</Typography.Text>
@@ -325,7 +310,15 @@ export default function ProductsPage() {
             rowKey="id"
             size="middle"
             loading={tableLoading(loading, rows.length)}
-            locale={loading && !rows.length ? { emptyText: <TableSkeleton /> } : undefined}
+            locale={{
+              emptyText: loading ? (
+                <TableSkeleton />
+              ) : (
+                <Empty description={filtered ? "No products match" : "No products yet"} style={{ padding: 32 }}>
+                  {filtered && <Button onClick={() => setFilters(NO_FILTERS)}>Clear search</Button>}
+                </Empty>
+              ),
+            }}
             columns={columns}
             dataSource={rows}
             rowSelection={{
@@ -337,7 +330,7 @@ export default function ProductsPage() {
             pagination={false}
             tableLayout="fixed"
             // Fixed columns + ~300px for Product: narrower windows scroll inside the panel.
-            scroll={{ x: 1016 }}
+            scroll={{ x: 940 }}
           />
           {meta && meta.total > 0 && (
             <div className="studio-pager">

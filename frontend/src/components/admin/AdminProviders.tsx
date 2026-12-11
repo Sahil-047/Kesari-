@@ -6,30 +6,27 @@ import enGB from "antd/locale/en_GB";
 import type { ReactNode } from "react";
 
 /**
- * Kesari Studio — minimal warm shell with a light soft-elevation hint
- * (restrained neo, not heavy extrusion). Gold stays brand-only.
+ * Kesari Studio: soft black throughout (as in Notion's dark mode), white type,
+ * a white main button with black type and quiet grey ones beside it.
+ * Saving is green; discarding, deleting, logging out and errors are red. `ink` is the white used for
+ * emphasis; anything sitting on it uses `onInk`.
  */
-export const INK = "#1c1917";
 export const STUDIO = {
-  ink: INK,
-  inkSoft: "#44403c",
-  text: "#0c0a09",
-  muted: "#57534e",
-  faint: "#78716c",
-  disabled: "#a8a29e",
-  border: "#ddd8d1",
-  hairline: "#e8e4de",
-  subtle: "#f3f0eb",
-  wash: "#ebe7e1",
-  surface: "#faf8f5",
-  raised: "#faf8f5",
-  gold: "#a16207",
-  danger: "#dc2626",
-  shadowOut: "0 1px 2px rgba(28, 25, 23, 0.04), 0 6px 16px -8px rgba(28, 25, 23, 0.1)",
-  shadowOutSm: "0 1px 2px rgba(28, 25, 23, 0.04)",
-  shadowIn: "inset 0 1px 2px rgba(28, 25, 23, 0.05)",
-  shadowInSm: "inset 0 1px 1px rgba(28, 25, 23, 0.04)",
-  shadowFloat: "0 8px 24px -10px rgba(28, 25, 23, 0.16)",
+  ink: "#ffffff",
+  onInk: "#191919",
+  inkSoft: "#e3e3e3",
+  text: "#f1f1f1",
+  muted: "#b8b8b8",
+  faint: "#a0a0a0",
+  disabled: "#858585",
+  border: "#484848",
+  hairline: "#333333",
+  wash: "#333333",
+  subtle: "#2a2a2a",
+  surface: "#202020",
+  page: "#191919",
+  danger: "#ff6b6b",
+  raised: "#252525",
 } as const;
 
 /** Studio UI sans (Geist) + display serif (Cas Olgans) from the root layout. */
@@ -40,13 +37,33 @@ export const DISPLAY_FONT = FONT;
 export const STUDIO_WELCOME_KEY = "kesari-studio-welcome";
 
 export const studioTheme: ThemeConfig = {
-  algorithm: theme.defaultAlgorithm,
-  token: {
+  // The dark algorithm dims the main colours; the Studio's white and red stay exact.
+  algorithm: (seed, map) => ({
+    ...theme.darkAlgorithm(seed, map),
     colorPrimary: STUDIO.ink,
     colorInfo: STUDIO.ink,
     colorSuccess: STUDIO.ink,
     colorWarning: STUDIO.inkSoft,
     colorError: STUDIO.danger,
+    colorLink: STUDIO.ink,
+  }),
+  token: {
+    colorPrimary: STUDIO.ink,
+    colorPrimaryHover: "#d9d9d9",
+    colorPrimaryActive: "#bfbfbf",
+    colorPrimaryBg: STUDIO.wash,
+    colorPrimaryBgHover: STUDIO.border,
+    colorPrimaryBorder: STUDIO.faint,
+    colorPrimaryText: STUDIO.ink,
+    // Type on white: buttons, badges, tooltips, the picked day in a calendar.
+    colorTextLightSolid: STUDIO.onInk,
+    colorBgSpotlight: STUDIO.ink,
+    colorInfo: STUDIO.ink,
+    colorSuccess: STUDIO.ink,
+    colorWarning: STUDIO.inkSoft,
+    colorError: STUDIO.danger,
+    colorErrorText: STUDIO.danger,
+    colorErrorHover: "#ff7875",
     colorLink: STUDIO.ink,
     colorLinkHover: STUDIO.inkSoft,
     colorText: STUDIO.text,
@@ -56,14 +73,19 @@ export const studioTheme: ThemeConfig = {
     colorBorder: STUDIO.border,
     colorBorderSecondary: STUDIO.hairline,
     colorSplit: STUDIO.hairline,
-    colorBgLayout: STUDIO.subtle,
+    colorBgLayout: STUDIO.page,
     colorBgContainer: STUDIO.surface,
+    colorBgElevated: STUDIO.raised,
+    colorBgContainerDisabled: STUDIO.subtle,
+    colorTextDisabled: STUDIO.disabled,
+    colorTextPlaceholder: STUDIO.faint,
+    colorBgMask: "rgba(0, 0, 0, 0.6)",
     colorFillSecondary: STUDIO.wash,
     colorFillTertiary: STUDIO.subtle,
     colorFillQuaternary: STUDIO.wash,
     colorBgTextHover: STUDIO.wash,
     fontFamily: FONT,
-    fontSize: 14,
+    fontSize: 15,
     fontWeightStrong: 600,
     borderRadius: 8,
     borderRadiusLG: 12,
@@ -73,8 +95,8 @@ export const studioTheme: ThemeConfig = {
     controlHeightSM: 28,
     lineWidth: 1,
     lineWidthFocus: 2,
-    boxShadow: STUDIO.shadowFloat,
-    boxShadowSecondary: STUDIO.shadowFloat,
+    boxShadow: "0 12px 32px rgba(0, 0, 0, 0.5)",
+    boxShadowSecondary: "0 12px 32px rgba(0, 0, 0, 0.5)",
     boxShadowTertiary: "none",
     motionDurationFast: "0.1s",
     motionDurationMid: "0.18s",
@@ -84,8 +106,8 @@ export const studioTheme: ThemeConfig = {
   components: {
     Layout: {
       siderBg: STUDIO.surface,
-      headerBg: "rgba(250, 248, 245, 0.88)",
-      bodyBg: STUDIO.subtle,
+      headerBg: "rgba(25, 25, 25, 0.92)",
+      bodyBg: STUDIO.page,
       headerHeight: 56,
     },
     Menu: {
@@ -106,6 +128,18 @@ export const studioTheme: ThemeConfig = {
       iconSize: 15,
     },
     Button: {
+      // The main button is white with black type; the others are quiet grey.
+      primaryColor: STUDIO.onInk,
+      defaultBg: STUDIO.wash,
+      defaultColor: STUDIO.ink,
+      defaultBorderColor: STUDIO.border,
+      defaultHoverBg: "#404040",
+      defaultHoverColor: STUDIO.ink,
+      defaultHoverBorderColor: "#5c5c5c",
+      defaultActiveBg: "#4a4a4a",
+      defaultActiveColor: STUDIO.ink,
+      defaultActiveBorderColor: "#5c5c5c",
+      dangerColor: "#ffffff",
       primaryShadow: "none",
       defaultShadow: "none",
       dangerShadow: "none",
@@ -122,40 +156,42 @@ export const studioTheme: ThemeConfig = {
       headerColor: STUDIO.muted,
       headerSplitColor: "transparent",
       borderColor: STUDIO.hairline,
-      rowHoverBg: "rgba(255, 255, 255, 0.45)",
+      rowHoverBg: STUDIO.subtle,
       rowSelectedBg: STUDIO.wash,
       cellPaddingBlock: 14,
       headerBorderRadius: 0,
     },
     Input: {
-      activeShadow: "0 0 0 3px rgba(28, 25, 23, 0.08)",
+      activeShadow: "0 0 0 3px rgba(255, 255, 255, 0.16)",
       hoverBorderColor: STUDIO.faint,
       activeBorderColor: STUDIO.ink,
     },
     InputNumber: {
-      activeShadow: "0 0 0 3px rgba(28, 25, 23, 0.08)",
+      activeShadow: "0 0 0 3px rgba(255, 255, 255, 0.16)",
       hoverBorderColor: STUDIO.faint,
       activeBorderColor: STUDIO.ink,
     },
     Select: {
-      activeOutlineColor: "rgba(28, 25, 23, 0.08)",
+      activeOutlineColor: "rgba(255, 255, 255, 0.16)",
       hoverBorderColor: STUDIO.faint,
       activeBorderColor: STUDIO.ink,
       optionSelectedBg: STUDIO.wash,
       optionSelectedFontWeight: 500,
     },
     DatePicker: {
-      activeShadow: "0 0 0 3px rgba(28, 25, 23, 0.08)",
+      activeShadow: "0 0 0 3px rgba(255, 255, 255, 0.16)",
       hoverBorderColor: STUDIO.faint,
       activeBorderColor: STUDIO.ink,
     },
     Segmented: {
       trackBg: STUDIO.wash,
-      itemSelectedBg: STUDIO.surface,
+      itemSelectedBg: "#505050",
+      itemSelectedColor: STUDIO.ink,
       itemColor: STUDIO.muted,
       itemHoverColor: STUDIO.text,
     },
     Statistic: { titleFontSize: 13, contentFontSize: 26 },
+    Switch: { handleBg: STUDIO.onInk },
     Progress: { defaultColor: STUDIO.ink, remainingColor: STUDIO.wash },
     Steps: { iconSize: 28 },
     Drawer: { footerPaddingBlock: 14, footerPaddingInline: 24 },

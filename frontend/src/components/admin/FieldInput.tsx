@@ -208,10 +208,10 @@ function ImageGallery({
           ) : (
             <Flex vertical align="center" gap={4}>
               <PlusOutlined style={{ fontSize: 18 }} />
-              <Typography.Text strong style={{ fontSize: 12 }}>
+              <Typography.Text strong style={{ fontSize: 13 }}>
                 Add photos
               </Typography.Text>
-              <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+              <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
                 Crop, then upload
               </Typography.Text>
             </Flex>
@@ -323,7 +323,7 @@ export default function FieldInput({ field, value, onChange, uploadFolder }: Pro
         <Flex vertical gap={12}>
           {groups.map((g) => (
             <div key={g.group}>
-              <Typography.Text type="secondary" style={{ fontSize: 12, display: "block", marginBottom: 6 }}>
+              <Typography.Text type="secondary" style={{ fontSize: 13, display: "block", marginBottom: 6 }}>
                 {g.group}
               </Typography.Text>
               <Checkbox.Group
@@ -436,7 +436,7 @@ export default function FieldInput({ field, value, onChange, uploadFolder }: Pro
           <Flex align="center" justify="space-between" gap={12}>
             <div>
               <Typography.Text strong>Offer sizes</Typography.Text>
-              <Typography.Paragraph type="secondary" style={{ margin: 0, fontSize: 12 }}>
+              <Typography.Paragraph type="secondary" style={{ margin: 0, fontSize: 13 }}>
                 Off = hide the size picker on the product page.
               </Typography.Paragraph>
             </div>
@@ -451,7 +451,7 @@ export default function FieldInput({ field, value, onChange, uploadFolder }: Pro
               <Flex align="center" justify="space-between" gap={12}>
                 <div>
                   <Typography.Text strong>Show Custom</Typography.Text>
-                  <Typography.Paragraph type="secondary" style={{ margin: 0, fontSize: 12 }}>
+                  <Typography.Paragraph type="secondary" style={{ margin: 0, fontSize: 13 }}>
                     Made-to-measure option beside XS–XL.
                   </Typography.Paragraph>
                 </div>
@@ -462,13 +462,13 @@ export default function FieldInput({ field, value, onChange, uploadFolder }: Pro
                 />
               </Flex>
               <div>
-                <Typography.Text type="secondary" style={{ fontSize: 12, display: "block", marginBottom: 8 }}>
+                <Typography.Text type="secondary" style={{ fontSize: 13, display: "block", marginBottom: 8 }}>
                   Quantity per size — set 0 to hide that size on the site.
                 </Typography.Text>
                 <Flex wrap="wrap" gap={10}>
                   {sizing.stock.map((row) => (
                     <Flex key={row.size} vertical gap={4} style={{ minWidth: 72 }}>
-                      <Typography.Text style={{ fontSize: 12 }}>{row.size}</Typography.Text>
+                      <Typography.Text style={{ fontSize: 13 }}>{row.size}</Typography.Text>
                       <InputNumber
                         min={0}
                         precision={0}

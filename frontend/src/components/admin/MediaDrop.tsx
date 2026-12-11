@@ -84,7 +84,7 @@ export function LibraryPicker({
                 cover={<MediaPreview kind={kind} url={m.url} className="studio-media-cover" />}
                 styles={{ body: { padding: "6px 8px" } }}
               >
-                <Typography.Text ellipsis style={{ fontSize: 12 }}>
+                <Typography.Text ellipsis style={{ fontSize: 13 }}>
                   {m.alt || m.originalName}
                 </Typography.Text>
               </Card>
@@ -181,7 +181,7 @@ export default function MediaDrop({
               flexShrink: 0,
               borderRadius: 6,
               overflow: "hidden",
-              background: "#f5f5f4",
+              background: "var(--studio-subtle)",
               display: "grid",
               placeItems: "center",
             }}
@@ -191,7 +191,7 @@ export default function MediaDrop({
             ) : value ? (
               <MediaPreview kind={kind} url={value} className="studio-media-cover" />
             ) : (
-              <InboxOutlined style={{ fontSize: 24, color: "#57534e" }} />
+              <InboxOutlined style={{ fontSize: 24, color: "var(--studio-muted)" }} />
             )}
           </div>
           <div style={{ minWidth: 0 }}>
@@ -199,11 +199,11 @@ export default function MediaDrop({
               {busy ? "Uploading…" : value ? `Replace ${kind}` : `Add ${kind === "image" ? "an image" : "a video"}`}
             </Typography.Text>
             <br />
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
               {kind === "video" ? VIDEO_HINT : "Click or drag a file to this area"}
             </Typography.Text>
             {value && (
-              <Typography.Paragraph type="secondary" ellipsis style={{ fontSize: 11, margin: "4px 0 0", maxWidth: 360 }}>
+              <Typography.Paragraph type="secondary" ellipsis style={{ fontSize: 12.5, margin: "4px 0 0", maxWidth: 360 }}>
                 {value}
               </Typography.Paragraph>
             )}

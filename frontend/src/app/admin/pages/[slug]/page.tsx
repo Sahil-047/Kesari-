@@ -1,65 +1,35 @@
 "use client";
 
-import {
-  ArrowDownOutlined,
-  ArrowUpOutlined,
-  DeleteOutlined,
-  EyeInvisibleOutlined,
-  EyeOutlined,
-  ExportOutlined,
-  PlusOutlined,
-} from "@ant-design/icons";
-import { Alert, App, Button, Card, Collapse, Dropdown, Empty, Flex, Input, Popconfirm, Skeleton, Space, Typography } from "antd";
+import { ArrowLeftOutlined, EllipsisOutlined, ExportOutlined, EyeInvisibleOutlined, EyeOutlined, HolderOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
+import { Alert, App, Button, Dropdown, Empty, Grid, Input, Popconfirm, Segmented, Skeleton, Space } from "antd";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import LivePreview from "@/components/admin/pages/LivePreview";
+import { move, useDragOrder } from "@/components/admin/pages/pickers";
+import SectionForm, { sourceOf } from "@/components/admin/pages/SectionForm";
 import ScreenHeader, { ScreenBody } from "@/components/admin/ScreenHeader";
 import StatusTag from "@/components/admin/StatusTag";
-import Field, { FieldLabel } from "@/components/admin/studio/Field";
+import { Thumb } from "@/components/admin/studio/MediaField";
+import { useMasters } from "@/lib/admin/catalogue";
+import { asContent, pictureOf, type EditorView } from "@/lib/admin/pages";
 import { api } from "@/lib/api/client";
-import {
-  EMPTY_PAGE,
-  newBlock,
-  newSection,
-  PAGES,
-  SECTION_BY_TYPE,
-  SECTIONS,
-  type PageContent,
-  type PageSlug,
-  type Section,
-} from "@/lib/cms/sections";
-
-type EditorView = { draft: PageContent | null; published: PageContent | null; publishedAt: string | null; hasUnpublishedChanges: boolean };
-
-/** Only section-based content; anything else (e.g. from the previous CMS) counts as unsaved. */
-const asContent = (c: unknown): PageContent | null =>
-  c && typeof c === "object" && Array.isArray((c as PageContent).sections) ? (c as PageContent) : null;
-
-function swap<T>(list: T[], i: number, d: -1 | 1): T[] {
-  const next = [...list];
-  [next[i], next[i + d]] = [next[i + d], next[i]];
-  return next;
-}
-
-/** A short subtitle for a section or block in the outline. */
-function summary(settings: Record<string, unknown>, key?: string) {
-  const v = settings[key ?? "title"] ?? settings.title ?? settings.text ?? settings.quote ?? settings.eyebrow;
-  return typeof v === "string" ? v : "";
-}
+import { copySection, EMPTY_PAGE, newSection, PAGES, resolveSection, SECTION_BY_TYPE, SECTIONS, str, type PageContent, type PageSlug, type Section } from "@/lib/cms/sections";
 
 /**
- * Page editor in the spirit of a theme editor: the section outline on the
- * left (add, reorder, hide, remove), the selected section's settings and
- * blocks on the right. Save keeps a draft; Publish puts it live and refreshes
- * the storefront cache for this page.
+ * Page editor: the page's sections (or the one being edited) beside a live
+ * preview of the real page. Save keeps a draft; Publish puts it live.
  */
 export default function PageEditor() {
   const { slug } = useParams<{ slug: PageSlug }>();
   const meta = PAGES.find((p) => p.slug === slug);
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
+  const masters = useMasters();
+  const wide = Boolean(Grid.useBreakpoint().lg);
   const [view, setView] = useState<EditorView | null>(null);
   const [saved, setSaved] = useState<PageContent | null>(null);
   const [page, setPage] = useState<PageContent | null>(null);
-  const [selected, setSelected] = useState<string | "seo" | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [pane, setPane] = useState<"edit" | "preview">("edit");
   const [busy, setBusy] = useState<"save" | "publish" | "discard" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,16 +38,32 @@ export default function PageEditor() {
       .get<EditorView>(`/admin/pages/${slug}`)
       .then((v) => {
         const draft = asContent(v.draft);
-        const content = draft ?? EMPTY_PAGE;
         setView(v);
         setSaved(draft);
-        setPage(content);
-        setSelected(content.sections[0]?.id ?? null);
+        setPage(draft ?? EMPTY_PAGE);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load the page"));
   }, [slug]);
 
-  const dirty = useMemo(() => JSON.stringify(saved) !== JSON.stringify(page), [saved, page]);
+  const dirty = useMemo(() => JSON.stringify(saved ?? EMPTY_PAGE) !== JSON.stringify(page ?? EMPTY_PAGE), [saved, page]);
+
+  // Closing the tab with unsaved work asks first.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  /** Every edit goes through an updater, so two quick changes never overwrite each other. */
+  const setSections = useCallback((fn: (list: Section[]) => Section[]) => setPage((p) => p && { ...p, sections: fn(p.sections) }), []);
+  const patch = (id: string, fn: (s: Section) => Section) => setSections((list) => list.map((s) => (s.id === id ? fn(s) : s)));
+  const reorder = (from: number, to: number) => setSections((list) => move(list, from, to));
+  const drag = useDragOrder(reorder);
+  const onPreviewSelect = useCallback((id: string) => {
+    setSelected(id);
+    setPane("edit");
+  }, []);
 
   if (!meta) return <ScreenBody><Empty description="Unknown page" /></ScreenBody>;
   if (!page || !view) {
@@ -86,11 +72,9 @@ export default function PageEditor() {
 
   const sections = page.sections;
   const current = sections.find((s) => s.id === selected);
-  const def = current ? SECTION_BY_TYPE.get(current.type) : undefined;
-  const setSections = (next: Section[]) => setPage({ ...page, sections: next });
-  const patch = (id: string, fn: (s: Section) => Section) => setSections(sections.map((s) => (s.id === id ? fn(s) : s)));
-
   const addable = SECTIONS.filter((d) => d.pages.includes(slug) && !(d.single && sections.some((s) => s.type === d.type)));
+  const find = (productSlug: string) => sourceOf(masters?.products.find((p) => p.slug === productSlug));
+  const hasPreview = meta.path !== null;
 
   const save = async () => {
     setBusy("save");
@@ -98,7 +82,6 @@ export default function PageEditor() {
       const v = await api.put<EditorView>(`/admin/pages/${slug}`, { content: page });
       setView(v);
       setSaved(page);
-      message.success("Draft saved");
       return true;
     } catch (e) {
       message.error(e instanceof Error ? e.message : "Could not save");
@@ -113,7 +96,7 @@ export default function PageEditor() {
     setBusy("publish");
     try {
       setView(await api.post<EditorView>(`/admin/pages/${slug}/publish`));
-      message.success("Published · live in a few seconds");
+      message.success("Published. Live in a few seconds");
     } catch (e) {
       message.error(e instanceof Error ? e.message : "Could not publish");
     } finally {
@@ -122,27 +105,165 @@ export default function PageEditor() {
   };
 
   const discard = async () => {
-    if (!view.publishedAt) {
-      setPage(saved ?? EMPTY_PAGE);
-      return;
-    }
     setBusy("discard");
     try {
+      if (!view.publishedAt) return setPage(saved ?? EMPTY_PAGE);
       const v = await api.post<EditorView>(`/admin/pages/${slug}/discard`);
       setView(v);
       setSaved(asContent(v.draft));
       setPage(asContent(v.draft) ?? EMPTY_PAGE);
       message.success("Changes discarded");
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : "Could not discard");
     } finally {
       setBusy(null);
     }
   };
 
-  const status = !view.publishedAt
-    ? <StatusTag tone="outline">Not published</StatusTag>
-    : view.hasUnpublishedChanges || dirty
-      ? <StatusTag tone="soft">Unpublished changes</StatusTag>
-      : <StatusTag tone="solid">Published</StatusTag>;
+  const add = (type: string) => {
+    const s = newSection(type);
+    setSections((list) => [...list, s]);
+    setSelected(s.id);
+  };
+
+  const remove = (s: Section) =>
+    modal.confirm({
+      title: `Remove “${SECTION_BY_TYPE.get(s.type)?.label ?? s.type}”?`,
+      content: "The products and photos in it stay in your catalogue.",
+      okText: "Remove",
+      okButtonProps: { danger: true },
+      onOk: () => {
+        setSections((list) => list.filter((x) => x.id !== s.id));
+        setSelected((id) => (id === s.id ? null : id));
+      },
+    });
+
+  const toggle = (s: Section) => patch(s.id, (x) => ({ ...x, enabled: !x.enabled }));
+
+  const menu = (s: Section, i: number) => ({
+    items: [
+      { key: "up", label: "Move up", disabled: i === 0 },
+      { key: "down", label: "Move down", disabled: i === sections.length - 1 },
+      ...(SECTION_BY_TYPE.get(s.type)?.single ? [] : [{ key: "copy", label: "Duplicate" }]),
+      { key: "toggle", label: s.enabled ? "Hide on the site" : "Show on the site" },
+      { type: "divider" as const },
+      { key: "remove", label: "Remove", danger: true },
+    ],
+    onClick: ({ key }: { key: string }) => {
+      if (key === "up") reorder(i, i - 1);
+      if (key === "down") reorder(i, i + 1);
+      if (key === "copy") setSections((list) => [...list.slice(0, i + 1), copySection(s), ...list.slice(i + 1)]);
+      if (key === "toggle") toggle(s);
+      if (key === "remove") remove(s);
+    },
+  });
+
+  const status = !view.publishedAt ? (
+    <StatusTag tone="outline">Not published</StatusTag>
+  ) : view.hasUnpublishedChanges || dirty ? (
+    <StatusTag tone="soft">Unpublished changes</StatusTag>
+  ) : (
+    <StatusTag tone="solid">Published</StatusTag>
+  );
+
+  const list = (
+    <>
+      <ol className="pb-sections">
+        {sections.map((s, i) => {
+          const d = SECTION_BY_TYPE.get(s.type);
+          const shown = resolveSection(s, find);
+          const label = d?.label ?? s.type;
+          const picture = pictureOf(shown) ?? masters?.products.find((p) => p.slug === (s.settings.products as string[] | undefined)?.[0])?.photos[0];
+          return (
+            <li key={s.id} className="pb-section" data-hidden={!s.enabled || undefined} {...drag(i)}>
+              <HolderOutlined className="pb-grip" aria-hidden />
+              <button type="button" className="pb-section-main" onClick={() => setSelected(s.id)}>
+                <Thumb media={picture} size={44} />
+                <span>
+                  <strong>{label}</strong>
+                  <small>{[!s.enabled && "Hidden", str(shown.settings, "title") || str(shown.settings, "quote") || d?.description].filter(Boolean).join(" · ")}</small>
+                </span>
+                <RightOutlined aria-hidden />
+              </button>
+              <Dropdown trigger={["click"]} menu={menu(s, i)}>
+                <Button type="text" icon={<EllipsisOutlined />} aria-label={`More actions for ${label}`} />
+              </Dropdown>
+            </li>
+          );
+        })}
+      </ol>
+      {addable.length > 0 && (
+        <Dropdown
+          trigger={["click"]}
+          menu={{
+            style: { maxHeight: 420, overflowY: "auto" },
+            items: addable.map((d) => ({ key: d.type, label: <span className="pb-add-item"><strong>{d.label}</strong><small>{d.description}</small></span> })),
+            onClick: ({ key }) => add(key),
+          }}
+        >
+          <Button block icon={<PlusOutlined />}>
+            Add section
+          </Button>
+        </Dropdown>
+      )}
+      {hasPreview && (
+        <button type="button" className="pb-seo" onClick={() => setSelected("seo")}>
+          <span>
+            <strong>Google search</strong>
+            <small>{page.seo?.title || "How this page looks on Google"}</small>
+          </span>
+          <RightOutlined aria-hidden />
+        </button>
+      )}
+    </>
+  );
+
+  const back = (title: string, tools?: React.ReactNode) => (
+    <header className="pb-panel-head">
+      <Button type="text" icon={<ArrowLeftOutlined />} onClick={() => setSelected(null)} aria-label="Back to all sections" />
+      <h2>{title}</h2>
+      {tools}
+    </header>
+  );
+
+  const editor =
+    selected === "seo" ? (
+      <>
+        {back("Google search")}
+        <div className="pb-fields">
+          <div className="pb-field">
+            <div className="pb-field-head">
+              <label htmlFor="seo-title">Page title</label>
+              <small>{(page.seo?.title ?? "").length}/120</small>
+            </div>
+            <Input id="seo-title" value={page.seo?.title ?? ""} maxLength={120} onChange={(e) => setPage((p) => p && { ...p, seo: { ...p.seo, title: e.target.value } })} />
+          </div>
+          <div className="pb-field">
+            <div className="pb-field-head">
+              <label htmlFor="seo-description">Description</label>
+              <small>{(page.seo?.description ?? "").length}/320</small>
+            </div>
+            <Input.TextArea id="seo-description" value={page.seo?.description ?? ""} maxLength={320} autoSize={{ minRows: 3 }} onChange={(e) => setPage((p) => p && { ...p, seo: { ...p.seo, description: e.target.value } })} />
+          </div>
+        </div>
+      </>
+    ) : current ? (
+      <>
+        {back(
+          SECTION_BY_TYPE.get(current.type)?.label ?? current.type,
+          <Space size={0}>
+            <Button type="text" icon={current.enabled ? <EyeOutlined /> : <EyeInvisibleOutlined />} onClick={() => toggle(current)} aria-label={current.enabled ? "Hide on the site" : "Show on the site"} title={current.enabled ? "Shown on the site" : "Hidden on the site"} />
+            <Dropdown trigger={["click"]} menu={menu(current, sections.indexOf(current))}>
+              <Button type="text" icon={<EllipsisOutlined />} aria-label="More actions" />
+            </Dropdown>
+          </Space>,
+        )}
+        {/* Remount per section so open pickers and "More options" never carry over. */}
+        <SectionForm key={current.id} section={current} onChange={(fn) => patch(current.id, fn)} />
+      </>
+    ) : (
+      list
+    );
 
   return (
     <>
@@ -153,16 +274,16 @@ export default function PageEditor() {
         actions={
           <Space wrap>
             {meta.path && (
-              <a href={meta.path} target="_blank" rel="noreferrer">
-                <Button icon={<ExportOutlined />}>View page</Button>
-              </a>
+              <Button icon={<ExportOutlined />} href={meta.path} target="_blank">
+                View page
+              </Button>
             )}
             {(dirty || view.hasUnpublishedChanges) && (
-              <Popconfirm title="Discard unpublished changes?" okText="Discard" onConfirm={discard}>
-                <Button loading={busy === "discard"}>Discard</Button>
+              <Popconfirm title="Go back to the published page?" okText="Discard" okButtonProps={{ className: "studio-discard" }} onConfirm={discard}>
+                <Button className="studio-discard" loading={busy === "discard"}>Discard</Button>
               </Popconfirm>
             )}
-            <Button onClick={save} disabled={!dirty} loading={busy === "save"}>
+            <Button className="studio-save" onClick={async () => (await save()) && message.success("Draft saved")} disabled={!dirty} loading={busy === "save"}>
               Save draft
             </Button>
             <Button type="primary" onClick={publish} loading={busy === "publish"} disabled={!dirty && !view.hasUnpublishedChanges && Boolean(view.publishedAt)}>
@@ -172,155 +293,23 @@ export default function PageEditor() {
         }
       />
       <ScreenBody>
-        <div className="studio-page-editor">
-          <aside className="studio-outline" aria-label="Sections">
-            <Typography.Text type="secondary" className="studio-outline-title">
-              Sections
-            </Typography.Text>
-            {sections.map((s, i) => {
-              const d = SECTION_BY_TYPE.get(s.type);
-              return (
-                <div key={s.id} className="studio-outline-item" data-active={selected === s.id || undefined} data-hidden={!s.enabled || undefined}>
-                  <button type="button" className="studio-outline-main" onClick={() => setSelected(s.id)}>
-                    <strong>{d?.label ?? s.type}</strong>
-                    <span>{summary(s.settings) || d?.description}</span>
-                  </button>
-                  <Flex className="studio-outline-tools">
-                    <Button size="small" type="text" icon={s.enabled ? <EyeOutlined /> : <EyeInvisibleOutlined />} onClick={() => patch(s.id, (x) => ({ ...x, enabled: !x.enabled }))} aria-label={s.enabled ? "Hide section" : "Show section"} />
-                    <Button size="small" type="text" icon={<ArrowUpOutlined />} disabled={i === 0} onClick={() => setSections(swap(sections, i, -1))} aria-label="Move up" />
-                    <Button size="small" type="text" icon={<ArrowDownOutlined />} disabled={i === sections.length - 1} onClick={() => setSections(swap(sections, i, 1))} aria-label="Move down" />
-                  </Flex>
-                </div>
-              );
-            })}
-            {addable.length > 0 && (
-              <Dropdown
-                trigger={["click"]}
-                menu={{
-                  items: addable.map((d) => ({ key: d.type, label: <div><strong>{d.label}</strong><div style={{ fontSize: 12, opacity: 0.7 }}>{d.description}</div></div> })),
-                  onClick: ({ key }) => {
-                    const s = newSection(key);
-                    setSections([...sections, s]);
-                    setSelected(s.id);
-                  },
-                }}
-              >
-                <Button block icon={<PlusOutlined />} style={{ marginTop: 8 }}>
-                  Add section
-                </Button>
-              </Dropdown>
-            )}
-            {slug !== "site" && (
-              <button type="button" className="studio-outline-item studio-outline-main" data-active={selected === "seo" || undefined} onClick={() => setSelected("seo")} style={{ marginTop: 12 }}>
-                <strong>Search engine listing</strong>
-                <span>{page.seo?.title || "Title and description"}</span>
-              </button>
-            )}
-          </aside>
-
-          <section className="studio-settings">
-            {selected === "seo" ? (
-              <Card size="small" title="Search engine listing" className="studio-card">
-                <Flex vertical gap={14}>
-                  <div>
-                    <FieldLabel field={{ label: "Page title" }} />
-                    <Input value={page.seo?.title ?? ""} maxLength={120} showCount onChange={(e) => setPage({ ...page, seo: { ...page.seo, title: e.target.value } })} />
-                  </div>
-                  <div>
-                    <FieldLabel field={{ label: "Meta description" }} />
-                    <Input.TextArea value={page.seo?.description ?? ""} maxLength={320} showCount autoSize={{ minRows: 2 }} onChange={(e) => setPage({ ...page, seo: { ...page.seo, description: e.target.value } })} />
-                  </div>
-                </Flex>
-              </Card>
-            ) : current && def ? (
-              <Card
-                size="small"
-                className="studio-card"
-                title={def.label}
-                extra={
-                  <Popconfirm title="Remove this section?" okText="Remove" okButtonProps={{ danger: true }} onConfirm={() => (setSections(sections.filter((s) => s.id !== current.id)), setSelected(null))}>
-                    <Button size="small" type="text" danger icon={<DeleteOutlined />}>
-                      Remove
-                    </Button>
-                  </Popconfirm>
-                }
-              >
-                <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>
-                  {def.description}
-                </Typography.Paragraph>
-                <Flex vertical gap={16}>
-                  {def.fields.map((f) => (
-                    <div key={f.name}>
-                      <FieldLabel field={f} />
-                      <Field field={f} value={current.settings[f.name]} libraryOnly onChange={(v) => patch(current.id, (s) => ({ ...s, settings: { ...s.settings, [f.name]: v } }))} />
-                    </div>
-                  ))}
-                </Flex>
-
-                {def.block && (
-                  <div style={{ marginTop: 24 }}>
-                    <Typography.Title level={5}>
-                      {def.block.label}s ({current.blocks.length}
-                      {def.maxBlocks ? ` of ${def.maxBlocks}` : ""})
-                    </Typography.Title>
-                    <Collapse
-                      size="small"
-                      items={current.blocks.map((b, i) => ({
-                        key: b.id,
-                        label: `${def.block!.label} ${i + 1}${summary(b.settings, def.block!.titleField) ? ` · ${summary(b.settings, def.block!.titleField)}` : ""}`,
-                        extra: (
-                          <Space size={0} onClick={(e) => e.stopPropagation()}>
-                            <Button size="small" type="text" icon={<ArrowUpOutlined />} disabled={i === 0} onClick={() => patch(current.id, (s) => ({ ...s, blocks: swap(s.blocks, i, -1) }))} aria-label="Move up" />
-                            <Button size="small" type="text" icon={<ArrowDownOutlined />} disabled={i === current.blocks.length - 1} onClick={() => patch(current.id, (s) => ({ ...s, blocks: swap(s.blocks, i, 1) }))} aria-label="Move down" />
-                            <Button size="small" type="text" icon={<DeleteOutlined />} onClick={() => patch(current.id, (s) => ({ ...s, blocks: s.blocks.filter((x) => x.id !== b.id) }))} aria-label="Remove" />
-                          </Space>
-                        ),
-                        children: (
-                          <Flex vertical gap={14}>
-                            {def.block!.fields.map((f) => (
-                              <div key={f.name}>
-                                <FieldLabel field={f} />
-                                <Field
-                                  field={f}
-                                  value={b.settings[f.name]}
-                                  libraryOnly
-                                  onChange={(v) => patch(current.id, (s) => ({ ...s, blocks: s.blocks.map((x) => (x.id === b.id ? { ...x, settings: { ...x.settings, [f.name]: v } } : x)) }))}
-                                />
-                              </div>
-                            ))}
-                          </Flex>
-                        ),
-                      }))}
-                    />
-                    {(!def.maxBlocks || current.blocks.length < def.maxBlocks) && (
-                      <Button icon={<PlusOutlined />} style={{ marginTop: 10 }} onClick={() => patch(current.id, (s) => ({ ...s, blocks: [...s.blocks, newBlock(s)] }))}>
-                        Add {def.block.label.toLowerCase()}
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </Card>
-            ) : (
-              <Empty description="Select a section to edit it" style={{ padding: 48 }} />
-            )}
-          </section>
+        {hasPreview && !wide && (
+          <Segmented
+            block
+            className="pb-switch"
+            value={pane}
+            onChange={setPane}
+            options={[
+              { value: "edit", label: "Edit" },
+              { value: "preview", label: "Preview" },
+            ]}
+          />
+        )}
+        <div className="pb-editor" data-solo={!hasPreview || undefined}>
+          {(wide || pane === "edit" || !hasPreview) && <aside className="pb-panel">{editor}</aside>}
+          {hasPreview && (wide || pane === "preview") && <LivePreview page={page} selected={selected === "seo" ? null : selected} onSelect={onPreviewSelect} />}
         </div>
       </ScreenBody>
-
-      {dirty && (
-        <div className="studio-savebar" role="region" aria-label="Unsaved changes">
-          <Typography.Text strong>Unsaved changes</Typography.Text>
-          <Space>
-            <Button onClick={() => setPage(saved ?? EMPTY_PAGE)}>Discard</Button>
-            <Button onClick={save} loading={busy === "save"}>
-              Save draft
-            </Button>
-            <Button type="primary" onClick={publish} loading={busy === "publish"}>
-              Publish
-            </Button>
-          </Space>
-        </div>
-      )}
     </>
   );
 }

@@ -50,7 +50,7 @@ export default function AdminLoginPage() {
             New stories.
           </p>
           <p className="studio-login-panel-text">
-            Change the site&apos;s words, photos and films, add pieces to the catalogue, and answer every note written
+            Change the site&apos;s words, photos and videos, add pieces to the catalogue, and answer every note written
             to the house.
           </p>
         </div>

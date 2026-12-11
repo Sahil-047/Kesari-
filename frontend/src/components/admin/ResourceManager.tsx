@@ -258,7 +258,7 @@ export default function ResourceManager({ config }: { config: ResourceConfig }) 
       width: c.format === "image" ? 64 : undefined,
       render: (_: unknown, row: Row) => renderCell(getPath(row, c.key), c),
     })),
-    { key: "open", width: 40, align: "right" as const, render: () => <RightOutlined style={{ color: STUDIO.faint, fontSize: 12 }} /> },
+    { key: "open", width: 40, align: "right" as const, render: () => <RightOutlined style={{ color: STUDIO.faint, fontSize: 13 }} /> },
   ];
 
   const sections = fieldSections(config.fields);
@@ -365,7 +365,7 @@ export default function ResourceManager({ config }: { config: ResourceConfig }) 
         title={drawerTitle}
         destroyOnHidden
         extra={drawerWide ? <Typography.Text type="secondary">{config.title}</Typography.Text> : undefined}
-        styles={{ body: { background: STUDIO.subtle } }}
+        styles={{ body: { background: STUDIO.surface } }}
         footer={
           <Flex justify="space-between" align="center" gap={12} wrap>
             {!isNew ? (
@@ -385,7 +385,7 @@ export default function ResourceManager({ config }: { config: ResourceConfig }) 
             )}
             <Space wrap>
               <Button onClick={() => setEditing(null)}>Cancel</Button>
-              <Button type="primary" loading={saving} onClick={save}>
+              <Button className="studio-save" type="primary" loading={saving} onClick={save}>
                 {isNew ? `Create ${config.singular}` : "Save changes"}
               </Button>
             </Space>
@@ -402,7 +402,7 @@ export default function ResourceManager({ config }: { config: ResourceConfig }) 
                 title={section.title}
                 extra={
                   section.title === "Media" && uploadFolder ? (
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    <Typography.Text type="secondary" style={{ fontSize: 13 }}>
                       media/{uploadFolder}
                     </Typography.Text>
                   ) : undefined

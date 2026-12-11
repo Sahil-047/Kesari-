@@ -359,12 +359,6 @@ select.field {
   border: 0;
 }
 
-/* Arch crop for category tiles. */
-.arch {
-  border-radius: 999px 999px 0 0;
-  overflow: hidden;
-}
-
 /* Horizontal snap rails on mobile. */
 .snap-rail {
   display: flex;
@@ -563,4 +557,38 @@ html[data-header-hidden] {
   .follow-header {
     transition: none;
   }
+}
+
+/* The Studio's live preview: sections are targets to click, shown without entrance motion. */
+.page-preview [data-section] {
+  position: relative;
+  min-height: 24px;
+  cursor: pointer;
+}
+.page-preview [data-section] * {
+  cursor: pointer;
+}
+.page-preview [data-section]::after {
+  content: "";
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  box-shadow: inset 0 0 0 4px #111;
+  opacity: 0;
+  pointer-events: none;
+}
+.page-preview [data-section]:hover::after {
+  opacity: 0.45;
+}
+.page-preview [data-section]:empty::before,
+.page-preview-empty {
+  content: "Nothing to show here yet. Choose a product or photo.";
+  display: block;
+  padding: 64px 24px;
+  text-align: center;
+  color: var(--ink-muted, #6b5d57);
+}
+.page-preview .reveal {
+  opacity: 1;
+  transform: none;
 }

@@ -11,8 +11,12 @@
  *     security: [{ bearerAuth: [] }]
  *     parameters:
  *       - { in: query, name: status, schema: { type: string, enum: [active, draft, archived] } }
- *       - { in: query, name: search, description: "Matches product name, code, slug, or tag", schema: { type: string } }
+ *       - { in: query, name: search, description: "Every word must match the name, code, slug, or a tag", schema: { type: string } }
  *       - { in: query, name: tag, description: Exact internal tag, schema: { type: string, maxLength: 40 } }
+ *       - { in: query, name: tags, description: "Several exact tags; products must have all of them", schema: { type: array, items: { type: string, maxLength: 40 } } }
+ *       - { in: query, name: newArrival, schema: { type: boolean } }
+ *       - { in: query, name: minPrice, schema: { type: integer, minimum: 0 } }
+ *       - { in: query, name: maxPrice, schema: { type: integer, minimum: 0 } }
  *     responses:
  *       200: { description: "A page of products, each with its internal tags array" }
  *   post:
@@ -33,6 +37,32 @@
  *       - { in: query, name: q, description: Literal tag prefix, schema: { type: string, maxLength: 40 } }
  *     responses:
  *       200: { description: "Success envelope with data.tags as an array of strings" }
+ *
+ * /admin/products/tags/all:
+ *   get:
+ *     tags: [Studio]
+ *     summary: Every tag in use, with its number of products
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: "Array of { name, products }, A to Z" }
+ *
+ * /admin/products/tags/rename:
+ *   post:
+ *     tags: [Studio]
+ *     summary: Rename a tag on every product (merges into an existing tag)
+ *     description: Body is { from, to }. Requires catalogue edit permission.
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: "data.updated is the number of products changed" }
+ *
+ * /admin/products/tags/delete:
+ *   post:
+ *     tags: [Studio]
+ *     summary: Take a tag off every product
+ *     description: Body is { tag }. Requires catalogue edit permission.
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: "data.updated is the number of products changed" }
  *
  * /admin/products/bulk-tags:
  *   post:

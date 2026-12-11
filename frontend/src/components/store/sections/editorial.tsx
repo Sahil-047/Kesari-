@@ -2,6 +2,7 @@ import Link from "next/link";
 import Photo from "@/components/store/Photo";
 import Reveal from "@/components/store/Reveal";
 import SectionHeading from "@/components/store/SectionHeading";
+import SideRail from "@/components/store/SideRail";
 import ProductCard from "@/components/store/ProductCard";
 import { mediaUrl, str, type Section } from "@/lib/cms/sections";
 import type { Catalogue, Piece } from "@/lib/store/catalogue";
@@ -67,43 +68,55 @@ export function Hero({ s, first }: SectionProps) {
   );
 }
 
-/* 4 · Shop by category: arch tiles from the category master list. */
+/* 4 · Shop by category: photo tiles from the category master list. */
 export function Categories({ s, cat }: SectionProps) {
   // Tiles chosen in the Studio (category + image from Files); otherwise every top-level category.
   const chosen = s.blocks
     .map((b) => ({ c: cat.category(str(b.settings, "category")), image: mediaUrl(b.settings, "image") }))
     .filter((t): t is { c: NonNullable<typeof t.c>; image: string } => Boolean(t.c));
   const tiles = chosen.length ? chosen.map((t) => ({ ...t.c, image: t.image || t.c.image })) : cat.topCategories;
+  // A category without its own photo borrows the cover of its first product.
+  const cover = (slug: string) => cat.inCategory(slug).find((p) => p.images[0])?.images[0] ?? "";
+  // Up to four fill the row on desktop; more keep that size and scroll sideways.
+  const scrolls = tiles.length > 4;
+  const title = str(s.settings, "title", "Shop by category");
+  const cards = tiles.map((c, i) => (
+    <li key={c.slug} className={`w-[calc((100vw-2rem)/1.3)] ${scrolls ? "lg:w-[calc((100%-6rem)/4)]" : "lg:w-auto"}`}>
+      <Link href={`/shop/${c.slug}`} className="group block">
+        <div className="img-zoom relative overflow-hidden aspect-[3/4] bg-champagne">
+          <Photo src={c.image || cover(c.slug)} alt="" sizes="(min-width: 1024px) 25vw, 76vw" label={c.label} priority={i < 2} />
+          <span className="absolute inset-x-0 bottom-0 flex justify-center pb-6 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 max-lg:hidden">
+            <span className="btn btn-light pointer-events-none">Explore</span>
+          </span>
+        </div>
+        <p className="mt-4 text-center font-serif text-[1.45rem] text-burgundy transition-colors group-hover:text-rose">{c.label}</p>
+      </Link>
+    </li>
+  ));
   return (
     <section className="section" aria-labelledby={`${s.id}-t`}>
       <div className="container-x">
-        <SectionHeading eyebrow={str(s.settings, "eyebrow")} title={str(s.settings, "title", "Shop by category")} id={`${s.id}-t`} />
+        <SectionHeading align="center" eyebrow={str(s.settings, "eyebrow")} title={title} id={`${s.id}-t`} />
       </div>
       <Reveal>
-        <ul
-          className="snap-rail scroll-px-[var(--gutter)] px-[var(--gutter)] lg:mx-auto lg:grid lg:max-w-[1600px] lg:gap-8 lg:overflow-visible"
-          style={{ gridTemplateColumns: `repeat(${Math.min(tiles.length, 4)}, minmax(0, 1fr))` }}
-        >
-          {tiles.map((c, i) => (
-            <li key={c.slug} className="w-[calc((100vw-2rem)/1.3)] lg:w-auto">
-              <Link href={`/shop/${c.slug}`} className="group block">
-                <div className="arch img-zoom relative aspect-[3/4] bg-champagne">
-                  <Photo src={c.image} alt="" sizes="(min-width: 1024px) 25vw, 76vw" label={c.label} priority={i < 2} />
-                  <span className="absolute inset-x-0 bottom-0 flex justify-center pb-6 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 max-lg:hidden">
-                    <span className="btn btn-light pointer-events-none">Explore</span>
-                  </span>
-                </div>
-                <p className="mt-4 text-center font-serif text-[1.45rem] text-burgundy transition-colors group-hover:text-rose">{c.label}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {scrolls ? (
+          <SideRail label={title} className="lg:gap-8">
+            {cards}
+          </SideRail>
+        ) : (
+          <ul
+            className="snap-rail scroll-px-[var(--gutter)] px-[var(--gutter)] lg:mx-auto lg:grid lg:max-w-[1600px] lg:gap-8 lg:overflow-visible"
+            style={{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}
+          >
+            {cards}
+          </ul>
+        )}
       </Reveal>
     </section>
   );
 }
 
-/* 5 · Featured looks: one film, your own text beside. */
+/* 5 · Featured looks: one film, text beside (both can come from the chosen product). */
 export function FeaturedCollection({ s, first }: SectionProps) {
   // Everything here is set in the Studio: the film (from Files), eyebrow, heading, text, link.
   const video = mediaUrl(s.settings, "video");
@@ -112,7 +125,7 @@ export function FeaturedCollection({ s, first }: SectionProps) {
   const linkLabel = str(s.settings, "linkLabel");
   const large = Boolean(video);
   return (
-    <section className="section bg-champagne/45" aria-labelledby={`${s.id}-t`}>
+    <section className="section" aria-labelledby={`${s.id}-t`}>
       <div className="container-x grid gap-8 lg:grid-cols-12 lg:gap-12">
         {video ? (
           <div className="relative aspect-[4/5] overflow-hidden bg-champagne lg:col-span-7">
@@ -143,6 +156,12 @@ export function FeaturedCollection({ s, first }: SectionProps) {
 function railPieces(s: Section, cat: Catalogue): Piece[] {
   const count = Number(s.settings.count) || 8;
   switch (str(s.settings, "source", "curated")) {
+    case "chosen":
+      return (Array.isArray(s.settings.products) ? s.settings.products : [])
+        .map((slug) => cat.piece(String(slug)))
+        .filter((p): p is Piece => Boolean(p));
+    case "category":
+      return cat.inCategory(str(s.settings, "category")).slice(0, count);
     case "new":
       return cat.where((p) => p.isNew).slice(0, count);
     case "ready":
@@ -154,7 +173,16 @@ function railPieces(s: Section, cat: Catalogue): Piece[] {
   }
 }
 
-/* 6 · Product grid from a chosen source. */
+/** Where a grid's link leads when none is set: the list its products come from. */
+function railHref(s: Section) {
+  const own = str(s.settings, "linkHref");
+  if (own) return own;
+  const source = str(s.settings, "source");
+  if (source === "new") return "/whats-new";
+  return source === "category" && str(s.settings, "category") ? `/shop/${str(s.settings, "category")}` : "/shop";
+}
+
+/* 6 · Product grid: hand-picked, new arrivals, a category or everything. */
 export function ProductRail({ s, cat }: SectionProps) {
   const pieces = railPieces(s, cat);
   if (!pieces.length) return null;
@@ -166,7 +194,7 @@ export function ProductRail({ s, cat }: SectionProps) {
           eyebrow={str(s.settings, "eyebrow")}
           title={str(s.settings, "title", "Pieces")}
           id={`${s.id}-t`}
-          link={linkLabel ? { href: str(s.settings, "linkHref", "/shop"), label: linkLabel } : undefined}
+          link={linkLabel ? { href: railHref(s), label: linkLabel } : undefined}
         />
         <div className="grid grid-cols-2 gap-x-3 gap-y-10 lg:grid-cols-4 lg:gap-x-8 lg:gap-y-14">
           {pieces.map((p) => (
@@ -225,7 +253,7 @@ export function BridalJourney({ s, first }: SectionProps) {
 /* 8 · Craftsmanship: macro frames from the craft master list. */
 export function Craftsmanship({ s, cat }: SectionProps) {
   return (
-    <section className="section bg-champagne" aria-labelledby={`${s.id}-t`}>
+    <section className="section" aria-labelledby={`${s.id}-t`}>
       <div className="container-x">
         <SectionHeading eyebrow={str(s.settings, "eyebrow")} title={str(s.settings, "title", "Craftsmanship")} id={`${s.id}-t`} link={{ href: "/crafts", label: "Explore our crafts" }}>
           {str(s.settings, "intro")}
@@ -235,7 +263,7 @@ export function Craftsmanship({ s, cat }: SectionProps) {
         {cat.crafts.map((c) => (
           <li key={c.slug} className="w-[calc((100vw-2rem)/1.3)] lg:w-auto">
             <Link href={`/crafts/${c.slug}`} className="group block">
-              <div className="relative aspect-[3/4] overflow-hidden bg-ivory/50">
+              <div className="relative aspect-[3/4] overflow-hidden bg-champagne">
                 <Photo src={c.image} alt={`${c.name} embroidery, close-up`} sizes="(min-width: 1024px) 20vw, 76vw" label={c.name} className="transition-transform duration-500 group-hover:scale-[1.04]" />
                 <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgba(42,33,30,0.7),transparent)] p-4 pt-16 text-ivory transition-opacity duration-500 lg:can-hover:opacity-0 lg:group-hover:opacity-100 lg:group-focus-visible:opacity-100">
                   <p className="text-[0.95rem] leading-snug">{c.line}</p>
@@ -344,7 +372,7 @@ export function ImageWithText({ s, first }: SectionProps) {
 export function Cta({ s, first }: SectionProps) {
   const st = s.settings;
   return (
-    <section className="border-t border-hairline bg-champagne/45 py-16 text-center lg:py-24" aria-labelledby={`${s.id}-t`}>
+    <section className="border-t border-hairline py-16 text-center lg:py-24" aria-labelledby={`${s.id}-t`}>
       <div className="container-x max-w-2xl">
         <p className="eyebrow">{str(st, "eyebrow")}</p>
         <H first={first} id={`${s.id}-t`} className="display mt-3 text-[2.2rem] lg:text-[3rem]">

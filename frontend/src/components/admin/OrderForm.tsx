@@ -177,7 +177,7 @@ export default function OrderForm({
       size={drawerWide ? 800 : "100%"}
       className="studio-form-drawer"
       title={order ? `Order ${order.orderNumber}` : "Record a sale"}
-      styles={{ body: { background: "#fafaf9" } }}
+      styles={{ body: { background: "var(--studio-surface)" } }}
       extra={
         wa && (
           <Button icon={<WhatsAppOutlined />} href={wa} target="_blank" aria-label="WhatsApp">
@@ -204,7 +204,7 @@ export default function OrderForm({
           )}
           <Space wrap>
             <Button onClick={onClose}>Cancel</Button>
-            <Button type="primary" loading={saving} onClick={save}>
+            <Button className="studio-save" type="primary" loading={saving} onClick={save}>
               {order ? "Save order" : `Record sale · ${inr(total)}`}
             </Button>
           </Space>

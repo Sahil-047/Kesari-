@@ -6,24 +6,22 @@ import { api } from "@/lib/api/client";
 
 export const PRODUCT_TAG_MAX_LENGTH = 40;
 
-const normalizeTag = (tag: string) => tag.trim().replace(/\s+/g, " ").toLowerCase();
+export const normalizeTag = (tag: string) => tag.trim().replace(/\s+/g, " ").toLowerCase();
 const tagOptions = (tags: string[]) => tags.map((tag) => ({ label: tag, value: tag }));
 
 type Props = {
   id?: string;
   disabled?: boolean;
-  revision?: number;
 } & (
-  | { mode: "filter"; value?: string; onChange: (value?: string) => void }
   | { mode: "add"; value: string[]; onChange: (value: string[]) => void }
   | { mode: "remove"; value: string[]; onChange: (value: string[]) => void; available: string[] }
 );
 
-/** Tag entry and exact filtering share the same remote suggestions. */
+/** Tag entry with suggestions from the tags already in use. */
 export default function ProductTags(props: Props) {
-  const { id, mode, disabled, revision } = props;
+  const { id, mode, disabled } = props;
   const [search, setSearch] = useState("");
-  const [result, setResult] = useState<{ query: string; revision?: number; tags: string[]; failed: boolean }>();
+  const [result, setResult] = useState<{ query: string; tags: string[]; failed: boolean }>();
   const query = normalizeTag(search);
   const canSuggest = mode !== "remove" && !disabled && query.length <= PRODUCT_TAG_MAX_LENGTH;
 
@@ -32,17 +30,17 @@ export default function ProductTags(props: Props) {
     let current = true;
     const timer = setTimeout(() => {
       api.get<{ tags: string[] }>("/admin/products/tags", { q: query }).then(
-        ({ tags }) => { if (current) setResult({ query, revision, tags, failed: false }); },
-        () => { if (current) setResult({ query, revision, tags: [], failed: true }); },
+        ({ tags }) => { if (current) setResult({ query, tags, failed: false }); },
+        () => { if (current) setResult({ query, tags: [], failed: true }); },
       );
     }, query ? 200 : 0);
     return () => {
       current = false;
       clearTimeout(timer);
     };
-  }, [canSuggest, query, revision]);
+  }, [canSuggest, query]);
 
-  const suggestions = result?.query === query && result.revision === revision ? result : undefined;
+  const suggestions = result?.query === query ? result : undefined;
   const remote = {
     disabled,
     options: tagOptions(suggestions?.tags ?? []),
@@ -50,24 +48,6 @@ export default function ProductTags(props: Props) {
     notFoundContent: suggestions?.failed ? "Could not load tags" : "No matching tags",
     showSearch: { searchValue: search, onSearch: setSearch, filterOption: false as const },
   };
-
-  if (props.mode === "filter") {
-    return (
-      <Select<string>
-        {...remote}
-        id={id}
-        aria-label="Filter by tag"
-        allowClear
-        placeholder="All tags"
-        value={props.value}
-        onChange={(value) => {
-          props.onChange(value);
-          setSearch("");
-        }}
-        style={{ minWidth: 160 }}
-      />
-    );
-  }
 
   if (props.mode === "remove") {
     return (

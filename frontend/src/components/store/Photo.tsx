@@ -20,9 +20,10 @@ type Props = {
  * it falls back to a calm champagne panel instead of a broken image.
  */
 export default function Photo({ src, alt, sizes, priority, className = "", position, label }: Props) {
-  const [failed, setFailed] = useState(false);
+  // Remembers which file failed, so a different photo gets its own chance.
+  const [failed, setFailed] = useState<string | null>(null);
 
-  if (!src || failed) {
+  if (!src || failed === src) {
     return (
       <div
         role={alt ? "img" : undefined}
@@ -43,7 +44,7 @@ export default function Photo({ src, alt, sizes, priority, className = "", posit
       fill
       sizes={sizes}
       priority={priority}
-      onError={() => setFailed(true)}
+      onError={() => setFailed(src)}
       className={`object-cover bg-champagne ${className}`}
       style={position ? { objectPosition: position } : undefined}
     />

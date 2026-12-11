@@ -57,7 +57,7 @@ export const tokenStore = {
 type RequestOptions = {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
-  query?: Record<string, string | number | boolean | undefined>;
+  query?: Record<string, string | number | boolean | string[] | undefined>;
   auth?: boolean;
 };
 
@@ -69,7 +69,8 @@ const inflightGet = new Map<string, Promise<SendResult>>();
 async function send(path: string, { method = "GET", body, query, auth = true }: RequestOptions) {
   const url = new URL(API_URL + path);
   for (const [key, value] of Object.entries(query ?? {})) {
-    if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
+    if (Array.isArray(value)) value.forEach((v) => url.searchParams.append(key, v));
+    else if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
   }
 
   const token = auth ? tokenStore.get() : null;

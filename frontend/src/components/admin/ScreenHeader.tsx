@@ -24,7 +24,7 @@ export default function ScreenHeader({
     <div className="studio-screen-header">
       <Breadcrumb
         className="studio-screen-crumbs"
-        style={{ marginBottom: 10, fontSize: 12 }}
+        style={{ marginBottom: 10, fontSize: 13 }}
         items={[
           { title: <Link href="/admin">Studio</Link> },
           ...(crumbs ?? []).map((c) => ({ title: <Link href={c.href}>{c.label}</Link> })),

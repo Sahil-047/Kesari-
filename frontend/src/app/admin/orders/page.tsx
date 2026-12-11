@@ -37,7 +37,7 @@ const COLUMNS: TableColumnsType<ApiOrder> = [
       <>
         <Typography.Text strong>{o.customer.name}</Typography.Text>
         <br />
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        <Typography.Text type="secondary" style={{ fontSize: 13 }}>
           {o.customer.phone}
         </Typography.Text>
       </>

@@ -233,7 +233,7 @@ export function LibraryModal({
                 <Card key={m.id} hoverable size="small" onClick={() => toggle(m)} className={on ? "is-picked" : ""} cover={<Thumb media={m} size={150} />} styles={{ body: { padding: "6px 8px" } }}>
                   <Flex align="center" gap={6}>
                     {multiple && <Checkbox checked={on} />}
-                    <Typography.Text ellipsis style={{ fontSize: 12 }}>
+                    <Typography.Text ellipsis style={{ fontSize: 13 }}>
                       {m.alt || m.originalName}
                     </Typography.Text>
                   </Flex>
@@ -332,8 +332,8 @@ export default function MediaField({
           <Button icon={<FolderOpenOutlined />} onClick={() => setLibrary(true)}>
             Select from files
           </Button>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            New {kind === "video" ? "films" : "images"} are uploaded in{" "}
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+            New {kind === "video" ? "videos" : "images"} are uploaded in{" "}
             <a href="/admin/media" target="_blank" rel="noreferrer">
               Files
             </a>
@@ -356,7 +356,7 @@ export default function MediaField({
             <Flex vertical align="center" gap={6} style={{ padding: "6px 0" }}>
               <PlusOutlined />
               <Typography.Text>
-                Drop {kind === "video" ? "a film" : multiple ? "images or films" : "an image"} here, or click to upload
+                Drop {kind === "video" ? "a video" : multiple ? "images or videos" : "an image"} here, or click to upload
               </Typography.Text>
               <Button
                 size="small"

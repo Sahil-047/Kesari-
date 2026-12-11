@@ -63,7 +63,7 @@ export default function AppointmentBooking({
   };
 
   return (
-    <section id="stores" className="section scroll-mt-24 bg-champagne/45" aria-labelledby="stores-title">
+    <section id="stores" className="section scroll-mt-24" aria-labelledby="stores-title">
       <div className="container-x grid gap-12 lg:grid-cols-12 lg:gap-10">
         <div className="lg:col-span-5">
           <p className="eyebrow">Stores and appointments</p>
@@ -113,7 +113,7 @@ export default function AppointmentBooking({
         </div>
 
         <div className="lg:col-span-6 lg:col-start-7">
-          <div className="bg-ivory p-6 sm:p-10">
+          <div className="border border-hairline p-6 sm:p-10">
             {state === "sent" ? (
               <div role="status">
                 <p className="eyebrow">Request received</p>

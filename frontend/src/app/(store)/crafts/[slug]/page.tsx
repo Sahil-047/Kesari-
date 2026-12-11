@@ -34,7 +34,7 @@ async function Content({ params }: Props) {
         <div className="relative aspect-[4/5] lg:aspect-auto">
           <Photo src={c.image} alt={`${c.name}, close-up`} sizes="(min-width: 1024px) 50vw, 100vw" priority label={c.name} />
         </div>
-        <div className="flex items-center bg-champagne px-[var(--gutter)] py-14 lg:px-20">
+        <div className="flex items-center px-[var(--gutter)] py-14 lg:px-20">
           <div className="max-w-lg">
             <Link href="/crafts" className="eyebrow hover:!text-rose">
               Craftsmanship

@@ -322,7 +322,7 @@ export default function ProductEditorPage() {
               </FormField>
             </Panel>
 
-            <Panel title="Photos and films" action={<span className="pe-note">First image is the cover</span>}>
+            <Panel title="Photos and videos" action={<span className="pe-note">First image is the cover</span>}>
               <MediaField kind="any" multiple value={v.media} onChange={(m) => set("media", m as MediaRef[])} folder={`products/${v.slug || "new"}`} />
             </Panel>
 
@@ -455,10 +455,10 @@ export default function ProductEditorPage() {
               <div className="pe-savebar" role="region" aria-label="Save changes">
                 <span className="pe-savebar-text">{!canSave ? "Add a title to save" : isNew ? "New product, not saved yet" : "Unsaved changes"}</span>
                 <div className="pe-savebar-actions">
-                  <Button onClick={() => (isNew ? router.push("/admin/products") : setV(initial))} disabled={saving}>
+                  <Button className="studio-discard" onClick={() => (isNew ? router.push("/admin/products") : setV(initial))} disabled={saving}>
                     Discard
                   </Button>
-                  <Button type="primary" loading={saving} onClick={save} disabled={!canSave || tagsTooLong}>
+                  <Button className="studio-save" type="primary" loading={saving} onClick={save} disabled={!canSave || tagsTooLong}>
                     Save
                   </Button>
                 </div>

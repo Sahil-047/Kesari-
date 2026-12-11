@@ -59,7 +59,7 @@ const NAV: { heading?: string; items: NavItem[] }[] = [
       { href: "/admin/categories", label: "Categories", icon: <AppstoreOutlined /> },
       { href: "/admin/products", label: "Products", icon: <SkinOutlined /> },
       { href: "/admin/collections", label: "Collections", icon: <FileTextOutlined /> },
-      { href: "/admin/attributes", label: "Attributes", icon: <TagsOutlined /> },
+      { href: "/admin/tags", label: "Tags", icon: <TagsOutlined /> },
     ],
   },
   {
@@ -288,19 +288,19 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 items: [
                   { key: "who", label: user.email, disabled: true },
                   { type: "divider" },
-                  { key: "logout", icon: <LogoutOutlined />, label: "Sign out", danger: true },
+                  { key: "logout", icon: <LogoutOutlined />, label: "Log out", className: "studio-logout" },
                 ],
                 onClick: ({ key }) => key === "logout" && logout(),
               }}
             >
               <Button type="text" aria-label={`Account menu for ${user.name}`} style={{ height: 40, paddingInline: 8 }}>
-                <Avatar size={26} style={{ background: STUDIO.ink, fontSize: 11, fontWeight: 600 }}>
+                <Avatar size={26} style={{ background: STUDIO.ink, color: STUDIO.onInk, fontSize: 11, fontWeight: 600 }}>
                   {initials(user.name)}
                 </Avatar>
                 {!isMobile && (
                   <>
                     <span style={{ fontWeight: 500 }}>{user.name}</span>
-                    <Typography.Text type="secondary" style={{ fontSize: 12, textTransform: "capitalize", marginLeft: 6 }}>
+                    <Typography.Text type="secondary" style={{ fontSize: 13, textTransform: "capitalize", marginLeft: 6 }}>
                       {user.role}
                     </Typography.Text>
                   </>

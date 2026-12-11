@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import AppointmentBooking from "@/components/store/AppointmentBooking";
-import type { PageContent, Section } from "@/lib/cms/sections";
+import { resolveSection, type PageContent, type Section, type SourceProduct } from "@/lib/cms/sections";
 import { resolvePhoto, type Catalogue } from "@/lib/store/catalogue";
 import {
   BridalJourney,
@@ -44,16 +44,33 @@ function withLibraryPhotos(section: Section, frames?: Record<string, string>): S
   return swap(section) as Section;
 }
 
-/** Renders a CMS page's enabled sections in order; the first one carries the page's h1. */
-export default function Sections({ page, cat }: { page: PageContent; cat: Catalogue }) {
+/** A live product as the source of a section's blank fields. */
+function sourceOf(cat: Catalogue, slug: string): SourceProduct | undefined {
+  const p = cat.piece(slug);
+  return p && { slug: p.slug, name: p.name, image: p.images[0] ? { url: p.images[0], kind: "image" } : null, film: p.video ?? null };
+}
+
+/**
+ * Renders a CMS page's enabled sections in order; the first one carries the page's h1.
+ * `marked` wraps each section with its id, for the Studio's live preview.
+ */
+export default function Sections({ page, cat, marked = false }: { page: PageContent; cat: Catalogue; marked?: boolean }) {
   const sections = page.sections
     .filter((s) => s.enabled && RENDERERS[s.type])
+    .map((s) => resolveSection(s, (slug) => sourceOf(cat, slug)))
     .map((s) => withLibraryPhotos(s, cat.frames));
   return (
     <>
       {sections.map((s, i) => {
         const Render = RENDERERS[s.type];
-        return <Render key={s.id} s={s} cat={cat} first={i === 0} />;
+        const section = <Render key={s.id} s={s} cat={cat} first={i === 0} />;
+        return marked ? (
+          <div key={s.id} data-section={s.id}>
+            {section}
+          </div>
+        ) : (
+          section
+        );
       })}
     </>
   );

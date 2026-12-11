@@ -25,7 +25,7 @@ export function FieldLabel({ field }: { field: { label: string; hint?: string } 
         {field.label}
       </Typography.Text>
       {field.hint && (
-        <Typography.Text type="secondary" style={{ display: "block", fontSize: 12 }}>
+        <Typography.Text type="secondary" style={{ display: "block", fontSize: 13 }}>
           {field.hint}
         </Typography.Text>
       )}
@@ -256,7 +256,7 @@ const SITE_PAGES = [
  * Where a button leads: one of your products (active ones, opening the
  * product page), a category, or a site page. Stores the site path.
  */
-function LinkPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function LinkPicker({ value, onChange, placeholder = "Choose a product" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   const masters = useMasters();
   const options = [
     {
@@ -282,7 +282,7 @@ function LinkPicker({ value, onChange }: { value: string; onChange: (v: string) 
       showSearch
       optionFilterProp="label"
       loading={!masters}
-      placeholder="Choose a product"
+      placeholder={placeholder}
       value={value || undefined}
       onChange={(v) => onChange(v ?? "")}
       options={options}

@@ -19,6 +19,8 @@ import { bodyOf, paramOf, queryOf } from "../../util/helper/request.js";
 import { sendCreated, sendCursorPage, sendNoContent, sendSuccess } from "../../util/helper/response.js";
 import {
   bulkProductTagsSchema,
+  deleteProductTagSchema,
+  renameProductTagSchema,
   bulkStatusSchema,
   categorySchemas,
   collectionSchemas,
@@ -28,6 +30,8 @@ import {
   termKindQuery,
   termSchemas,
   type BulkProductTagsInput,
+  type DeleteProductTagInput,
+  type RenameProductTagInput,
   type BulkStatusInput,
   type ListProductsQuery,
   type ProductInput,
@@ -136,6 +140,23 @@ router.get(
   ...can(PermissionEnum.VIEW),
   validateRequest({ schema: productTagSuggestionsSchema, type: PayloadType.QUERY }),
   wrap(async (req, res) => sendSuccess(res, await ProductUseCase.tagSuggestions(queryOf<ProductTagSuggestionsQuery>(req).q))),
+);
+router.get(
+  "/admin/products/tags/all",
+  ...can(PermissionEnum.VIEW),
+  wrap(async (_req, res) => sendSuccess(res, await ProductUseCase.listTags())),
+);
+router.post(
+  "/admin/products/tags/rename",
+  ...can(PermissionEnum.EDIT),
+  validateRequest({ schema: renameProductTagSchema }),
+  wrap(async (req, res) => sendSuccess(res, await ProductUseCase.renameTag(bodyOf<RenameProductTagInput>(req)))),
+);
+router.post(
+  "/admin/products/tags/delete",
+  ...can(PermissionEnum.EDIT),
+  validateRequest({ schema: deleteProductTagSchema }),
+  wrap(async (req, res) => sendSuccess(res, await ProductUseCase.deleteTag(bodyOf<DeleteProductTagInput>(req)))),
 );
 router.post(
   "/admin/products/bulk-tags",
