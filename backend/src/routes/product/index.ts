@@ -18,16 +18,20 @@ import { PermissionEnum } from "../../util/enum/permission.enum.js";
 import { bodyOf, paramOf, queryOf } from "../../util/helper/request.js";
 import { sendCreated, sendCursorPage, sendNoContent, sendSuccess } from "../../util/helper/response.js";
 import {
+  bulkProductTagsSchema,
   bulkStatusSchema,
   categorySchemas,
   collectionSchemas,
   listProductsSchema,
+  productTagSuggestionsSchema,
   productSchemas,
   termKindQuery,
   termSchemas,
+  type BulkProductTagsInput,
   type BulkStatusInput,
   type ListProductsQuery,
   type ProductInput,
+  type ProductTagSuggestionsQuery,
 } from "../../validator/catalogueSchema.js";
 import { idParams } from "../../validator/commonSchema.js";
 
@@ -126,6 +130,18 @@ router.post(
   ...can(PermissionEnum.EDIT),
   validateRequest({ schema: bulkStatusSchema }),
   wrap(async (req, res) => sendSuccess(res, await ProductUseCase.bulkStatus(bodyOf<BulkStatusInput>(req)))),
+);
+router.get(
+  "/admin/products/tags",
+  ...can(PermissionEnum.VIEW),
+  validateRequest({ schema: productTagSuggestionsSchema, type: PayloadType.QUERY }),
+  wrap(async (req, res) => sendSuccess(res, await ProductUseCase.tagSuggestions(queryOf<ProductTagSuggestionsQuery>(req).q))),
+);
+router.post(
+  "/admin/products/bulk-tags",
+  ...can(PermissionEnum.EDIT),
+  validateRequest({ schema: bulkProductTagsSchema }),
+  wrap(async (req, res) => sendSuccess(res, await ProductUseCase.bulkTags(bodyOf<BulkProductTagsInput>(req)))),
 );
 router.get(
   "/admin/products/:id",

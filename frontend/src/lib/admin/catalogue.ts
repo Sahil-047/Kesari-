@@ -74,6 +74,7 @@ export type AdminProduct = {
   description: string;
   details: string[];
   media: MediaRef[];
+  tags: string[];
   crafts: string[];
   occasions: string[];
   fabrics: string[];

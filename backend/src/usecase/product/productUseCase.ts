@@ -1,4 +1,4 @@
-import type { FilterQuery } from "mongoose";
+import { trusted, type FilterQuery } from "mongoose";
 import { revalidateStorefront } from "../../lib/storefront/revalidate.js";
 import CategoryModel from "../../model/category.model.js";
 import CategoryUseCase from "../category/categoryUseCase.js";
@@ -8,10 +8,10 @@ import { CacheTag } from "../../util/enum/catalogue.enum.js";
 import { ProductStatusEnum } from "../../util/enum/product.enum.js";
 import CustomError from "../../util/helper/customError.js";
 import { cursorPaginate } from "../../util/helper/paginate.js";
-import { inList, searchFilter } from "../../util/helper/regex.js";
+import { escapeRegex, inList, searchFilter } from "../../util/helper/regex.js";
 import { resolveSlug } from "../../util/helper/slug.js";
 import type { IProduct } from "../../util/interface/catalogue.interface.js";
-import type { BulkStatusInput, ListProductsQuery, ProductInput } from "../../validator/catalogueSchema.js";
+import type { BulkProductTagsInput, BulkStatusInput, ListProductsQuery, ProductInput } from "../../validator/catalogueSchema.js";
 
 /** Splits a PATCH body into $set and $unset (null clears an optional field). */
 function toUpdate(input: Record<string, unknown>) {
@@ -44,7 +44,8 @@ class ProductUseCase {
       // A top-level category includes its subcategories.
       ...(query.category && { category: inList(await CategoryUseCase.withChildren(query.category)) }),
       ...(query.availability && { availability: query.availability }),
-      ...(query.search && searchFilter(["name", "code", "slug"], query.search)),
+      ...(query.tag && { tags: query.tag }),
+      ...(query.search && searchFilter(["name", "code", "slug", "tags"], query.search)),
     };
     return cursorPaginate(ProductModel, {
       filter,
@@ -55,6 +56,19 @@ class ProductUseCase {
     });
   }
 
+  async tagSuggestions(query = "") {
+    const prefix = { tags: { $regex: `^${escapeRegex(query)}` } };
+    const rows = await ProductModel.aggregate<{ _id: string }>([
+      ...(query ? [{ $match: prefix }] : []),
+      { $unwind: "$tags" },
+      ...(query ? [{ $match: prefix }] : []),
+      { $group: { _id: "$tags" } },
+      { $sort: { _id: 1 } },
+      { $limit: 20 },
+    ]).exec();
+    return { tags: rows.map((row) => row._id) };
+  }
+
   get(id: string) {
     return this.getOrThrow(id);
   }
@@ -62,7 +76,7 @@ class ProductUseCase {
   async create(input: ProductInput) {
     await this.assertCategory(input.category);
     const slug = await resolveSlug(ProductModel, { explicit: input.slug, source: input.name ?? "" });
-    const created = await ProductModel.create({ ...input, slug });
+    const created = await ProductModel.create({ ...input, slug, tags: [...new Set(input.tags)] });
     revalidateStorefront(CacheTag.CATALOGUE);
     return created;
   }
@@ -73,7 +87,8 @@ class ProductUseCase {
     if (input.slug && input.slug !== product.slug) {
       input.slug = await resolveSlug(ProductModel, { explicit: input.slug, source: product.name, excludeId: id });
     }
-    const updated = await ProductModel.findByIdAndUpdate(id, toUpdate(input), {
+    const tags = input.tags === undefined ? undefined : [...new Set(input.tags)];
+    const updated = await ProductModel.findByIdAndUpdate(id, toUpdate({ ...input, tags }), {
       new: true,
       runValidators: true,
     }).exec();
@@ -98,6 +113,21 @@ class ProductUseCase {
     const result = await ProductModel.updateMany({ _id: inList(ids) }, { $set: { status } }).exec();
     revalidateStorefront(CacheTag.CATALOGUE);
     return { updated: result.modifiedCount };
+  }
+
+  async bulkTags({ ids, operation, tags }: BulkProductTagsInput) {
+    const uniqueIds = [...new Set(ids.map((id) => id.toLowerCase()))];
+    const uniqueTags = [...new Set(tags)];
+    const selected = { _id: inList(uniqueIds) };
+    const adding = operation === "add";
+    const membership = adding ? trusted({ $not: { $all: uniqueTags } }) : inList(uniqueTags);
+    const update = adding
+      ? { $addToSet: { tags: { $each: uniqueTags } } }
+      : { $pull: { tags: { $in: uniqueTags } } };
+
+    const matched = await ProductModel.countDocuments(selected).exec();
+    const result = await ProductModel.updateMany({ ...selected, tags: membership }, update).exec();
+    return { requested: uniqueIds.length, matched, changed: result.modifiedCount };
   }
 
   async remove(id: string) {

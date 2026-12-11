@@ -10,21 +10,60 @@
  *     summary: Every product, inactive included
  *     security: [{ bearerAuth: [] }]
  *     parameters:
- *       - { in: query, name: status, schema: { type: string, enum: [active, inactive] } }
- *       - { in: query, name: search, schema: { type: string } }
+ *       - { in: query, name: status, schema: { type: string, enum: [active, draft, archived] } }
+ *       - { in: query, name: search, description: "Matches product name, code, slug, or tag", schema: { type: string } }
+ *       - { in: query, name: tag, description: Exact internal tag, schema: { type: string, maxLength: 40 } }
  *     responses:
- *       200: { description: A page of products }
+ *       200: { description: "A page of products, each with its internal tags array" }
  *   post:
  *     tags: [Studio]
  *     summary: Create a product (slug generated from the name when omitted)
+ *     description: Accepts an optional tags array of strings up to 40 characters each. Tags default to an empty array.
  *     security: [{ bearerAuth: [] }]
  *     responses:
  *       201: { description: Created }
  *
+ * /admin/products/tags:
+ *   get:
+ *     tags: [Studio]
+ *     summary: Suggest existing internal product tags
+ *     description: Requires catalogue view permission. Returns up to 20 distinct tags in alphabetical order.
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - { in: query, name: q, description: Literal tag prefix, schema: { type: string, maxLength: 40 } }
+ *     responses:
+ *       200: { description: "Success envelope with data.tags as an array of strings" }
+ *
+ * /admin/products/bulk-tags:
+ *   post:
+ *     tags: [Studio]
+ *     summary: Add or remove tags on selected products
+ *     description: Requires catalogue edit permission.
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [ids, operation, tags]
+ *             properties:
+ *               ids: { type: array, minItems: 1, maxItems: 200, items: { type: string } }
+ *               operation: { type: string, enum: [add, remove] }
+ *               tags: { type: array, minItems: 1, items: { type: string, minLength: 1, maxLength: 40 } }
+ *     responses:
+ *       200: { description: "Success envelope with data.requested, data.matched, and data.changed product counts" }
+ *
  * /admin/products/{id}:
  *   parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
  *   get: { tags: [Studio], summary: One product, security: [{ bearerAuth: [] }], responses: { 200: { description: OK } } }
- *   patch: { tags: [Studio], summary: Update a product, security: [{ bearerAuth: [] }], responses: { 200: { description: OK } } }
+ *   patch:
+ *     tags: [Studio]
+ *     summary: Update a product
+ *     description: Omit tags to preserve existing assignments, or send an empty tags array to clear them.
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: OK }
  *   delete: { tags: [Studio], summary: Delete a product, security: [{ bearerAuth: [] }], responses: { 204: { description: Deleted } } }
  *
  * /admin/enquiries:

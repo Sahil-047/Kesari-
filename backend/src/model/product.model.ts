@@ -54,6 +54,7 @@ const productSchema = new Schema<IProduct>(
     description: { type: String, default: "", maxlength: 4000 },
     details: { type: [String], default: [] },
     media: { type: [mediaRefSchema], default: [] },
+    tags: { type: [String], default: [], index: true },
     crafts: termRefs,
     occasions: termRefs,
     fabrics: termRefs,

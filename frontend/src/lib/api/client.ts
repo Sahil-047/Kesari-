@@ -112,9 +112,10 @@ async function send(path: string, { method = "GET", body, query, auth = true }: 
 
   if (getKey) {
     inflightGet.set(getKey, run);
-    run.finally(() => {
+    const clear = () => {
       if (inflightGet.get(getKey) === run) inflightGet.delete(getKey);
-    });
+    };
+    void run.then(clear, clear);
   }
 
   return run;
