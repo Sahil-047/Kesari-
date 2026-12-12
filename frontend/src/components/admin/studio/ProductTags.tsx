@@ -8,6 +8,7 @@ export const PRODUCT_TAG_MAX_LENGTH = 40;
 
 export const normalizeTag = (tag: string) => tag.trim().replace(/\s+/g, " ").toLowerCase();
 const tagOptions = (tags: string[]) => tags.map((tag) => ({ label: tag, value: tag }));
+const tagInput = { input: <input autoComplete="off" data-bwignore /> };
 
 type Props = {
   id?: string;
@@ -21,6 +22,7 @@ type Props = {
 export default function ProductTags(props: Props) {
   const { id, mode, disabled } = props;
   const [search, setSearch] = useState("");
+  const [open, setOpen] = useState(false);
   const [result, setResult] = useState<{ query: string; tags: string[]; failed: boolean }>();
   const query = normalizeTag(search);
   const canSuggest = mode !== "remove" && !disabled && query.length <= PRODUCT_TAG_MAX_LENGTH;
@@ -54,6 +56,7 @@ export default function ProductTags(props: Props) {
       <Select<string[]>
         id={id}
         aria-label="Tags to remove"
+        components={tagInput}
         mode="multiple"
         showSearch
         disabled={disabled}
@@ -71,7 +74,15 @@ export default function ProductTags(props: Props) {
       {...remote}
       id={id}
       aria-label="Tags"
+      components={tagInput}
       mode="tags"
+      open={open}
+      onOpenChange={setOpen}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !event.nativeEvent.isComposing && (open || query)) {
+          setOpen(false);
+        }
+      }}
       tokenSeparators={[","]}
       status={props.value.some((tag) => tag.length > PRODUCT_TAG_MAX_LENGTH) ? "error" : undefined}
       placeholder="Type a tag and press Enter"
