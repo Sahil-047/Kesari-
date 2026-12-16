@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Sections from "@/components/store/sections/Sections";
+import World from "@/components/store/sections/World";
 import { getCatalogue, getPage } from "@/lib/store/data";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -10,5 +10,5 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Composed in the Studio (Pages → World of Kesari). */
 export default async function WorldPage() {
   const [cat, page] = await Promise.all([getCatalogue(), getPage("world-of-kesari")]);
-  return <Sections page={page} cat={cat} />;
+  return <World page={page} cat={cat} />;
 }

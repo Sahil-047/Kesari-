@@ -24,7 +24,7 @@ function matches(pieces: Piece[], q: string) {
 /** Search field with instant results; Enter opens the full listing. */
 export default function SearchPanel({ onNavigate, autoFocus }: { onNavigate?: () => void; autoFocus?: boolean }) {
   const [q, setQ] = useState("");
-  const { pieces, topCategories: CATEGORIES } = useCatalogue();
+  const { pieces } = useCatalogue();
   const results = useMemo(() => matches(pieces, q).slice(0, 6), [pieces, q]);
   const router = useRouter();
   const { price } = useStore();
@@ -78,16 +78,7 @@ export default function SearchPanel({ onNavigate, autoFocus }: { onNavigate?: ()
             Nothing matches “{q}”. Try a fabric, a colour or a category.
           </p>
         )
-      ) : (
-        <div className="mt-6 flex flex-wrap gap-x-6 gap-y-1">
-          <span className="eyebrow w-full pb-1">Popular</span>
-          {CATEGORIES.map((c) => (
-            <Link key={c.slug} href={`/shop/${c.slug}`} onClick={onNavigate} className="text-link">
-              {c.label}
-            </Link>
-          ))}
-        </div>
-      )}
+      ) : null}
     </div>
   );
 }

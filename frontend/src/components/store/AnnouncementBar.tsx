@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/context/CatalogueContext";
 import { useStore } from "@/context/StoreContext";
+import { NAV_TYPE } from "@/lib/store/shopFont";
 
 /**
  * 1 · Slim ivory-on-burgundy bar; rotates the CMS messages (Pages → Site
@@ -46,7 +47,7 @@ export default function AnnouncementBar() {
 
   return (
     <div
-      className="relative z-50 bg-burgundy text-ivory"
+      className={`${NAV_TYPE} relative z-50 bg-burgundy text-ivory`}
       style={{ height: "var(--announce-h)" }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -82,7 +83,7 @@ export default function AnnouncementBar() {
           <p
             key={n}
             aria-hidden={n !== i}
-            className="flex h-full w-full items-center justify-center px-4 text-center text-[0.72rem] font-semibold uppercase tracking-[0.18em]"
+            className="flex h-full w-full items-center justify-center px-4 text-center text-[0.8125rem]"
           >
             {m.href ? (
               m.href === "#country" ? (

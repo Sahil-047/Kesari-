@@ -99,9 +99,6 @@ async function Content({ params }: Props) {
                 {craft.name}
               </h2>
               <p className="lede mt-4 max-w-lg">{craft.story}</p>
-              <Link href={`/crafts/${craft.slug}`} className="text-link mt-4">
-                About {craft.name.toLowerCase()}
-              </Link>
             </Reveal>
           </div>
         </section>

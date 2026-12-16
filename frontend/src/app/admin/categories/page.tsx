@@ -2,6 +2,7 @@
 
 import MasterList from "@/components/admin/studio/MasterList";
 import StatusTag from "@/components/admin/StatusTag";
+import { VIDEO_FOCUS } from "@/lib/cms/sections";
 
 /** Step 1 of the catalogue: the category master list every product is added under. */
 export default function CategoriesPage() {
@@ -19,7 +20,7 @@ export default function CategoriesPage() {
           { key: "department", label: "Department", render: (r) => (r.department === "men" ? "Menswear" : "Womenswear") },
           { key: "status", label: "Status", render: (r) => <StatusTag tone={r.isActive ? "solid" : "muted"}>{r.isActive ? "Visible" : "Hidden"}</StatusTag> },
         ],
-        defaults: { department: "women", isActive: true, description: "", parent: null },
+        defaults: { department: "women", isActive: true, description: "", parent: null, videoFocus: "middle" },
         fields: [
           { name: "name", label: "Name", type: "text" },
           { name: "slug", label: "URL handle", type: "slug" },
@@ -35,6 +36,8 @@ export default function CategoriesPage() {
           },
           { name: "description", label: "Short description", type: "textarea" },
           { name: "image", label: "Tile image", type: "image" },
+          { name: "video", label: "Video at the top of its page", type: "video", hint: "Wide, 16:9" },
+          { name: "videoFocus", label: "Part of the video to keep in view", type: "select", options: VIDEO_FOCUS },
           { name: "isActive", label: "Visible on the site", type: "boolean" },
         ],
       }}

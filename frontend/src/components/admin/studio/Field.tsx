@@ -247,7 +247,6 @@ const SITE_PAGES = [
   { value: "/menswear", label: "Menswear" },
   { value: "/weddings", label: "Weddings" },
   { value: "/world-of-kesari", label: "World of Kesari" },
-  { value: "/crafts", label: "Craftsmanship" },
   { value: "/appointments", label: "Book an appointment" },
   { value: "/client-care", label: "Client care" },
 ];

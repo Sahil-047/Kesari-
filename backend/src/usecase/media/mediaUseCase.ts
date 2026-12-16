@@ -21,6 +21,7 @@ import type { ListMediaQuery, UpdateMediaInput, UploadMediaInput } from "../../v
 const REF_PATHS = [
   [ProductModel, "media"],
   [CategoryModel, "image"],
+  [CategoryModel, "video"],
   [TermModel, "image"],
   [CollectionModel, "hero"],
   [CollectionModel, "heroVideo"],

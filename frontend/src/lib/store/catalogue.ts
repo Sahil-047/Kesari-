@@ -39,6 +39,8 @@ export type Piece = {
   details?: string[];
   /** Image URLs in display order; the first is the cover. */
   images: string[];
+  /** Those of `images` that are wider than tall. */
+  wide?: string[];
   video?: Media;
   status: Status;
   colour?: string;
@@ -61,8 +63,14 @@ export type Category = {
   parent?: string;
   gender: "women" | "men";
   image: string;
+  /** 16:9 film across the top of the category page. */
+  video?: string;
+  videoFocus?: string;
   note: string;
 };
+
+/** One label in the row above the pieces on a shop page. */
+export type ShopLink = { href: string; label: string; current?: boolean };
 
 export type Look = { image: string; piece: string; caption?: string };
 
@@ -82,7 +90,6 @@ export type Collection = {
 
 export type Craft = { slug: string; name: string; line: string; story: string; image: string };
 
-export type Store = { city: string; name: string; address: string; hours: string; mapsQuery: string };
 
 export type CatalogueData = {
   categories: Category[];
@@ -123,6 +130,8 @@ export type ApiCatalogue = {
     department: "women" | "men";
     description: string;
     image: ApiMedia;
+    video?: ApiMedia;
+    videoFocus?: string;
   }[];
   terms: { crafts: ApiTerm[]; occasions: ApiTerm[]; colours: ApiTerm[]; fabrics: ApiTerm[] };
   collections: {
@@ -179,6 +188,8 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       ...(c.parent && { parent: c.parent }),
       gender: c.department,
       image: photo(c.image?.url),
+      video: photo(c.video?.url) || undefined,
+      videoFocus: c.videoFocus,
       note: c.description,
     })),
     crafts: api.terms.crafts.map((c) => ({
@@ -213,6 +224,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       description: p.description,
       details: p.details,
       images: p.media.filter((m) => m.kind === "image").map((m) => photo(m.url)).filter(Boolean),
+      wide: p.media.filter((m) => m.kind === "image" && (m.width ?? 0) > (m.height ?? 0)).map((m) => photo(m.url)).filter(Boolean),
       video: p.media.find((m) => m.kind === "video" && photo(m.url)),
       status: p.availability,
       colour: p.colour ? colour.get(p.colour) : undefined,
@@ -248,18 +260,37 @@ export function createCatalogue(data: CatalogueData) {
   /** A category's own slug plus its subcategories' slugs. */
   const branch = (slug: string) => new Set([slug, ...children(slug).map((c) => c.slug)]);
 
+  const topCategories = data.categories.filter((c) => !c.parent);
+  const inCategory = (slug: string) => {
+    const slugs = branch(slug);
+    return data.pieces.filter((p) => slugs.has(p.category));
+  };
+
+  /**
+   * The row of categories shown on the Shop page and on every category page,
+   * with the open one marked. Inside a branch (a category with subcategories)
+   * it lists that branch; "All" then leads to the whole branch.
+   */
+  const shopNav = (slug?: string): ShopLink[] => {
+    const open = data.categories.find((c) => c.slug === slug);
+    const top = open?.parent ?? (open && children(open.slug).length ? open.slug : undefined);
+    const list = top ? children(top) : topCategories.filter((c) => inCategory(c.slug).length > 0 || c.slug === slug);
+    return [
+      { href: top ? `/shop/${top}` : "/shop", label: "All", current: top ? slug === top : !slug },
+      ...list.map((c) => ({ href: `/shop/${c.slug}`, label: c.label, current: c.slug === slug })),
+    ];
+  };
+
   return {
     ...data,
+    shopNav,
     /** Library URL for a CMS/settings photo, or "" when the library does not have it. */
     photo: (url?: string) => resolvePhoto(url, data.frames),
     /** Top-level categories only (navigation tiles, search shortcuts). */
-    topCategories: data.categories.filter((c) => !c.parent),
+    topCategories,
     children,
     /** Pieces in a category, including its subcategories. */
-    inCategory: (slug: string) => {
-      const slugs = branch(slug);
-      return data.pieces.filter((p) => slugs.has(p.category));
-    },
+    inCategory,
     piece: (slugOrCode: string) => {
       const key = slugOrCode.toLowerCase();
       return bySlug.get(key) ?? byCode.get(key);
@@ -280,7 +311,9 @@ export function createCatalogue(data: CatalogueData) {
       const others = data.pieces.filter((p) => p.slug !== piece.slug);
       const same = others.filter((p) => p.collection && p.collection === piece.collection);
       const cat = others.filter((p) => p.category === piece.category && !same.includes(p));
-      return [...same, ...cat].slice(0, count);
+      // A small category is filled up with the rest of the house.
+      const rest = others.filter((p) => !same.includes(p) && !cat.includes(p));
+      return [...same, ...cat, ...rest].slice(0, count);
     },
   };
 }
@@ -289,30 +322,8 @@ export type Catalogue = ReturnType<typeof createCatalogue>;
 
 /* -------------------------------------------------------------- reference */
 
-/** Placeholder until store addresses are confirmed by the house. */
-export const STORES: Store[] = [
-  {
-    city: "Ahmedabad",
-    name: "Kesari Atelier",
-    address: "Flagship atelier · address to be confirmed",
-    hours: "By appointment, Tuesday to Sunday",
-    mapsQuery: "Kesari by Bhumika Patel Ahmedabad",
-  },
-  {
-    city: "Mumbai",
-    name: "Private sittings",
-    address: "Trunk shows and home sittings · dates to be confirmed",
-    hours: "By appointment",
-    mapsQuery: "Mumbai",
-  },
-  {
-    city: "Video consultation",
-    name: "Anywhere in the world",
-    address: "A styled sitting over video with the atelier team",
-    hours: "Scheduled in your time zone",
-    mapsQuery: "",
-  },
-];
+/** Pieces a listing shows at a time: two full turns of its four-then-three rows. */
+export const LISTING_PAGE = 14;
 
 export const garmentLabel = (value: string) => value.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 

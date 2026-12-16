@@ -28,7 +28,7 @@ const SECTIONS = [
     id: "sizing",
     title: "Sizing and custom fits",
     body: [
-      "Each product page carries an indicative size guide. Between sizes, choose Custom size and the atelier will take your measurements in person or over video before cutting.",
+      "Each product page carries an indicative size guide. Between sizes, choose Custom size and the atelier will take your measurements over video before cutting.",
     ],
   },
   {

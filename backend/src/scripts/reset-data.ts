@@ -74,7 +74,7 @@ async function main() {
     logger.info("Collection emptied", { collection: n, deleted: r.deletedCount });
   }
 
-  await revalidateStorefront("catalogue", "page:site", "page:home", "page:weddings", "page:world-of-kesari");
+  await revalidateStorefront("catalogue", "page:site", "page:home", "page:shop", "page:new-arrivals", "page:weddings", "page:world-of-kesari");
   logger.info("Reset complete", { keptUsers: users });
 }
 

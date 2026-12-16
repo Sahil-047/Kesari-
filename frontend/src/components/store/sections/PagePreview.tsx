@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
-import type { PageContent } from "@/lib/cms/sections";
+import ListingPage from "@/components/store/ListingPage";
+import { type PageContent, type PageSlug } from "@/lib/cms/sections";
 import type { Catalogue } from "@/lib/store/catalogue";
 import Sections from "./Sections";
+import Weddings from "./Weddings";
+import World from "./World";
 
 /** The page as visitors will see it; a click on a section selects it in the Studio instead of following links. */
-export default function PagePreview({ page, cat, selected, onSelect }: { page: PageContent; cat: Catalogue; selected: string | null; onSelect: (id: string) => void }) {
+export default function PagePreview({ slug, page, cat, selected, onSelect }: { slug: PageSlug; page: PageContent; cat: Catalogue; selected: string | null; onSelect: (id: string) => void }) {
   const ref = useRef<HTMLElement>(null);
   const shown = useRef<string | null>(null);
 
@@ -34,7 +37,21 @@ export default function PagePreview({ page, cat, selected, onSelect }: { page: P
   return (
     <main ref={ref} className="page-preview" onClickCapture={onClick} style={{ "--announce-h": "0px", "--header-h": "0px" } as CSSProperties}>
       {selected && <style>{`[data-section="${CSS.escape(selected)}"]::after{opacity:1}`}</style>}
-      {page.sections.some((s) => s.enabled) ? <Sections page={page} cat={cat} marked /> : <p className="page-preview-empty">Add a section to start the page</p>}
+      {slug === "shop" ? (
+        <>
+          <Sections page={page} cat={cat} marked />
+          <ListingPage title="All pieces" lockCategory nav={cat.shopNav()} pieces={cat.pieces} />
+        </>
+      ) : slug === "new-arrivals" ? (
+        <>
+          <Sections page={page} cat={cat} marked />
+          <ListingPage title="New arrivals" pieces={cat.where((p) => p.isNew)} />
+        </>
+      ) : slug === "weddings" && page.sections.some((s) => s.enabled) ? (
+        <Weddings page={page} cat={cat} marked />
+      ) : slug === "world-of-kesari" && page.sections.some((s) => s.enabled) ? (
+        <World page={page} cat={cat} marked />
+      ) : page.sections.some((s) => s.enabled) ? <Sections page={page} cat={cat} marked /> : <p className="page-preview-empty">Add a section to start the page</p>}
     </main>
   );
 }

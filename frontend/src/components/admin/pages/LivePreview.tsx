@@ -8,7 +8,7 @@ import PagePreview from "@/components/store/sections/PagePreview";
 import { CatalogueProvider } from "@/context/CatalogueContext";
 import { StoreProvider } from "@/context/StoreContext";
 import { api } from "@/lib/api/client";
-import { EMPTY_PAGE, type PageContent } from "@/lib/cms/sections";
+import { EMPTY_PAGE, type PageContent, type PageSlug } from "@/lib/cms/sections";
 import { createCatalogue, fromApi, type ApiCatalogue, type CatalogueData } from "@/lib/store/catalogue";
 import { siteSettings } from "@/lib/store/site";
 
@@ -35,7 +35,7 @@ async function dress(doc: Document) {
  * only gives them a screen width of their own), so there is no second page to
  * load or wait for.
  */
-export default function LivePreview({ page, selected, onSelect }: { page: PageContent; selected: string | null; onSelect: (id: string) => void }) {
+export default function LivePreview({ slug, page, selected, onSelect }: { slug: PageSlug; page: PageContent; selected: string | null; onSelect: (id: string) => void }) {
   const [device, setDevice] = useState<keyof typeof WIDTH>("desktop");
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [body, setBody] = useState<HTMLElement | null>(null);
@@ -116,7 +116,7 @@ export default function LivePreview({ page, selected, onSelect }: { page: PageCo
           createPortal(
             <CatalogueProvider data={store.data} site={siteSettings(store.site)}>
               <StoreProvider>
-                <PagePreview page={page} cat={cat} selected={selected} onSelect={onSelect} />
+                <PagePreview slug={slug} page={page} cat={cat} selected={selected} onSelect={onSelect} />
               </StoreProvider>
             </CatalogueProvider>,
             body,

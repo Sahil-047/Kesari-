@@ -71,6 +71,8 @@ class StorefrontUseCase {
         department: c.department,
         description: c.description,
         image: media(c.image),
+        video: media(c.video),
+        videoFocus: c.videoFocus ?? "middle",
         seo: c.seo ?? null,
       })),
       terms: {

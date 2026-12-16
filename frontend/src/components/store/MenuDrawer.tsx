@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { useCatalogue } from "@/context/CatalogueContext";
 import { resolveNav } from "@/lib/store/navigation";
+import { NAV_TYPE } from "@/lib/store/shopFont";
 import CountrySelect from "./CountrySelect";
 import SearchPanel from "./SearchPanel";
-import { CloseIcon } from "./icons";
+import { CloseIcon, HeartIcon } from "./icons";
 
 /** Mobile drawer: search first, then the six sections as accordions, then Book Appointment. */
 export default function MenuDrawer({ onClose }: { onClose: () => void }) {
@@ -31,7 +32,7 @@ export default function MenuDrawer({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="Menu">
+    <div className={`${NAV_TYPE} fixed inset-0 z-[70]`} role="dialog" aria-modal="true" aria-label="Menu">
       <button
         type="button"
         aria-label="Close menu"
@@ -61,12 +62,12 @@ export default function MenuDrawer({ onClose }: { onClose: () => void }) {
         </div>
 
         <nav aria-label="Main" className="px-4">
-          <ul className="border-t border-hairline">
+          <ul>
             {nav.map((s) => (
               <li key={s.label} className="border-b border-hairline">
                 {s.columns && s.label !== "Weddings" && s.label !== "World of Kesari" ? (
                   <details className="acc">
-                    <summary className="font-serif text-[1.35rem] text-burgundy">{s.label}</summary>
+                    <summary className="text-[1.25rem] text-burgundy">{s.label}</summary>
                     <div className="space-y-5 pb-5">
                       {s.columns.map((col) => (
                         <div key={col.title}>
@@ -92,7 +93,7 @@ export default function MenuDrawer({ onClose }: { onClose: () => void }) {
                   <Link
                     href={s.href}
                     onClick={onClose}
-                    className="flex min-h-[3.25rem] items-center font-serif text-[1.35rem] text-burgundy hover:text-rose"
+                    className="flex min-h-[3.25rem] items-center text-[1.25rem] text-burgundy hover:text-rose"
                   >
                     {s.label}
                   </Link>
@@ -107,10 +108,11 @@ export default function MenuDrawer({ onClose }: { onClose: () => void }) {
             Book Appointment
           </Link>
           <div className="flex items-center justify-between">
-            <Link href="/wishlist" onClick={onClose} className="text-link">
-              Wishlist
+            <Link href="/wishlist" onClick={onClose} className="-ml-1 inline-flex min-h-11 items-center gap-2 px-1 text-[0.75rem] text-ink-muted transition-colors hover:text-rose">
+              <HeartIcon className="h-5 w-5 text-burgundy" />
+              Your wishlist
             </Link>
-            <CountrySelect compact />
+            <CountrySelect />
           </div>
         </div>
       </div>

@@ -1,19 +1,23 @@
 import type { Metadata } from "next";
 import ListingPage from "@/components/store/ListingPage";
-import { getCatalogue } from "@/lib/store/data";
+import Sections from "@/components/store/sections/Sections";
+import { getCatalogue, getPage } from "@/lib/store/data";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { topCategories } = await getCatalogue();
-  return { title: "All pieces | Kesari by Bhumika Patel", description: topCategories.map((c) => c.label).join(", ") };
+  const [{ topCategories }, { seo }] = await Promise.all([getCatalogue(), getPage("shop")]);
+  return {
+    title: seo?.title || "All pieces | Kesari by Bhumika Patel",
+    description: seo?.description || topCategories.map((c) => c.label).join(", "),
+  };
 }
 
+/** The film comes from the Studio (Pages → Shop); every active piece follows. */
 export default async function ShopPage() {
-  const { pieces } = await getCatalogue();
+  const [cat, page] = await Promise.all([getCatalogue(), getPage("shop")]);
   return (
-    <ListingPage
-      eyebrow="Shop"
-      title="All pieces"
-      pieces={pieces}
-    />
+    <>
+      <Sections page={page} cat={cat} />
+      <ListingPage title="All pieces" lockCategory nav={cat.shopNav()} pieces={cat.pieces} />
+    </>
   );
 }

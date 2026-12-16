@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { CloseIcon } from "@/components/store/icons";
+import { SHOP } from "@/lib/store/shopFont";
 
 const WOMEN = [
   ["XS", "32", "26", "35"],
@@ -35,26 +36,23 @@ export default function SizeGuide({ menswear, onClose }: { menswear: boolean; on
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="size-guide-title"
-      className="m-auto w-[min(92vw,560px)] bg-ivory p-0 text-ink backdrop:bg-ink/50"
+      className={`${SHOP} m-auto w-[min(94vw,600px)] bg-ivory p-0 text-ink backdrop:bg-ink/40`}
     >
       <div className="p-6 sm:p-8">
         <div className="flex items-start justify-between">
-          <div>
-            <p className="eyebrow">Fit guide</p>
-            <h2 id="size-guide-title" className="display mt-2 text-[2rem]">
-              Size guide
-            </h2>
-          </div>
+          <h2 id="size-guide-title" className="text-[2.25rem] font-light leading-tight tracking-[-0.03em] text-burgundy">
+            Size guide
+          </h2>
           <button type="button" onClick={onClose} className="-mr-3 -mt-2 grid h-11 w-11 place-items-center hover:text-rose" aria-label="Close size guide">
             <CloseIcon />
           </button>
         </div>
-        <table className="mt-6 w-full text-left text-[0.95rem]">
+        <table className="mt-6 w-full text-left text-[1rem] tabular-nums">
           <caption className="sr-only">Body measurements in inches</caption>
           <thead>
-            <tr className="border-b border-hairline">
+            <tr>
               {head.map((h) => (
-                <th key={h} scope="col" className="py-3 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                <th key={h} scope="col" className="px-4 pb-3 text-[0.9375rem] font-normal text-ink-muted">
                   {h}
                 </th>
               ))}
@@ -62,12 +60,12 @@ export default function SizeGuide({ menswear, onClose }: { menswear: boolean; on
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r[0]} className="border-b border-hairline">
-                <th scope="row" className="py-3 font-semibold">
+              <tr key={r[0]} className="odd:bg-champagne/45">
+                <th scope="row" className="px-4 py-3.5 font-normal text-burgundy">
                   {r[0]}
                 </th>
                 {r.slice(1).map((v, i) => (
-                  <td key={i} className="py-3">
+                  <td key={i} className="px-4 py-3.5">
                     {v}″
                   </td>
                 ))}
@@ -75,7 +73,7 @@ export default function SizeGuide({ menswear, onClose }: { menswear: boolean; on
             ))}
           </tbody>
         </table>
-        <p className="mt-5 text-sm text-ink-muted">
+        <p className="mt-5 text-[0.9375rem] leading-relaxed text-ink-muted">
           Body measurements in inches, indicative. Every piece is finished by hand, so the atelier confirms your
           measurements before cutting. Between sizes, or outside this range, choose Custom size.
         </p>

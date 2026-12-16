@@ -17,5 +17,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function MenswearPage() {
   const { categories, pieces } = await menswear();
-  return <ListingPage eyebrow="Menswear" title="Menswear" pieces={pieces} subnav={categories} />;
+  return <ListingPage eyebrow="Menswear" title="Menswear" pieces={pieces} nav={categories.map((c) => ({ href: `/shop/${c.slug}`, label: c.label }))} />;
 }

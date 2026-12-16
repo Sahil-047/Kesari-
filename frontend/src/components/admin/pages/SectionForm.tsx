@@ -61,7 +61,7 @@ function Fields({ fields, settings, onPatch, onProduct }: { fields: FieldDef[]; 
       case "image":
       case "video":
         return (
-          <Row key={f.name} label={f.label}>
+          <Row key={f.name} label={f.label} note={f.hint}>
             <PhotoField kind={f.type} value={value as MediaRef | null} auto={(filled[f.name] as MediaRef | null) ?? null} product={f.from ? product : undefined} onChange={set} />
           </Row>
         );

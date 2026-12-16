@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { toast } from "@/lib/store/toast";
 import { formatMoney, regionFor, type Region, type RegionCode } from "@/lib/store/region";
 
 /**
@@ -33,10 +34,16 @@ type Ctx = {
   region: Region;
   setRegion: (code: RegionCode) => void;
   price: (inr: number) => string;
+  /** False until the saved bag and wishlist have been read. */
+  ready: boolean;
   bag: BagLine[];
   bagCount: number;
   addToBag: (line: Omit<BagLine, "quantity">) => void;
   removeFromBag: (index: number) => void;
+  /** Puts a removed line back where it was. */
+  restoreToBag: (index: number, line: BagLine) => void;
+  setQuantity: (index: number, quantity: number) => void;
+  emptyBag: () => void;
   wishlist: string[];
   toggleWishlist: (slug: string) => void;
   isSaved: (slug: string) => boolean;
@@ -44,6 +51,8 @@ type Ctx = {
 
 const StoreContext = createContext<Ctx | null>(null);
 const KEY = "kesari.store.v1";
+/** The most of one piece a single order takes (the API refuses more). */
+export const MAX_QUANTITY = 10;
 
 type Saved = { region?: RegionCode; bag?: BagLine[]; wishlist?: string[] };
 
@@ -89,7 +98,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         (l) => l.slug === line.slug && l.size === line.size && l.option === line.option,
       );
       if (i === -1) return [...prev, { ...line, quantity: 1 }];
-      return prev.map((l, j) => (j === i ? { ...l, quantity: l.quantity + 1 } : l));
+      return prev.map((l, j) => (j === i ? { ...l, quantity: Math.min(l.quantity + 1, MAX_QUANTITY) } : l));
     });
   }, []);
 
@@ -97,9 +106,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setBag((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
-  const toggleWishlist = useCallback((slug: string) => {
-    setWishlist((prev) => (prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]));
+  const restoreToBag = useCallback((index: number, line: BagLine) => {
+    setBag((prev) => [...prev.slice(0, index), line, ...prev.slice(index)]);
   }, []);
+
+  const setQuantity = useCallback((index: number, quantity: number) => {
+    const n = Math.max(1, Math.min(quantity, MAX_QUANTITY));
+    setBag((prev) => prev.map((l, i) => (i === index ? { ...l, quantity: n } : l)));
+  }, []);
+
+  const emptyBag = useCallback(() => setBag([]), []);
+
+  const toggleWishlist = useCallback(
+    (slug: string) => {
+      const before = wishlist;
+      if (before.includes(slug)) {
+        setWishlist(before.filter((s) => s !== slug));
+        const back = () => setWishlist((now) => (now.includes(slug) ? now : [...now, slug]));
+        toast.success("Removed from your wishlist.", { action: { label: "Undo", onClick: back } });
+      } else {
+        setWishlist([...before, slug]);
+        toast.saved("Saved to your wishlist.", { action: { label: "View", href: "/wishlist" } });
+      }
+    },
+    [wishlist],
+  );
 
   const isSaved = useCallback((slug: string) => wishlist.includes(slug), [wishlist]);
 
@@ -108,15 +139,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       region,
       setRegion: setRegionCode,
       price,
+      ready,
       bag,
       bagCount: bag.reduce((n, l) => n + l.quantity, 0),
       addToBag,
       removeFromBag,
+      restoreToBag,
+      setQuantity,
+      emptyBag,
       wishlist,
       toggleWishlist,
       isSaved,
     }),
-    [region, price, bag, addToBag, removeFromBag, wishlist, toggleWishlist, isSaved],
+    [region, price, ready, bag, addToBag, removeFromBag, restoreToBag, setQuantity, emptyBag, wishlist, toggleWishlist, isSaved],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import VideoBanner from "@/components/store/sections/VideoBanner";
 import PageLoader from "@/components/store/PageLoader";
 import { notFound } from "next/navigation";
 import ListingPage from "@/components/store/ListingPage";
@@ -22,18 +23,19 @@ async function Content({ params }: Props) {
   const cat = await getCatalogue();
   const c = cat.category((await params).category);
   if (!c) notFound();
-  const children = cat.children(c.slug);
   return (
-    <ListingPage
-      eyebrow={c.gender === "men" ? "Menswear" : "Womenswear"}
-      parent={c.parent ? cat.category(c.parent) : undefined}
-      title={c.label}
-      note={c.note}
-      pieces={cat.inCategory(c.slug)}
-      // A parent page keeps the category filter so visitors can narrow to a subcategory.
-      lockCategory={!children.length}
-      subnav={children}
-    />
+    <>
+      <VideoBanner video={c.video} focus={c.videoFocus} />
+      <ListingPage
+        eyebrow={c.video ? undefined : c.gender === "men" ? "Menswear" : "Womenswear"}
+        parent={c.parent && !c.video ? cat.category(c.parent) : undefined}
+        title={c.label}
+        note={c.video ? undefined : c.note}
+        pieces={cat.inCategory(c.slug)}
+        lockCategory
+        nav={cat.shopNav(c.slug)}
+      />
+    </>
   );
 }
 

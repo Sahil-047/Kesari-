@@ -1,5 +1,5 @@
 import * as yup from "yup";
-import { DepartmentEnum, MediaKindEnum, TermKindEnum } from "../util/enum/catalogue.enum.js";
+import { DepartmentEnum, MediaKindEnum, TermKindEnum, VIDEO_FOCUS } from "../util/enum/catalogue.enum.js";
 import { AvailabilityEnum, PRODUCT_SIZE_LABELS, ProductStatusEnum } from "../util/enum/product.enum.js";
 import config from "../config/index.js";
 import { assetUrl, objectId, slug, textList } from "./commonSchema.js";
@@ -58,6 +58,8 @@ export const categorySchemas = pair(
     department: yup.string().oneOf(Object.values(DepartmentEnum)),
     description: yup.string().trim().max(600),
     image: mediaRef(),
+    video: mediaRef(),
+    videoFocus: yup.string().oneOf([...VIDEO_FOCUS]),
     sortOrder: yup.number().integer(),
     isActive: yup.boolean(),
     seo: seo(),

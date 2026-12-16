@@ -82,7 +82,7 @@ export const enquiriesResource: ResourceConfig = {
   fields: [
     { name: "name", label: "Name", type: "text", readOnly: true },
     { name: "email", label: "Email", type: "text", readOnly: true },
-    { name: "weddingDate", label: "Wedding date", type: "date", readOnly: true },
+    { name: "weddingDate", label: "Date", type: "date", readOnly: true },
     { name: "note", label: "Their note", type: "textarea", readOnly: true },
     { name: "status", label: "Status", type: "select", options: ["new", "in_progress", "closed"] },
     { name: "internalNote", label: "Internal note", type: "textarea" },
