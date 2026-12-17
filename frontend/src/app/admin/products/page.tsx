@@ -2,7 +2,7 @@
 
 import TableSkeleton, { tableLoading } from "@/components/admin/TableSkeleton";
 import { DeleteOutlined, LeftOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Empty, Modal, Popconfirm, Space, Table, Typography, type TableColumnsType } from "antd";
+import { Alert, App, Button, Empty, Input, Modal, Popconfirm, Segmented, Select, Space, Table, Typography, type TableColumnsType } from "antd";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -23,6 +23,8 @@ type Cursor = { after?: string; before?: string };
 const FIRST_PAGE: { cursor: Cursor; pageNo: number } = { cursor: {}, pageNo: 1 };
 type TagOperation = "add" | "remove";
 type TagDialog = { operation: TagOperation; ids: string[]; available: string[] };
+/** "Add to collection": a new one by name, or one that exists. */
+type CollectionDialog = { ids: string[]; mode: "new" | "existing"; name: string; collection?: string };
 
 /** Products index: one search bar for everything, and actions on selected rows. */
 export default function ProductsPage() {
@@ -52,6 +54,9 @@ export default function ProductsPage() {
   const [tagError, setTagError] = useState<string | null>(null);
   const [savingTags, setSavingTags] = useState(false);
   const [tagRevision, setTagRevision] = useState(0);
+  const [collectionDialog, setCollectionDialog] = useState<CollectionDialog | null>(null);
+  const [collectionError, setCollectionError] = useState<string | null>(null);
+  const [savingCollection, setSavingCollection] = useState(false);
   const latestLoad = useRef(0);
 
   const load = useCallback(async () => {
@@ -157,6 +162,48 @@ export default function ProductsPage() {
       setTagError(detail?.message ?? (e instanceof Error ? e.message : "Could not update tags"));
     } finally {
       setSavingTags(false);
+    }
+  };
+
+  const openCollection = () => {
+    setCollectionDialog({ ids: selected, mode: masters?.collections.length ? "existing" : "new", name: "" });
+    setCollectionError(null);
+  };
+  const collectionReady = collectionDialog
+    ? collectionDialog.mode === "new" ? collectionDialog.name.trim().length > 0 : Boolean(collectionDialog.collection)
+    : false;
+
+  /** Puts the selected products in a collection: a new one, or after the ones already in it. */
+  const saveCollection = async () => {
+    if (!collectionDialog || !collectionReady || savingCollection) return;
+    const { ids, mode, name, collection } = collectionDialog;
+    setSavingCollection(true);
+    setCollectionError(null);
+    try {
+      if (mode === "new") {
+        const title = name.trim();
+        await api.post("/admin/collections", { name: title, products: ids, isActive: true });
+        message.success(`Collection "${title}" created with ${ids.length} product${ids.length === 1 ? "" : "s"}. Add a banner photo in Collections.`);
+      } else {
+        const target = masters?.collections.find((c) => c.id === collection);
+        if (!target) throw new Error("That collection no longer exists. Choose another.");
+        const added = ids.filter((id) => !target.products.includes(id));
+        if (added.length) await api.patch(`/admin/collections/${target.id}`, { products: [...target.products, ...added] });
+        const already = ids.length - added.length;
+        message.success(
+          added.length
+            ? `${added.length} product${added.length === 1 ? "" : "s"} added to "${target.name}".${already ? ` ${already} ${already === 1 ? "was" : "were"} already in it.` : ""}`
+            : `All of them are already in "${target.name}".`,
+        );
+      }
+      setCollectionDialog(null);
+      setSelected([]);
+      invalidateMasters();
+    } catch (e) {
+      const detail = e instanceof ApiRequestError ? e.details?.[0] : undefined;
+      setCollectionError(detail?.message ?? (e instanceof Error ? e.message : "Could not save the collection"));
+    } finally {
+      setSavingCollection(false);
     }
   };
 
@@ -277,6 +324,9 @@ export default function ProductsPage() {
             <div className="studio-bulkbar">
               <Typography.Text strong>{selected.length} selected</Typography.Text>
               <Space wrap>
+                <Button size="small" type="primary" disabled={loading || !masters} onClick={openCollection}>
+                  Add to collection
+                </Button>
                 <Button size="small" disabled={loading} onClick={() => openTags("add")}>
                   Add tags
                 </Button>
@@ -366,6 +416,59 @@ export default function ProductsPage() {
               )}
               {tagsTooLong && <Typography.Text type="danger">Tags must be 40 characters or fewer.</Typography.Text>}
               {tagError && <Alert type="error" showIcon title={tagError} />}
+            </Space>
+          </Modal>
+        )}
+        {collectionDialog && (
+          <Modal
+            open
+            title="Add to collection"
+            okText={collectionDialog.mode === "new" ? "Create collection" : "Add to collection"}
+            onOk={saveCollection}
+            onCancel={() => { if (!savingCollection) setCollectionDialog(null); }}
+            confirmLoading={savingCollection}
+            okButtonProps={{ disabled: !collectionReady }}
+            cancelButtonProps={{ disabled: savingCollection }}
+          >
+            <Space vertical size={14} style={{ width: "100%" }}>
+              <Typography.Text>
+                {collectionDialog.ids.length} selected {collectionDialog.ids.length === 1 ? "product" : "products"}
+              </Typography.Text>
+              {masters?.collections.length ? (
+                <Segmented
+                  block
+                  value={collectionDialog.mode}
+                  disabled={savingCollection}
+                  onChange={(mode) => setCollectionDialog({ ...collectionDialog, mode: mode as CollectionDialog["mode"] })}
+                  options={[
+                    { value: "existing", label: "Existing collection" },
+                    { value: "new", label: "New collection" },
+                  ]}
+                />
+              ) : null}
+              {collectionDialog.mode === "new" ? (
+                <Input
+                  autoFocus
+                  placeholder="Collection name, e.g. Winter Wedding"
+                  maxLength={120}
+                  value={collectionDialog.name}
+                  disabled={savingCollection}
+                  onChange={(e) => setCollectionDialog({ ...collectionDialog, name: e.target.value })}
+                  onPressEnter={saveCollection}
+                />
+              ) : (
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  style={{ width: "100%" }}
+                  placeholder="Choose a collection"
+                  value={collectionDialog.collection}
+                  disabled={savingCollection}
+                  onChange={(collection) => setCollectionDialog({ ...collectionDialog, collection })}
+                  options={masters?.collections.map((c) => ({ value: c.id, label: `${c.name} · ${c.products.length} product${c.products.length === 1 ? "" : "s"}` }))}
+                />
+              )}
+              {collectionError && <Alert type="error" showIcon title={collectionError} />}
             </Space>
           </Modal>
         )}

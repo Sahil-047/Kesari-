@@ -287,17 +287,6 @@ export const SECTIONS: SectionDef[] = [
       fields: [
         image("image", "Photo", { from: "image" }),
         product,
-        {
-          name: "ratio",
-          label: "Shape",
-          type: "select",
-          options: [
-            { value: "3/4", label: "Portrait" },
-            { value: "4/5", label: "Portrait, shorter" },
-            { value: "2/3", label: "Tall" },
-            { value: "1/1", label: "Square" },
-          ],
-        },
         { name: "x", label: "Dot across (%)", type: "number" },
         { name: "y", label: "Dot down (%)", type: "number" },
       ],
@@ -338,9 +327,11 @@ export const SECTIONS: SectionDef[] = [
   {
     type: "craftsmanship",
     label: "Our handwork",
-    description: "Close-ups of your embroidery and crafts",
+    description: "Close-ups of your embroidery and handwork",
     pages: STORE_PAGES,
     fields: [text("title", "Heading"), text("eyebrow", "Small line above heading"), area("intro", "Text")],
+    block: { type: "close-up", label: "Close-up", fields: [image("image", "Photo"), text("name", "Name"), area("line", "Text")] },
+    maxBlocks: 8,
   },
   {
     type: "cta",

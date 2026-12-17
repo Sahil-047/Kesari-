@@ -5,37 +5,11 @@ import { useStore } from "@/context/StoreContext";
 import { STATUS_LABEL, type Piece } from "@/lib/store/catalogue";
 import Photo from "./Photo";
 import { HeartIcon } from "./icons";
-
-/**
- * How many pieces sit on each desktop row: four, then three, repeating.
- * The last rows shift so no piece is ever left alone beside an empty space.
- * Every tile stays upright: garments are photographed head to hem.
- */
-function rowSizes(count: number): number[] {
-  const rows: number[] = [];
-  for (let left = count, next = 4; left > 0; next = next === 4 ? 3 : 4) {
-    let size = Math.min(next, left);
-    if (left - size === 1) size = next === 4 ? 3 : left;
-    rows.push(size);
-    left -= size;
-  }
-  return rows;
-}
-
-/*
- * `sizes` is wider than the tile where a tall crop is cut from a landscape
- * photograph: the browser needs the full height, not just the visible width.
- */
-const DESKTOP: Record<number, { tile: string; width: string }> = {
-  1: { tile: "lg:col-span-12 lg:aspect-[4/5]", width: "94vw" },
-  2: { tile: "lg:col-span-6 lg:aspect-[4/5]", width: "94vw" },
-  3: { tile: "lg:col-span-4 lg:aspect-[3/4]", width: "66vw" },
-  4: { tile: "lg:col-span-3 lg:aspect-[2/3]", width: "56vw" },
-};
+import { DESKTOP, rowOf } from "@/lib/store/rows";
 
 /** Edge-to-edge wall of photographs with a quiet line of type under each. */
 export default function ShopGrid({ pieces }: { pieces: Piece[] }) {
-  const desktop = rowSizes(pieces.length).flatMap((size) => Array<number>(size).fill(size));
+  const desktop = rowOf(pieces.length);
   return (
     <ul className="grid grid-cols-2 gap-x-1.5 gap-y-8 px-1.5 lg:grid-cols-12 lg:gap-y-10">
       {pieces.map((piece, i) => {

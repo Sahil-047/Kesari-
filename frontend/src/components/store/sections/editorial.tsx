@@ -1,11 +1,11 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import Photo from "@/components/store/Photo";
 import ShopGrid from "@/components/store/ShopGrid";
-import SideRail from "@/components/store/SideRail";
 import { mediaUrl, str, type Section } from "@/lib/cms/sections";
 import type { Catalogue, Piece } from "@/lib/store/catalogue";
 import { SHOP } from "@/lib/store/shopFont";
-import { BODY, Heading, QUIET, SOLID, TALL, TITLE } from "./look";
+import { BODY, Heading, SOLID, TALL, TITLE } from "./look";
 
 /**
  * Storefront sections rendered from CMS settings, all in the shop's manner:
@@ -115,44 +115,30 @@ export function Categories({ s, cat, first }: SectionProps) {
   if (!tiles.length) return null;
   // A category without its own photo borrows the cover of its first product.
   const cover = (slug: string) => cat.inCategory(slug).find((p) => p.images[0])?.images[0] ?? "";
-  // Up to four share the width; more keep that size and scroll sideways.
-  const scrolls = tiles.length > 4;
-  const tile = (c: (typeof tiles)[number]) => (
-    <Link href={`/shop/${c.slug}`} className="group block">
-      <div className={`relative overflow-hidden bg-champagne ${scrolls ? "aspect-[2/3]" : "aspect-[2/3] lg:aspect-auto lg:h-[calc(100svh-var(--header-h)-13rem)] lg:max-h-[48rem] lg:min-h-[28rem]"}`}>
-        {/* Wide enough for a tall crop of a landscape photograph. */}
-        <Photo src={c.image || cover(c.slug)} alt="" sizes="(min-width: 1024px) 62vw, 120vw" label={c.label} />
-      </div>
-      <h3 className="px-2.5 pt-3 text-[1.25rem] font-light tracking-[-0.01em] text-ink transition-colors duration-300 group-hover:text-burgundy lg:text-[1.625rem]">{c.label}</h3>
-    </Link>
-  );
+  // Every count stays in one row on a computer. The tile under the mouse widens; with more
+  // tiles it widens further, so it always opens to about a third of the row (1.55 for four).
+  const grow = Math.max(1.55, 0.52 * (tiles.length - 1));
   return (
     <section className={`${SHOP} ${PAD}`} aria-labelledby={`${s.id}-t`}>
       <Centred s={s} first={first} fallback="Shop by category" />
-      {scrolls ? (
-        <div className="[--gutter:0.375rem]">
-          <SideRail label={str(s.settings, "title", "Shop by category")} className="!gap-1.5">
-            {tiles.map((c) => (
-              <li key={c.slug} className="w-[70vw] sm:w-[40vw] lg:w-[calc((100%-1.125rem)/4)]">
-                {tile(c)}
-              </li>
-            ))}
-          </SideRail>
-        </div>
-      ) : (
-        <ul className="grid grid-cols-2 gap-x-1.5 gap-y-7 px-1.5 lg:flex">
-          {tiles.map((c, i) => (
-            <li
-              key={c.slug}
-              className={`min-w-0 lg:flex-1 lg:transition-[flex-grow] lg:duration-700 lg:ease-out motion-reduce:lg:transition-none lg:can-hover:hover:grow-[1.55] ${
-                i === tiles.length - 1 && i % 2 === 0 ? "max-lg:col-span-2" : ""
-              }`}
-            >
-              {tile(c)}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="grid grid-cols-2 gap-x-1.5 gap-y-7 px-1.5 lg:flex" style={{ "--grow": grow } as CSSProperties}>
+        {tiles.map((c, i) => (
+          <li
+            key={c.slug}
+            className={`min-w-0 lg:flex-1 lg:transition-[flex-grow] lg:duration-700 lg:ease-out motion-reduce:lg:transition-none lg:can-hover:hover:grow-[var(--grow)] ${
+              i === tiles.length - 1 && i % 2 === 0 ? "max-lg:col-span-2" : ""
+            }`}
+          >
+            <Link href={`/shop/${c.slug}`} className="group block">
+              <div className="relative aspect-[2/3] overflow-hidden bg-champagne lg:aspect-auto lg:h-[calc(100svh-var(--header-h)-13rem)] lg:max-h-[48rem] lg:min-h-[28rem]">
+                {/* Wide enough for a tall crop of a landscape photograph. */}
+                <Photo src={c.image || cover(c.slug)} alt="" sizes="(min-width: 1024px) 62vw, 120vw" label={c.label} />
+              </div>
+              <h3 className="truncate px-2.5 pt-3 text-[1.25rem] font-light tracking-[-0.01em] text-ink transition-colors duration-300 group-hover:text-burgundy lg:text-[1.625rem]">{c.label}</h3>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -240,70 +226,108 @@ export function ProductRail({ s, cat, first }: SectionProps) {
   );
 }
 
-/** How a sitting goes: the photograph beside its steps, set large, in order. */
+/**
+ * Bridal highlight: one photograph across the page with the heading and buttons set on it,
+ * then the steps in a row on a soft band.
+ */
 export function BridalJourney({ s, first }: SectionProps) {
   const st = s.settings;
+  const H = first ? "h1" : "h2";
+  const eyebrow = str(st, "eyebrow");
   const intro = str(st, "intro");
+  const image = mediaUrl(st, "image");
   const steps = s.blocks.filter((b) => str(b.settings, "title").trim());
   const primary = str(st, "primaryLabel");
   const secondary = str(st, "secondaryLabel");
+  const cols = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4", "lg:grid-cols-3", "lg:grid-cols-3"][steps.length];
   return (
-    <section id="journey" aria-labelledby={`${s.id}-t`} className={`${SHOP} grid scroll-mt-[var(--header-h)] gap-x-1.5 px-1.5 pb-20 lg:grid-cols-2 lg:pb-28`}>
-      <div className={TALL}>
-        <Photo src={mediaUrl(st, "image")} alt="A Kesari bride" sizes="(min-width: 1024px) 50vw, 100vw" position="50% 60%" priority={first} />
-      </div>
-      <div className="flex flex-col justify-center gap-10 px-2.5 pt-10 lg:gap-7 lg:px-16 lg:py-0 xl:gap-12 xl:px-24">
-        <Heading s={s} first={first}>
-          {intro ? <p className={`mt-5 max-w-[30rem] ${BODY}`}>{intro}</p> : null}
-        </Heading>
-        {steps.length ? (
-          <ol className="grid gap-7 lg:gap-5 xl:gap-7">
-            {steps.map((b, i) => (
-              <li key={b.id} className="grid grid-cols-[2.25rem_1fr] items-baseline lg:grid-cols-[3.5rem_1fr]">
-                <span className="text-[0.9375rem] tabular-nums text-ink-muted">{i + 1}</span>
-                <div>
-                  <h3 className="text-[1.625rem] font-light leading-tight tracking-[-0.02em] text-ink lg:text-[2.25rem]">{str(b.settings, "title")}</h3>
-                  {str(b.settings, "line") ? <p className="mt-2 max-w-[28rem] text-[1rem] leading-relaxed text-ink-muted">{str(b.settings, "line")}</p> : null}
-                </div>
-              </li>
-            ))}
-          </ol>
+    <section id="journey" aria-labelledby={`${s.id}-t`} className={`${SHOP} scroll-mt-[var(--header-h)] px-1.5 ${PAD}`}>
+      <div className="relative grid min-h-[34rem] items-end overflow-hidden bg-burgundy sm:min-h-[40rem] lg:h-[calc(100svh-var(--header-h)-1.5rem)] lg:max-h-[62rem]">
+        {image ? (
+          <Photo src={image} alt="A Kesari bride" sizes="100vw" position="50% 35%" priority={first} />
         ) : null}
-        {primary || secondary ? (
-          <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-            {primary ? (
-              <Link href={str(st, "primaryHref", "/appointments")} className={SOLID}>
-                {primary}
-              </Link>
-            ) : null}
-            {secondary ? (
-              <Link href={str(st, "secondaryHref", "/collections")} className={QUIET}>
-                {secondary}
-              </Link>
-            ) : null}
-          </div>
-        ) : null}
+        <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ink/70 via-ink/25 to-transparent" aria-hidden />
+        <div className="relative px-5 pb-10 text-center text-ivory lg:pb-14">
+          {eyebrow ? <p className="mb-2 text-[0.9375rem] text-ivory/80">{eyebrow}</p> : null}
+          <H id={`${s.id}-t`} className="mx-auto max-w-[18ch] text-balance text-[2.75rem] font-light leading-[1.05] tracking-[-0.035em] lg:text-[5rem]">
+            {str(st, "title")}
+          </H>
+          {intro ? <p className="mx-auto mt-4 max-w-[34rem] text-pretty text-[1.0625rem] leading-relaxed text-ivory/85">{intro}</p> : null}
+          {primary || secondary ? (
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+              {primary ? (
+                <Link
+                  href={str(st, "primaryHref", "/appointments")}
+                  className="inline-flex min-h-12 items-center justify-center bg-ivory px-8 text-[0.9375rem] text-burgundy transition-colors duration-300 hover:bg-champagne"
+                >
+                  {primary}
+                </Link>
+              ) : null}
+              {secondary ? (
+                <Link href={str(st, "secondaryHref", "/collections")} className="inline-flex min-h-11 items-center text-[0.9375rem] text-ivory transition-opacity duration-300 hover:opacity-75">
+                  {secondary}
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </div>
+      {steps.length ? (
+        <ol className={`mt-1.5 grid gap-1.5 sm:grid-cols-2 ${cols}`}>
+          {steps.map((b, i) => (
+            <li key={b.id} className="bg-champagne/45 px-5 pb-8 pt-6 lg:px-7 lg:pb-10 lg:pt-8">
+              <span className="block text-[2.75rem] font-light leading-none tabular-nums tracking-[-0.04em] text-burgundy/35 lg:text-[3.5rem]">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h3 className="mt-6 text-[1.5rem] font-light leading-tight tracking-[-0.02em] text-ink lg:text-[1.75rem]">{str(b.settings, "title")}</h3>
+              {str(b.settings, "line") ? <p className="mt-2 max-w-[28rem] text-[1rem] leading-relaxed text-ink-muted">{str(b.settings, "line")}</p> : null}
+            </li>
+          ))}
+        </ol>
+      ) : null}
     </section>
   );
 }
 
-/* 8 · Craftsmanship: close-ups from the craft master list. */
+/**
+ * Our handwork: the heading at the left, the close-ups beside it on a computer,
+ * each with its name under it. Close-ups come from the section, or else the craft list.
+ */
 export function Craftsmanship({ s, cat, first }: SectionProps) {
+  const H = first ? "h1" : "h2";
+  const own = s.blocks
+    .map((b) => ({ id: b.id, image: mediaUrl(b.settings, "image"), name: str(b.settings, "name"), line: str(b.settings, "line") }))
+    .filter((c) => c.image);
+  const items = own.length ? own : cat.crafts.map((c) => ({ id: c.slug, image: c.image, name: c.name, line: c.line }));
   // A heading over no pictures says nothing.
-  if (!cat.crafts.length) return null;
+  if (!items.length) return null;
+  const eyebrow = str(s.settings, "eyebrow");
+  const intro = str(s.settings, "intro");
+  const shown = items.slice(0, 8);
+  const cols = shown.length === 3 || shown.length >= 5 ? "lg:grid-cols-3" : "lg:grid-cols-2";
   return (
-    <section className={`${SHOP} ${PAD}`} aria-labelledby={`${s.id}-t`}>
-      <Centred s={s} first={first} fallback="Craftsmanship" />
-      {str(s.settings, "intro") ? <p className={`mx-auto -mt-4 max-w-[34rem] px-4 pb-10 text-center ${BODY}`}>{str(s.settings, "intro")}</p> : null}
-      <ul className="grid grid-cols-2 gap-x-1.5 gap-y-7 px-1.5 lg:grid-cols-5">
-        {cat.crafts.map((c) => (
-          <li key={c.slug}>
-            <div className="relative aspect-[3/4] overflow-hidden bg-champagne">
-              <Photo src={c.image} alt={`${c.name} embroidery, close-up`} sizes="(min-width: 1024px) 34vw, 112vw" label={c.name} />
+    <section className={`${SHOP} grid gap-x-1.5 px-1.5 ${PAD} lg:grid-cols-[minmax(18rem,1fr)_3fr]`} aria-labelledby={`${s.id}-t`}>
+      <div className="px-2.5 pb-8 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:self-start lg:px-3.5 lg:pb-0 lg:pt-1">
+        {eyebrow ? <p className="mb-2 text-[0.9375rem] text-ink-muted">{eyebrow}</p> : null}
+        <H id={`${s.id}-t`} className={TITLE}>
+          {str(s.settings, "title", "Our handwork")}
+        </H>
+        {intro ? <p className={`mt-5 max-w-[24rem] text-pretty ${BODY}`}>{intro}</p> : null}
+      </div>
+      <ul className={`grid grid-cols-2 gap-x-1.5 gap-y-8 ${cols}`}>
+        {shown.map((c, i) => (
+          <li key={c.id} className={shown.length % 2 && i === shown.length - 1 ? "max-lg:col-span-2" : ""}>
+            <div className="group relative aspect-[3/4] overflow-hidden bg-champagne">
+              <Photo
+                src={c.image}
+                alt={c.name ? `${c.name}, close-up` : "Handwork, close-up"}
+                sizes="(min-width: 1024px) 40vw, 60vw"
+                label={c.name}
+                className="transition-transform duration-[1.2s] ease-out can-hover:group-hover:scale-[1.06]"
+              />
             </div>
-            <h3 className="px-2.5 pt-3 text-[1.25rem] font-light text-ink">{c.name}</h3>
-            {c.line ? <p className="px-2.5 pt-1 text-[0.9375rem] leading-relaxed text-ink-muted">{c.line}</p> : null}
+            {c.name ? <h3 className="px-2.5 pt-3 text-[0.9375rem] text-ink lg:px-3.5">{c.name}</h3> : null}
+            {c.line ? <p className="px-2.5 pt-0.5 text-[0.875rem] leading-relaxed text-ink-muted lg:px-3.5">{c.line}</p> : null}
           </li>
         ))}
       </ul>
@@ -311,57 +335,72 @@ export function Craftsmanship({ s, cat, first }: SectionProps) {
   );
 }
 
-/* 9 · Designer's story inside a page: the portrait beside the quote. */
+/**
+ * Designer's story: the quote set large in the middle, the designer's photo on one side
+ * and the workshop on the other.
+ */
 export function World({ s, first }: SectionProps) {
   const st = s.settings;
   const H = first ? "h1" : "h2";
-  const portrait = mediaUrl(st, "portrait") || mediaUrl(st, "atelier");
+  const portrait = mediaUrl(st, "portrait");
+  const atelier = mediaUrl(st, "atelier");
   const eyebrow = str(st, "eyebrow");
   const by = str(st, "attribution");
+  const body = str(st, "body");
   const linkLabel = str(st, "linkLabel");
+  const photos = [portrait, atelier].filter(Boolean).length;
+  const grid = photos === 2 ? "lg:grid-cols-[1fr_1.15fr_1fr]" : photos === 1 ? "lg:grid-cols-2" : "";
+  const photo = "relative aspect-[4/5] overflow-hidden bg-champagne lg:aspect-auto lg:min-h-[40rem]";
   return (
-    <section aria-labelledby={`${s.id}-t`} className={`${SHOP} grid gap-x-1.5 px-1.5 ${PAD} ${portrait ? "lg:grid-cols-2" : ""}`}>
+    <section aria-labelledby={`${s.id}-t`} className={`${SHOP} grid gap-1.5 px-1.5 ${PAD} ${grid}`}>
       {portrait ? (
-        <div className={TALL}>
-          <Photo src={portrait} alt={by} sizes="(min-width: 1024px) 80vw, 130vw" position="60% 40%" priority={first} />
+        <div className={photo}>
+          <Photo src={portrait} alt={by} sizes="(min-width: 1024px) 34vw, 100vw" position="50% 30%" priority={first} />
         </div>
       ) : null}
-      <div className="flex flex-col items-start justify-center px-2.5 pt-10 lg:px-16 lg:pt-0 xl:px-24">
-        {eyebrow ? <p className="mb-2 text-[0.9375rem] text-ink-muted">{eyebrow}</p> : null}
-        <H id={`${s.id}-t`} className={`text-balance ${TITLE}`}>
-          {str(st, "quote")}
-        </H>
-        {str(st, "body") ? <p className={`mt-5 max-w-[32rem] text-pretty ${BODY}`}>{str(st, "body")}</p> : null}
-        {by ? <p className="mt-4 text-[0.9375rem] text-ink-muted">{by}</p> : null}
+      <figure className="flex flex-col items-center justify-center bg-champagne/45 px-6 py-14 text-center lg:px-10 lg:py-16">
+        {eyebrow ? <p className="mb-6 text-[0.9375rem] text-ink-muted">{eyebrow}</p> : null}
+        <blockquote>
+          <H id={`${s.id}-t`} className="text-balance text-[2.25rem] font-light leading-[1.12] tracking-[-0.03em] text-burgundy lg:text-[2.875rem]">
+            “{str(st, "quote")}”
+          </H>
+        </blockquote>
+        {body ? <p className={`mt-6 max-w-[30rem] text-pretty ${BODY}`}>{body}</p> : null}
+        {by ? <figcaption className="mt-6 text-[0.9375rem] text-ink">{by}</figcaption> : null}
         {linkLabel ? (
-          <Link href={str(st, "linkHref", "/world-of-kesari")} className={`mt-5 ${QUIET}`}>
+          <Link href={str(st, "linkHref", "/world-of-kesari")} className={`mt-8 ${SOLID}`}>
             {linkLabel}
           </Link>
         ) : null}
-      </div>
+      </figure>
+      {atelier ? (
+        <div className={`${photo} ${portrait ? "max-lg:hidden" : ""}`}>
+          <Photo src={atelier} alt="The workshop" sizes="(min-width: 1024px) 34vw, 100vw" />
+        </div>
+      ) : null}
     </section>
   );
 }
 
-/** Text at the left, one tall photograph at the right. */
+/** Photo with text: a wide photograph and, beside it, the words on a soft panel, set low. */
 export function ImageWithText({ s, first }: SectionProps) {
   const st = s.settings;
   const image = mediaUrl(st, "image");
   const body = str(st, "body");
   const button = str(st, "buttonLabel");
   return (
-    <section aria-labelledby={`${s.id}-t`} className={`${SHOP} grid gap-x-1.5 px-1.5 pb-20 lg:pb-28 ${image ? "lg:grid-cols-2" : ""}`}>
+    <section aria-labelledby={`${s.id}-t`} className={`${SHOP} grid gap-1.5 px-1.5 ${PAD} ${image ? "lg:grid-cols-[1.6fr_1fr]" : ""}`}>
       {image ? (
-        <div className={`${TALL} lg:order-last`}>
-          <Photo src={image} alt="" sizes="(min-width: 1024px) 80vw, 130vw" position="62% 50%" priority={first} />
+        <div className={`${TALL} group`}>
+          <Photo src={image} alt="" sizes="(min-width: 1024px) 62vw, 120vw" position="50% 40%" priority={first} className="transition-transform duration-[1.6s] ease-out can-hover:group-hover:scale-[1.02]" />
         </div>
       ) : null}
-      <div className="flex flex-col items-start justify-center gap-9 px-2.5 pt-10 lg:px-3.5 lg:pt-0 xl:pr-24">
+      <div className={`flex flex-col justify-end gap-8 bg-champagne/45 px-5 py-10 lg:px-10 lg:py-12 ${image ? "" : "items-center text-center"}`}>
         <Heading s={s} first={first}>
           {body ? <p className={`mt-5 max-w-[30rem] text-pretty ${BODY}`}>{body}</p> : null}
         </Heading>
         {button ? (
-          <Link href={str(st, "buttonHref", "/")} className={SOLID}>
+          <Link href={str(st, "buttonHref", "/")} className={`${image ? "self-start" : "self-center"} ${SOLID}`}>
             {button}
           </Link>
         ) : null}
@@ -370,21 +409,32 @@ export function ImageWithText({ s, first }: SectionProps) {
   );
 }
 
-/* A short message and one button, centred. */
+/** Message with button: large light words on a burgundy band. */
 export function Cta({ s, first }: SectionProps) {
   const st = s.settings;
+  const H = first ? "h1" : "h2";
+  const eyebrow = str(st, "eyebrow");
   const body = str(st, "body");
   const button = str(st, "buttonLabel");
   return (
-    <section className={`${SHOP} px-4 text-center ${PAD}`} aria-labelledby={`${s.id}-t`}>
-      <Heading s={s} first={first}>
-        {body ? <p className={`mx-auto mt-5 max-w-[34rem] text-pretty ${BODY}`}>{body}</p> : null}
-      </Heading>
-      {button ? (
-        <Link href={str(st, "buttonHref", "/appointments")} className={`mt-8 ${SOLID}`}>
-          {button}
-        </Link>
-      ) : null}
+    <section className={`${SHOP} px-1.5 ${PAD}`} aria-labelledby={`${s.id}-t`}>
+      <div className="grid min-h-[26rem] place-items-center bg-burgundy px-5 py-16 text-center text-ivory lg:min-h-[32rem] lg:py-20">
+        <div>
+          {eyebrow ? <p className="mb-3 text-[0.9375rem] text-ivory/70">{eyebrow}</p> : null}
+          <H id={`${s.id}-t`} className="mx-auto max-w-[20ch] text-balance text-[2.75rem] font-light leading-[1.05] tracking-[-0.035em] lg:text-[4.5rem]">
+            {str(st, "title")}
+          </H>
+          {body ? <p className="mx-auto mt-5 max-w-[34rem] text-pretty text-[1.0625rem] leading-relaxed text-ivory/80">{body}</p> : null}
+          {button ? (
+            <Link
+              href={str(st, "buttonHref", "/appointments")}
+              className="mt-9 inline-flex min-h-12 items-center justify-center bg-ivory px-8 text-[0.9375rem] text-burgundy transition-colors duration-300 hover:bg-champagne"
+            >
+              {button}
+            </Link>
+          ) : null}
+        </div>
+      </div>
     </section>
   );
 }
