@@ -26,14 +26,19 @@ const EMPTY_CATALOGUE: CatalogueData = { categories: [], crafts: [], collections
 /**
  * Everything the storefront shows comes from the API. If it cannot be reached,
  * pages render empty (no frontend copy of the data) and the empty result is
- * cached for seconds only, so the site recovers as soon as the API is back.
+ * kept for a minute, then fetched again, so the site recovers on its own once
+ * the API is back.
+ *
+ * Not "seconds": a build cannot keep entries that short in its pages, so an API
+ * that is down while the image builds (e.g. restarting during a deploy) would
+ * fail the whole build instead of building empty pages that refresh later.
  */
 async function loadCatalogue(): Promise<CatalogueData> {
   "use cache";
   cacheTag("catalogue");
   const api = await fetchJson<ApiCatalogue>("/storefront/catalogue");
   if (!api) {
-    cacheLife("seconds");
+    cacheLife("minutes");
     return EMPTY_CATALOGUE;
   }
   cacheLife("hours");
