@@ -2,26 +2,37 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { useStore } from "@/context/StoreContext";
-import { api, ApiRequestError } from "@/lib/api/client";
+import { MAX_QUANTITY, useStore, type BagLine } from "@/context/StoreContext";
+import { api } from "@/lib/api/client";
+import { failed, failure, findProblems, pointOut, problemsFrom, rules, type Problems } from "@/lib/store/forms";
+import { toast } from "@/lib/store/toast";
 import { useCatalogue, useSite } from "@/context/CatalogueContext";
 import { STATUS_LABEL } from "@/lib/store/catalogue";
 import { whatsappLink } from "@/lib/store/site";
+import Field from "./Field";
 import Photo from "./Photo";
+import ShopGrid from "./ShopGrid";
+import { PlusIcon, WhatsAppIcon } from "./icons";
+import { BODY, QUIET, SOLID, TITLE } from "./sections/look";
 
 type Placed = { orderNumber: string };
 
-/** Bag: lines with size/option, then a short request form (website or WhatsApp). */
+const FIELD =
+  "min-h-12 w-full bg-ivory px-4 text-[1rem] text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burgundy";
+const LABEL = "mb-1.5 block text-[0.9375rem] text-ink-muted";
+const STEP = "grid h-11 w-11 place-items-center text-burgundy transition-colors duration-300 enabled:hover:bg-burgundy enabled:hover:text-ivory disabled:opacity-35";
+
+/** Bag: the pieces chosen on the left, a short request form on the right (website or WhatsApp). */
 export default function BagView() {
-  const { bag, removeFromBag, price } = useStore();
+  const { ready, region, bag, removeFromBag, restoreToBag, setQuantity, emptyBag, price } = useStore();
   const { contact } = useSite();
   const cat = useCatalogue();
-  const lines = bag.map((l) => ({ line: l, piece: cat.piece(l.slug) })).filter((x) => x.piece);
+  const lines = bag.map((l, index) => ({ line: l, index, piece: cat.piece(l.slug) })).filter((x) => x.piece);
   const unit = (line: { price?: number }, piece: { price: number }) => line.price ?? piece.price;
   const total = lines.reduce((n, { line, piece }) => n + unit(line, piece!) * line.quantity, 0);
 
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [problems, setProblems] = useState<Problems>({});
   const [placed, setPlaced] = useState<Placed | null>(null);
 
   const summary = lines
@@ -31,9 +42,13 @@ export default function BagView() {
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const found = findProblems(data, { name: rules.name, phone: rules.phone, email: rules.emailOptional });
+    setProblems(found);
+    toast.clearErrors();
+    if (Object.keys(found).length) return pointOut(form, found);
     setSending(true);
-    setError(null);
     try {
       const result = await api.post<Placed>(
         "/orders",
@@ -58,114 +73,156 @@ export default function BagView() {
         false,
       );
       setPlaced(result);
+      // Sent: the same pieces must not be requested twice by accident.
+      emptyBag();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      toast.success(`Request ${result.orderNumber} sent.`);
     } catch (err) {
-      setError(
-        err instanceof ApiRequestError && err.details?.[0]
-          ? err.details[0].message
-          : "The request could not be sent. Please try again, or send it on WhatsApp.",
-      );
+      const refused = problemsFrom(err, ["name", "phone", "email", "city", "note"]);
+      setProblems(refused);
+      if (Object.keys(refused).length) pointOut(form, refused);
+      else {
+        // The API names a piece by its slug; the visitor knows it by its name.
+        const text = lines.reduce((t, { piece }) => t.replace(`"${piece!.slug}"`, piece!.name), failure(err));
+        failed(text, whatsapp ? { label: "WhatsApp", href: whatsapp } : undefined);
+      }
     } finally {
       setSending(false);
     }
   };
 
+  const remove = (index: number, line: BagLine, name: string) => {
+    removeFromBag(index);
+    toast.success(`${name} removed.`, { action: { label: "Undo", onClick: () => restoreToBag(index, line) } });
+  };
+  /** A field being corrected stops being marked. */
+  const clear = (e: FormEvent<HTMLFormElement>) => {
+    const { name } = e.target as HTMLInputElement;
+    if (problems[name]) setProblems(Object.fromEntries(Object.entries(problems).filter(([k]) => k !== name)));
+  };
+
   if (placed) {
     return (
-      <div role="status" className="py-16 text-center">
-        <p className="eyebrow">Request received</p>
-        <p className="display mt-3 text-[2.4rem]">Thank you. Your reference is {placed.orderNumber}.</p>
-        <p className="lede mt-3">The atelier will call to confirm measurements, payment and delivery.</p>
-      </div>
-    );
-  }
-
-  if (!lines.length) {
-    return (
-      <div className="py-16 text-center">
-        <p className="display text-[2.2rem]">Your bag is empty.</p>
-        <Link href="/shop" className="btn mt-6">
-          Shop the collection
+      <div role="status" className="mx-auto max-w-3xl px-4 py-16 text-center lg:py-24">
+        <h1 className={`text-balance ${TITLE}`}>Thank you. We have your request.</h1>
+        <p className={`mt-5 ${BODY}`}>
+          Your reference is <span className="text-burgundy">{placed.orderNumber}</span>. The atelier will call to confirm measurements, payment and delivery.
+        </p>
+        <Link href="/shop" className={`mt-8 ${SOLID}`}>
+          Back to the shop
         </Link>
       </div>
     );
   }
 
+  // The saved bag is read a moment after the page opens: never say "empty" before that.
+  if (!ready) return <div className="min-h-[80svh]" />;
+
+  if (!lines.length) {
+    return (
+      <div className="pb-20 lg:pb-28">
+        <div className="px-4 pb-10 pt-12 text-center lg:pb-14 lg:pt-16">
+          <h1 className={TITLE}>Your bag is empty</h1>
+          <Link href="/shop" className={`mt-7 ${SOLID}`}>
+            Shop all pieces
+          </Link>
+        </div>
+        <ShopGrid pieces={cat.pieces.slice(0, 4)} />
+      </div>
+    );
+  }
+
   return (
-    <div className="grid gap-12 lg:grid-cols-12">
-      <ul className="divide-y divide-hairline border-y border-hairline lg:col-span-7">
-        {lines.map(({ line, piece }, i) => (
-          <li key={`${line.slug}-${line.size}-${line.option}`} className="grid grid-cols-[6rem_1fr] gap-5 py-6 sm:grid-cols-[8rem_1fr]">
-            <Link href={`/product/${piece!.slug}`} className="relative aspect-[3/4]">
-              <Photo src={piece!.images[0]} alt={piece!.name} sizes="128px" label={piece!.name} />
-            </Link>
-            <div className="flex flex-col">
-              <div className="flex justify-between gap-4">
-                <Link href={`/product/${piece!.slug}`} className="font-serif text-[1.4rem] leading-tight text-burgundy hover:text-rose">
+    <div className="pb-20 lg:px-1.5 lg:pb-28">
+      <h1 className={`px-4 pb-7 pt-9 lg:px-8 lg:pb-9 lg:pt-12 ${TITLE}`}>Your bag</h1>
+      {/* Both sides start on one line; a single piece also ends level with the total. */}
+      <div className="grid gap-1.5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <ul className="grid gap-1.5 max-xl:content-start">
+          {lines.map(({ line, index, piece }) => (
+            <li key={`${line.slug}-${line.size}-${line.option}`} className="grid grid-cols-[8.5rem_minmax(0,1fr)] bg-champagne/45 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:grid-cols-2">
+              <Link href={`/product/${piece!.slug}`} className="group relative min-h-full overflow-hidden bg-champagne before:block before:pt-[133.333%]">
+                <Photo
+                  src={piece!.images[0]}
+                  alt={piece!.name}
+                  sizes="(min-width: 1024px) 48vw, 80vw"
+                  label={piece!.name}
+                  className="transition-transform duration-700 ease-out can-hover:group-hover:scale-[1.02]"
+                />
+              </Link>
+              <div className="flex flex-col p-4 sm:p-7 lg:p-8">
+                <Link
+                  href={`/product/${piece!.slug}`}
+                  className="text-balance text-[1.375rem] font-light leading-tight tracking-[-0.02em] text-burgundy transition-colors duration-300 hover:text-rose sm:text-[2rem]"
+                >
                   {piece!.name}
                 </Link>
-                <p className="shrink-0">{price(unit(line, piece!) * line.quantity)}</p>
+                <p className="mt-2 text-[1.0625rem] tabular-nums text-ink sm:text-[1.25rem]">{price(unit(line, piece!) * line.quantity)}</p>
+                <div className="mt-3 grid gap-0.5 text-[0.9375rem] text-ink-muted sm:mt-5 sm:text-[1rem]">
+                  {line.size ? <p>{line.size === "Custom" ? "Custom size" : `Size ${line.size}`}</p> : null}
+                  {line.option ? <p>{line.option}</p> : null}
+                  <p>{STATUS_LABEL[piece!.status]}</p>
+                </div>
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 pt-4">
+                  <div role="group" aria-label={`Quantity of ${piece!.name}`} className="flex items-center bg-ivory">
+                    <button type="button" disabled={line.quantity <= 1} onClick={() => setQuantity(index, line.quantity - 1)} aria-label="One less" className={STEP}>
+                      <span aria-hidden className="h-px w-3 bg-current" />
+                    </button>
+                    <span aria-live="polite" className="min-w-6 text-center text-[1rem] tabular-nums">
+                      {line.quantity}
+                    </span>
+                    <button type="button" disabled={line.quantity >= MAX_QUANTITY} onClick={() => setQuantity(index, line.quantity + 1)} aria-label="One more" className={STEP}>
+                      <PlusIcon />
+                    </button>
+                  </div>
+                  <button type="button" onClick={() => remove(index, line, piece!.name)} aria-label={`Remove ${piece!.name}`} className={QUIET}>
+                    Remove
+                  </button>
+                </div>
               </div>
-              <p className="mt-1 text-sm text-ink-muted">
-                {[line.size && `Size ${line.size}`, line.option, line.quantity > 1 && `Qty ${line.quantity}`].filter(Boolean).join(" · ")}
-              </p>
-              <span className="chip mt-3 self-start" data-status={piece!.status}>
-                {STATUS_LABEL[piece!.status]}
-              </span>
-              <button type="button" onClick={() => removeFromBag(i)} className="mt-auto self-start pt-3 text-sm text-ink-muted underline underline-offset-4 hover:text-rose">
-                Remove
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
 
-      <div className="lg:col-span-5">
-        <div className="bg-champagne/60 p-6 sm:p-8">
-          <div className="flex items-baseline justify-between border-b border-hairline pb-4">
-            <p className="field-label">Estimated total</p>
-            <p className="font-serif text-[1.6rem] text-burgundy">{price(total)}</p>
+        {/* Starts level with the first piece, then stays in view. On a short screen it rests higher, so its buttons still fit. */}
+        <div className="self-start bg-champagne/45 lg:sticky lg:top-[min(calc(var(--header-h)+0.375rem),calc(100svh-47rem))] px-4 py-8 sm:px-7 lg:px-9 lg:py-9">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+            <h2 className="text-[1.0625rem] text-ink">Estimated total</h2>
+            <p className="text-[2rem] font-light tabular-nums tracking-[-0.02em] text-burgundy">{price(total)}</p>
           </div>
-          <p className="mt-3 text-sm text-ink-muted">
-            Prices are billed in INR. Domestic shipping is complimentary. International shipping charges are confirmed before payment, with applicable customs duties and taxes payable by the customer unless expressly stated otherwise.
+          <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-muted">
+            {region.currency !== "INR" ? "You will be billed in Indian rupees. " : ""}Domestic shipping is complimentary. International shipping charges are confirmed before payment, with applicable customs duties and taxes payable by the customer unless expressly stated otherwise.
           </p>
 
-          <form onSubmit={onSubmit} className="mt-6 grid gap-5">
-            <label>
-              <span className="field-label">Full name</span>
-              <input name="name" required autoComplete="name" className="field" />
-            </label>
-            <div className="grid gap-5 sm:grid-cols-2">
+          <form noValidate onSubmit={onSubmit} onInput={clear} className="mt-6 grid gap-4">
+            <Field label="Full name" name="name" required maxLength={120} autoComplete="name" problem={problems.name} labelClass={LABEL} className={FIELD} />
+            <Field label="Phone" name="phone" type="tel" required autoComplete="tel" inputMode="tel" problem={problems.phone} labelClass={LABEL} className={FIELD} />
+            <div className="grid gap-4 sm:grid-cols-2 sm:gap-1.5">
+              <Field label="Email (optional)" name="email" type="email" autoComplete="email" inputMode="email" problem={problems.email} labelClass={LABEL} className={FIELD} />
               <label>
-                <span className="field-label">Phone</span>
-                <input name="phone" type="tel" required autoComplete="tel" inputMode="tel" className="field" />
-              </label>
-              <label>
-                <span className="field-label">Email</span>
-                <input name="email" type="email" autoComplete="email" inputMode="email" className="field" />
+                <span className={LABEL}>City (optional)</span>
+                <input name="city" maxLength={80} autoComplete="address-level2" className={FIELD} />
               </label>
             </div>
             <label>
-              <span className="field-label">City</span>
-              <input name="city" autoComplete="address-level2" className="field" />
-            </label>
-            <label>
-              <span className="field-label">Note (optional)</span>
-              <input name="note" className="field" />
+              <span className={LABEL}>Note (optional)</span>
+              <textarea name="note" rows={2} maxLength={1000} className={`block resize-none py-3 ${FIELD}`} />
             </label>
             <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-            {error ? (
-              <p role="alert" className="text-sm text-rose">
-                {error}
-              </p>
-            ) : null}
-            <button type="submit" disabled={sending} className="btn w-full">
-              {sending ? "Sending…" : "Place request"}
-            </button>
-            {whatsapp ? (
-              <a href={whatsapp} target="_blank" rel="noreferrer" className="btn btn-outline w-full">
-                Send on WhatsApp instead
-              </a>
-            ) : null}
+            <div className="mt-2 grid gap-1.5">
+              <button type="submit" disabled={sending} className={`w-full disabled:opacity-60 ${SOLID}`}>
+                {sending ? "Sending…" : "Place request"}
+              </button>
+              {whatsapp ? (
+                <a
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 bg-ivory px-4 text-[0.9375rem] text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory"
+                >
+                  <WhatsAppIcon className="h-4 w-4" /> Send on WhatsApp
+                </a>
+              ) : null}
+            </div>
           </form>
         </div>
       </div>

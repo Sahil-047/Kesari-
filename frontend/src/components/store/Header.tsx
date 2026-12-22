@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "@/context/StoreContext";
 import { useCatalogue } from "@/context/CatalogueContext";
 import { resolveNav, type NavSection } from "@/lib/store/navigation";
+import { NAV_TYPE } from "@/lib/store/shopFont";
 import CountrySelect from "./CountrySelect";
 import Logo from "./Logo";
 import MenuDrawer from "./MenuDrawer";
@@ -25,9 +26,11 @@ export default function Header() {
   const cat = useCatalogue();
   const nav = useMemo(() => resolveNav(cat), [cat]);
   const [open, setOpen] = useState<NavSection | null>(null);
+  // The section in the panel; it outlasts `open` while the panel animates away.
+  const [panel, setPanel] = useState<NavSection | null>(null);
   const [searching, setSearching] = useState(false);
   const [drawer, setDrawer] = useState(false);
-  const closeTimer = useRef<number | undefined>(undefined);
+  const timer = useRef<number | undefined>(undefined);
   const headerRef = useRef<HTMLElement>(null);
 
   // Close every panel on navigation.
@@ -58,22 +61,48 @@ export default function Header() {
     };
   }, []);
 
-  const show = (s: NavSection | null) => {
-    window.clearTimeout(closeTimer.current);
-    setSearching(false);
-    setOpen(s?.columns ? s : null);
+  const later = (run: () => void, ms: number) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(run, ms);
   };
+  const close = () => {
+    window.clearTimeout(timer.current);
+    setOpen(null);
+  };
+  const show = (s: NavSection) => {
+    if (!s.columns) return close();
+    window.clearTimeout(timer.current);
+    setSearching(false);
+    setOpen(s);
+    setPanel(s);
+  };
+  const hide = () => later(() => setOpen(null), 160);
   /**
    * The mega panel is a hover affordance for mice only. On touch screens a tap
    * fires synthetic mouseenter, which used to open the panel over the page with
    * no way to close it (and on iPad the first tap was swallowed by the "hover").
+   * A mouse only passing through opens nothing, and crossing an item without a
+   * panel does not shut the open one at once.
    */
   const hoverShow = (e: React.PointerEvent, s: NavSection | null) => {
-    if (e.pointerType === "mouse") show(s);
+    if (e.pointerType !== "mouse") return;
+    if (!s?.columns) hide();
+    else if (open) show(s);
+    else later(() => show(s), 90);
   };
-  const hide = () => {
-    window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => setOpen(null), 160);
+  const toggleSearch = () => {
+    close();
+    setSearching((v) => !v);
+  };
+  /** The panel takes the height of its lines, and glides to the next section's height. */
+  const fitPanel = (lines: HTMLDivElement | null) => {
+    const box = lines?.parentElement;
+    if (!lines || !box) return;
+    const observer = new ResizeObserver(() => {
+      box.style.height = `${lines.offsetHeight}px`;
+    });
+    observer.observe(lines);
+    return () => observer.disconnect();
   };
 
   // Hide the bar while scrolling down the page; bring it back on any scroll up.
@@ -103,6 +132,8 @@ export default function Header() {
   const reveal = () => setTucked(false);
 
   const isActive = (href: string) => href !== "/" && pathname.startsWith(href.split("?")[0]);
+  // One section is lit at a time: the open menu, else the current page.
+  const lit = (s: NavSection) => (open ? open.label === s.label : isActive(s.href));
 
   return (
     <>
@@ -110,8 +141,10 @@ export default function Header() {
         ref={headerRef}
         data-hidden={hidden || undefined}
         onFocusCapture={reveal}
-        className="sticky top-0 z-40 border-b border-hairline bg-ivory/95 backdrop-blur-sm transition-transform duration-300 ease-out will-change-transform data-[hidden]:-translate-y-full motion-reduce:transition-none"
+        className={`${NAV_TYPE} sticky top-0 z-40 bg-ivory transition-transform duration-300 ease-out will-change-transform data-[hidden]:-translate-y-full motion-reduce:transition-none`}
         onPointerLeave={(e) => e.pointerType === "mouse" && hide()}
+        // A link to the page already open changes no route, so every link closes the menu itself.
+        onClick={(e) => (e.target as HTMLElement).closest("a") && close()}
       >
         <div
           className="container-x grid grid-cols-[1fr_auto_1fr] items-center gap-4"
@@ -131,7 +164,7 @@ export default function Header() {
               </button>
               <button
                 type="button"
-                onClick={() => setSearching((v) => !v)}
+                onClick={toggleSearch}
                 className="grid h-11 w-11 place-items-center text-ink hover:text-rose max-sm:hidden"
                 aria-label="Search"
                 aria-expanded={searching}
@@ -149,15 +182,15 @@ export default function Header() {
                       onFocus={(e) => e.currentTarget.matches(":focus-visible") && show(s)}
                       aria-expanded={s.columns ? open?.label === s.label : undefined}
                       aria-haspopup={s.columns ? "true" : undefined}
-                      className={`relative inline-flex min-h-11 items-center text-[0.84rem] font-semibold tracking-[0.04em] transition-colors hover:text-rose ${
-                        open?.label === s.label || isActive(s.href) ? "text-burgundy" : "text-ink"
+                      className={`relative inline-flex min-h-11 items-center text-[0.875rem] transition-colors 2xl:text-[0.9375rem] hover:text-rose ${
+                        lit(s) ? "text-burgundy" : "text-ink"
                       }`}
                     >
                       {s.label}
                       <span
                         aria-hidden
                         className={`absolute inset-x-0 bottom-2 h-px origin-left bg-gold transition-transform duration-300 ${
-                          open?.label === s.label || isActive(s.href) ? "scale-x-100" : "scale-x-0"
+                          lit(s) ? "scale-x-100" : "scale-x-0"
                         }`}
                       />
                     </Link>
@@ -176,16 +209,16 @@ export default function Header() {
           <div className="flex items-center justify-end gap-1 lg:gap-2" onPointerEnter={(e) => hoverShow(e, null)}>
             <Link
               href="/appointments"
-              className="mr-2 hidden min-h-11 items-center text-[0.78rem] font-semibold uppercase tracking-[0.14em] text-burgundy hover:text-rose lg:inline-flex"
+              className="mr-2 hidden min-h-11 items-center text-[0.875rem] text-burgundy 2xl:text-[0.9375rem] hover:text-rose lg:inline-flex"
             >
               Book Appointment
             </Link>
             <span className="mr-1 hidden lg:inline-flex">
-              <CountrySelect compact />
+              <CountrySelect />
             </span>
             <button
               type="button"
-              onClick={() => setSearching((v) => !v)}
+              onClick={toggleSearch}
               className="hidden h-11 w-11 place-items-center text-ink hover:text-rose xl:grid"
               aria-label="Search"
               aria-expanded={searching}
@@ -221,13 +254,15 @@ export default function Header() {
         </div>
 
         {/* Mega panel */}
-        {open?.columns ? (
+        {panel?.columns ? (
           <div
-            className="anim-fade absolute inset-x-0 top-full border-b border-hairline bg-ivory shadow-[0_30px_40px_-30px_rgba(42,33,30,0.25)]"
-            onPointerEnter={(e) => hoverShow(e, open)}
+            data-closing={open ? undefined : true}
+            onTransitionEnd={(e) => !open && e.target === e.currentTarget && e.propertyName === "clip-path" && setPanel(null)}
+            className="unroll absolute inset-x-0 top-full overflow-hidden bg-ivory shadow-[0_30px_40px_-30px_rgba(42,33,30,0.25)]"
+            onPointerEnter={(e) => open && hoverShow(e, open)}
           >
-            <div className="container-x grid grid-cols-12 gap-8 py-10">
-              {open.columns.map((col) => (
+            <div key={panel.label} ref={fitPanel} className="unroll-items container-x grid grid-cols-12 gap-8 py-10">
+              {panel.columns.map((col) => (
                 <div key={col.title} className="col-span-3">
                   <p className="eyebrow mb-4">{col.title}</p>
                   <ul className="space-y-1">
@@ -235,7 +270,7 @@ export default function Header() {
                       <li key={l.href + l.label}>
                         <Link
                           href={l.href}
-                          className="inline-flex min-h-9 items-center font-serif text-[1.2rem] text-ink transition-colors hover:text-rose"
+                          className="inline-flex min-h-9 items-center text-[1.0625rem] text-ink transition-[color,transform] duration-300 ease-out hover:translate-x-1 hover:text-rose"
                         >
                           {l.label}
                         </Link>
@@ -244,13 +279,13 @@ export default function Header() {
                   </ul>
                 </div>
               ))}
-              {open.feature ? (
-                <Link href={open.feature.href} className="img-zoom group col-span-3 block">
+              {panel.feature ? (
+                <Link href={panel.feature.href} className="img-zoom group col-span-3 block">
                   <div className="relative aspect-[4/5] max-h-[22rem] overflow-hidden">
-                    <Photo src={open.feature.image} alt="" sizes="25vw" label={open.feature.title} />
+                    <Photo src={panel.feature.image} alt="" sizes="25vw" label={panel.feature.title} />
                   </div>
-                  <p className="eyebrow mt-3">{open.feature.eyebrow}</p>
-                  <p className="font-serif text-xl text-burgundy group-hover:text-rose">{open.feature.title}</p>
+                  <p className="eyebrow mt-3">{panel.feature.eyebrow}</p>
+                  <p className="text-[1.0625rem] text-burgundy group-hover:text-rose">{panel.feature.title}</p>
                 </Link>
               ) : null}
             </div>

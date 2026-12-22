@@ -8,25 +8,60 @@ import PagePreview from "@/components/store/sections/PagePreview";
 import { CatalogueProvider } from "@/context/CatalogueContext";
 import { StoreProvider } from "@/context/StoreContext";
 import { api } from "@/lib/api/client";
-import { EMPTY_PAGE, type PageContent } from "@/lib/cms/sections";
+import { EMPTY_PAGE, type PageContent, type PageSlug } from "@/lib/cms/sections";
 import { createCatalogue, fromApi, type ApiCatalogue, type CatalogueData } from "@/lib/store/catalogue";
 import { siteSettings } from "@/lib/store/site";
 
 const WIDTH = { desktop: 1280, phone: 390 } as const;
 const BLANK = "<!DOCTYPE html><html><head></head><body></body></html>";
 
-/** Gives the empty frame the site's stylesheets and font variables; resolves once the styles have loaded. */
-async function dress(doc: Document) {
-  doc.documentElement.className = document.documentElement.className;
-  doc.documentElement.lang = "en";
-  const loaded = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((el) => {
-    const copy = doc.importNode(el, true);
+/** The site's stylesheets; the Studio's own component styles (data-rc-order) stay out of the preview. */
+const STYLES = 'link[rel="stylesheet"], style:not([data-rc-order])';
+
+/** Copies the Studio's stylesheets into the frame, replacing the copies made before; resolves once they have loaded. */
+async function copyStyles(doc: Document) {
+  const old = [...doc.head.querySelectorAll("[data-copied]")];
+  const loaded = [...document.querySelectorAll(STYLES)].map((el) => {
+    const copy = doc.importNode(el, true) as HTMLElement;
+    copy.dataset.copied = "";
     const done = copy.nodeName === "LINK" ? new Promise((r) => ["load", "error"].forEach((t) => copy.addEventListener(t, r))) : null;
     doc.head.append(copy);
     return done;
   });
   // A stylesheet that hangs must not keep the preview hidden.
   await Promise.race([Promise.all(loaded), new Promise((r) => setTimeout(r, 3000))]);
+  // The old copies go only once the new ones apply, so the preview never shows unstyled.
+  old.forEach((el) => el.remove());
+}
+
+/** Gives the empty frame the site's stylesheets and font variables. */
+async function dress(doc: Document) {
+  doc.documentElement.className = document.documentElement.className;
+  doc.documentElement.lang = "en";
+  await copyStyles(doc);
+}
+
+/**
+ * Keeps the frame's styles the same as the Studio's: a stylesheet loaded later
+ * (a section's own styles, or an update to the site's styles) reaches the preview too.
+ */
+function followStyles(doc: Document) {
+  let timer = 0;
+  const watch = new MutationObserver((changes) => {
+    const isStyle = (n: Node) => (n instanceof Element ? n : n.parentElement)?.matches(STYLES) ?? false;
+    const relevant = changes.some((c) => [c.target, ...c.addedNodes, ...c.removedNodes].some(isStyle));
+    if (!relevant) return;
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      doc.documentElement.className = document.documentElement.className;
+      void copyStyles(doc);
+    }, 120);
+  });
+  watch.observe(document.head, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["href", "media", "disabled"] });
+  return () => {
+    window.clearTimeout(timer);
+    watch.disconnect();
+  };
 }
 
 /**
@@ -35,13 +70,15 @@ async function dress(doc: Document) {
  * only gives them a screen width of their own), so there is no second page to
  * load or wait for.
  */
-export default function LivePreview({ page, selected, onSelect }: { page: PageContent; selected: string | null; onSelect: (id: string) => void }) {
+export default function LivePreview({ slug, page, selected, onSelect }: { slug: PageSlug; page: PageContent; selected: string | null; onSelect: (id: string) => void }) {
   const [device, setDevice] = useState<keyof typeof WIDTH>("desktop");
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [body, setBody] = useState<HTMLElement | null>(null);
   const [store, setStore] = useState<{ data: CatalogueData; site: PageContent } | null>(null);
   const [failed, setFailed] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+  const stopFollowing = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopFollowing.current?.(), []);
 
   const load = useCallback(
     () =>
@@ -105,7 +142,10 @@ export default function LivePreview({ page, selected, onSelect }: { page: PageCo
             srcDoc={BLANK}
             onLoad={(e) => {
               const doc = e.currentTarget.contentDocument;
-              if (doc) dress(doc).then(() => setBody(doc.body));
+              if (!doc) return;
+              stopFollowing.current?.();
+              stopFollowing.current = followStyles(doc);
+              dress(doc).then(() => setBody(doc.body));
             }}
             style={{ width, height: box.h / scale, transform: `scale(${scale})`, left: Math.max(0, (box.w - width * scale) / 2) }}
           />
@@ -116,7 +156,7 @@ export default function LivePreview({ page, selected, onSelect }: { page: PageCo
           createPortal(
             <CatalogueProvider data={store.data} site={siteSettings(store.site)}>
               <StoreProvider>
-                <PagePreview page={page} cat={cat} selected={selected} onSelect={onSelect} />
+                <PagePreview slug={slug} page={page} cat={cat} selected={selected} onSelect={onSelect} />
               </StoreProvider>
             </CatalogueProvider>,
             body,

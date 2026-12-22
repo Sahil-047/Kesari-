@@ -1521,6 +1521,7 @@ html:has(.studio) body {
 
 /* Section list */
 .pb-sections {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 6px;
   margin: 0 0 10px;

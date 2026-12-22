@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import AppointmentBooking from "@/components/store/AppointmentBooking";
-import { resolveSection, type PageContent, type Section, type SourceProduct } from "@/lib/cms/sections";
+import { mediaUrl, resolveSection, str, type PageContent, type Section, type SourceProduct } from "@/lib/cms/sections";
 import { resolvePhoto, type Catalogue } from "@/lib/store/catalogue";
 import {
   BridalJourney,
@@ -15,9 +15,17 @@ import {
   type SectionProps,
 } from "./editorial";
 import Lookbook from "./Lookbook";
+import VideoBanner from "./VideoBanner";
 
 const RENDERERS: Record<string, ComponentType<SectionProps>> = {
   hero: Hero,
+  "video-banner": ({ s }) => (
+    <VideoBanner
+      video={mediaUrl(s.settings, "video")}
+      image={mediaUrl(s.settings, "image")}
+      focus={str(s.settings, "focus")}
+    />
+  ),
   categories: Categories,
   "featured-collection": FeaturedCollection,
   "product-rail": ProductRail,
@@ -53,8 +61,19 @@ function sourceOf(cat: Catalogue, slug: string): SourceProduct | undefined {
 /**
  * Renders a CMS page's enabled sections in order; the first one carries the page's h1.
  * `marked` wraps each section with its id, for the Studio's live preview.
+ * `titled` means the page's h1 is already above.
  */
-export default function Sections({ page, cat, marked = false }: { page: PageContent; cat: Catalogue; marked?: boolean }) {
+export default function Sections({
+  page,
+  cat,
+  marked = false,
+  titled = false,
+}: {
+  page: PageContent;
+  cat: Catalogue;
+  marked?: boolean;
+  titled?: boolean;
+}) {
   const sections = page.sections
     .filter((s) => s.enabled && RENDERERS[s.type])
     .map((s) => resolveSection(s, (slug) => sourceOf(cat, slug)))
@@ -63,7 +82,7 @@ export default function Sections({ page, cat, marked = false }: { page: PageCont
     <>
       {sections.map((s, i) => {
         const Render = RENDERERS[s.type];
-        const section = <Render key={s.id} s={s} cat={cat} first={i === 0} />;
+        const section = <Render key={s.id} s={s} cat={cat} first={i === 0 && !titled} />;
         return marked ? (
           <div key={s.id} data-section={s.id}>
             {section}

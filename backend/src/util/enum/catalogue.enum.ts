@@ -22,3 +22,6 @@ export const CacheTag = {
   CATALOGUE: "catalogue",
   page: (slug: string) => `page:${slug}`,
 } as const;
+
+/** Which part of a film stays in view when its frame crops it. */
+export const VIDEO_FOCUS = ["top", "middle", "bottom"] as const;

@@ -4,148 +4,111 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useCatalogue, useSite } from "@/context/CatalogueContext";
 import { footerColumns } from "@/lib/store/navigation";
+import { findProblems, pointOut, rules } from "@/lib/store/forms";
+import { NAV_TYPE } from "@/lib/store/shopFont";
+import { whatsappLink } from "@/lib/store/site";
 import CountrySelect from "./CountrySelect";
-import Logo from "./Logo";
+
+const LINK = "inline-flex min-h-10 items-center text-[0.9375rem] text-ivory/80 transition-colors duration-300 hover:text-ivory lg:min-h-9";
 
 /**
- * 12 · Newsletter and footer.
- * Email signup with an optional WhatsApp opt-in; Shop, House, Client care,
- * Contact columns (accordions on mobile); country selector.
+ * 12 · Newsletter and footer: one email row, the links in plain columns, and
+ * the house's name across the bottom.
  */
 /** `tagline` comes from the CMS (the founder-story quote), passed in by the store layout. */
 export default function Footer({ tagline }: { tagline?: string }) {
-  const FOOTER_COLUMNS = footerColumns(useCatalogue());
+  const columns = footerColumns(useCatalogue());
   const { contact } = useSite();
-  const SOCIAL = contact.instagram ? [{ label: "Instagram", href: contact.instagram }] : [];
+  const whatsapp = whatsappLink(contact.whatsapp, "Hello Kesari");
+  // Ways to reach the house, as set in the Studio.
+  const direct = [
+    ...(whatsapp ? [{ label: "WhatsApp", href: whatsapp }] : []),
+    ...(contact.phone ? [{ label: contact.phone, href: `tel:${contact.phone.replace(/[^\d+]/g, "")}` }] : []),
+    ...(contact.email ? [{ label: contact.email, href: `mailto:${contact.email}` }] : []),
+    ...(contact.instagram ? [{ label: "Instagram", href: contact.instagram }] : []),
+  ];
   const [sent, setSent] = useState(false);
-  const [whatsapp, setWhatsapp] = useState(false);
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const found = findProblems(new FormData(e.currentTarget), { email: rules.email });
+    if (found.email) return pointOut(e.currentTarget, found);
     // TODO(backend): POST the signup once the newsletter endpoint exists.
     setSent(true);
   };
 
   return (
-    <footer className="bg-burgundy text-ivory">
-      <section className="container-x grid gap-10 border-b border-ivory/15 py-16 lg:grid-cols-12 lg:py-20" aria-labelledby="newsletter-title">
-        <div className="lg:col-span-5">
-          <p className="eyebrow !text-gold">The Kesari letter</p>
-          <h2 id="newsletter-title" className="display mt-3 text-[2rem] !text-ivory lg:text-[2.6rem]">
-            New collections, sittings and stories from the atelier.
+    <footer className={`${NAV_TYPE} overflow-hidden bg-burgundy px-4 pt-16 text-ivory lg:px-5 lg:pt-16`}>
+      <div className="grid gap-14 lg:grid-cols-12 lg:gap-8">
+        <section aria-labelledby="newsletter-title" className="lg:col-span-5">
+          <h2 id="newsletter-title" className="text-[2.25rem] font-light leading-[1.1] tracking-[-0.03em] lg:text-[2.75rem]">
+            The Kesari letter
           </h2>
-        </div>
-        <div className="lg:col-span-6 lg:col-start-7">
+          <p className="mt-3 max-w-[26rem] text-pretty text-[1rem] leading-relaxed text-ivory/75">New collections, sittings and stories from the atelier.</p>
           {sent ? (
-            <p role="status" className="font-serif text-2xl text-champagne">
+            <p role="status" className="mt-7 flex min-h-12 items-center text-[1.0625rem]">
               Thank you. The next letter will find you.
             </p>
           ) : (
-            <form onSubmit={onSubmit} className="space-y-5">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-                <label className="flex-1">
-                  <span className="field-label !text-champagne/80">Email</span>
-                  <input
-                    type="email"
-                    name="email"
-                    required
-                    autoComplete="email"
-                    inputMode="email"
-                    className="field !border-ivory/40 !text-ivory focus:!border-ivory"
-                  />
-                </label>
-                <button type="submit" className="btn btn-light shrink-0">
-                  Subscribe
-                </button>
-              </div>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-champagne">
-                <input
-                  type="checkbox"
-                  checked={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--gold)]"
-                />
-                Also send updates on WhatsApp
-              </label>
-              {whatsapp ? (
-                <label className="block">
-                  <span className="field-label !text-champagne/80">WhatsApp number</span>
-                  <input
-                    type="tel"
-                    name="whatsapp"
-                    autoComplete="tel"
-                    inputMode="tel"
-                    className="field !border-ivory/40 !text-ivory focus:!border-ivory"
-                  />
-                </label>
-              ) : null}
+            <form noValidate onSubmit={onSubmit} className="mt-7 flex max-w-[30rem]">
+              <input
+                type="email"
+                name="email"
+                required
+                autoComplete="email"
+                inputMode="email"
+                aria-label="Email"
+                placeholder="Your email"
+                className="min-h-12 min-w-0 flex-1 bg-ivory/10 px-4 text-[1rem] text-ivory transition-colors duration-300 placeholder:text-ivory/70 hover:bg-ivory/15 focus-visible:bg-ivory/20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ivory"
+              />
+              <button type="submit" className="min-h-12 shrink-0 bg-ivory px-6 text-[0.9375rem] text-burgundy transition-colors duration-300 hover:bg-champagne">
+                Subscribe
+              </button>
             </form>
           )}
-        </div>
-      </section>
+        </section>
 
-      <div className="container-x py-12 lg:py-16">
-        {/* Desktop: four columns */}
-        <div className="hidden gap-8 lg:grid lg:grid-cols-12">
-          <div className="col-span-4">
-            <div className="inline-block bg-ivory px-4 py-3">
-              <Logo className="h-14 w-auto" />
-            </div>
-            {tagline ? <p className="mt-5 max-w-xs font-serif text-lg italic text-champagne">{tagline}</p> : null}
-          </div>
-          {FOOTER_COLUMNS.map((col) => (
-            <div key={col.title} className="col-span-2">
-              <p className="eyebrow mb-4 !text-gold">{col.title}</p>
-              <ul className="space-y-1">
-                {col.links.map((l) => (
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 lg:col-span-6 lg:col-start-7 lg:grid-cols-4">
+          {columns.map((c) => (
+            <div key={c.title}>
+              <p className="mb-2 text-[0.9375rem] text-ivory/55">{c.title}</p>
+              <ul>
+                {c.links.map((l) => (
                   <li key={l.href + l.label}>
-                    <Link href={l.href} className="inline-flex min-h-9 items-center text-[0.95rem] text-ivory/85 hover:text-ivory">
+                    <Link href={l.href} className={LINK}>
                       {l.label}
                     </Link>
                   </li>
                 ))}
+                {c.title === "Contact"
+                  ? direct.map((d) => (
+                      <li key={d.href}>
+                        <a href={d.href} {...(d.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})} className={`${LINK} break-all`}>
+                          {d.label}
+                        </a>
+                      </li>
+                    ))
+                  : null}
               </ul>
             </div>
           ))}
-        </div>
-
-        {/* Mobile: accordions */}
-        <div className="lg:hidden">
-          {FOOTER_COLUMNS.map((col) => (
-            <details key={col.title} className="acc border-b border-ivory/15">
-              <summary className="eyebrow !text-gold">{col.title}</summary>
-              <ul className="pb-4">
-                {col.links.map((l) => (
-                  <li key={l.href + l.label}>
-                    <Link href={l.href} className="flex min-h-11 items-center text-ivory/85">
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ))}
-        </div>
-
-        <div className="mt-12 flex flex-col gap-6 border-t border-ivory/15 pt-8 text-sm text-ivory/70 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3 [&_select]:!text-ivory [&_option]:text-ink">
-            <span className="field-label !text-ivory/60">Ship to</span>
-            <CountrySelect id="country" compact />
-          </div>
-          {SOCIAL.length ? (
-            <ul className="flex gap-5">
-              {SOCIAL.map((s) => (
-                <li key={s.href}>
-                  <a href={s.href} target="_blank" rel="noreferrer" className="hover:text-ivory">
-                    {s.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <p>© Kesari by Bhumika Patel · Ahmedabad</p>
-        </div>
+        </nav>
       </div>
+
+      <div className="mt-14 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 text-[0.875rem] text-ivory/75 lg:mt-14">
+        <div className="flex items-center gap-2">
+          <span>Ship to</span>
+          <CountrySelect className="text-ivory" />
+        </div>
+        {tagline ? <p className="max-lg:hidden">{tagline}</p> : null}
+        <p>© Kesari by Bhumika Patel, Ahmedabad</p>
+      </div>
+
+      {/* The name fills the width: its size follows the screen. */}
+      <p aria-hidden className="-ml-[0.084em] mt-5 select-none whitespace-nowrap text-[calc((100vw-2rem)/2.32)] font-light leading-[0.76] tracking-[-0.055em] text-rose/45 lg:text-[calc((100vw-2.5rem)/2.32)]">
+        Kesari
+      </p>
+      <div aria-hidden className="h-5 lg:h-8" />
     </footer>
   );
 }

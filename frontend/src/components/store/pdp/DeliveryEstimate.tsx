@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import CountrySelect from "@/components/store/CountrySelect";
+import { nudge } from "@/lib/store/forms";
 import { useStore } from "@/context/StoreContext";
 import type { Status } from "@/lib/store/catalogue";
 import { MADE_TO_ORDER_WEEKS } from "@/lib/store/region";
@@ -30,6 +31,7 @@ export default function DeliveryEstimate({ status }: { status: Status }) {
     if (!/^[1-9]\d{5}$/.test(pin)) {
       setError("Enter a 6-digit pincode.");
       setResult(null);
+      nudge(document.querySelector("#pincode"));
       return;
     }
     setError(null);
@@ -38,41 +40,44 @@ export default function DeliveryEstimate({ status }: { status: Status }) {
   };
 
   return (
-    <div className="border border-hairline p-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[0.78rem] font-semibold uppercase tracking-[0.14em] text-ink">Delivery estimate</p>
-        <CountrySelect compact />
+    <div className="bg-champagne/45 px-4 py-4 lg:px-5">
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-[1rem] leading-snug text-ink">
+          {ready
+            ? `Estimated transit: ${lo}–${hi} working days after dispatch`
+            : `Estimated production: ${MADE_TO_ORDER_WEEKS.join("–")} weeks from confirmed order`}
+        </p>
+        <CountrySelect />
       </div>
-      <p className="mt-1 text-[0.95rem] text-ink-muted">
+      <p className="mt-1 text-[0.9375rem] leading-relaxed text-ink-muted">
         {ready
-          ? `Estimated transit to ${region.country}: ${lo}–${hi} working days after dispatch. Delivery depends on the destination and courier.`
-          : `Estimated production: ${MADE_TO_ORDER_WEEKS.join("–")} weeks from confirmed order, subject to design and customisation. Shipping and transit to ${region.country} are additional.`}
+          ? `Estimates for ${region.country} depend on the destination and courier.`
+          : `Production depends on design and customisation. Shipping and transit to ${region.country} are additional.`}
       </p>
       {ready && region.code === "IN" ? (
         <>
-          <form onSubmit={check} className="mt-3 flex items-end gap-3">
-            <label className="flex-1">
-              <span className="sr-only">Pincode</span>
-              <input
-                value={pin}
-                onChange={(e) => {
-                  setPin(e.target.value.replace(/\D/g, "").slice(0, 6));
-                  setResult(null);
-                  setError(null);
-                }}
-                inputMode="numeric"
-                autoComplete="postal-code"
-                placeholder="Pincode"
-                className="field !min-h-11"
-                aria-invalid={Boolean(error)}
-                aria-describedby="pin-msg"
-              />
-            </label>
-            <button type="submit" className="text-link">
+          <form onSubmit={check} className="mt-2 flex">
+            <input
+              id="pincode"
+              value={pin}
+              onChange={(e) => {
+                setPin(e.target.value.replace(/\D/g, "").slice(0, 6));
+                setResult(null);
+                setError(null);
+              }}
+              inputMode="numeric"
+              autoComplete="postal-code"
+              aria-label="Pincode"
+              placeholder="Pincode"
+              className="min-h-11 min-w-0 flex-1 bg-ivory px-4 text-[1rem] placeholder:text-ink-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burgundy"
+              aria-invalid={Boolean(error)}
+              aria-describedby="pin-msg"
+            />
+            <button type="submit" className="min-h-11 bg-ivory px-5 text-[0.9375rem] text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory">
               Check
             </button>
           </form>
-          <p id="pin-msg" className={`mt-2 text-sm ${error ? "text-rose" : "text-ink"}`} role="status">
+          <p key={error ?? result} id="pin-msg" className={`field-problem text-[0.9375rem] empty:hidden ${error ? "text-rose" : "text-ink"} mt-3`} role="status">
             {error ?? result}
           </p>
         </>

@@ -13,7 +13,7 @@ import { Thumb } from "@/components/admin/studio/MediaField";
 import { useMasters } from "@/lib/admin/catalogue";
 import { asContent, pictureOf, type EditorView } from "@/lib/admin/pages";
 import { api } from "@/lib/api/client";
-import { copySection, EMPTY_PAGE, newSection, PAGES, resolveSection, SECTION_BY_TYPE, SECTIONS, str, type PageContent, type PageSlug, type Section } from "@/lib/cms/sections";
+import { copySection, editablePage, newSection, PAGES, resolveSection, SECTION_BY_TYPE, SECTIONS, startingPage, str, type PageContent, type PageSlug, type Section } from "@/lib/cms/sections";
 
 /**
  * Page editor: the page's sections (or the one being edited) beside a live
@@ -37,15 +37,15 @@ export default function PageEditor() {
     api
       .get<EditorView>(`/admin/pages/${slug}`)
       .then((v) => {
-        const draft = asContent(v.draft);
+        const draft = editablePage(slug, asContent(v.draft));
         setView(v);
         setSaved(draft);
-        setPage(draft ?? EMPTY_PAGE);
+        setPage(draft ?? startingPage(slug));
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load the page"));
   }, [slug]);
 
-  const dirty = useMemo(() => JSON.stringify(saved ?? EMPTY_PAGE) !== JSON.stringify(page ?? EMPTY_PAGE), [saved, page]);
+  const dirty = useMemo(() => JSON.stringify(saved ?? startingPage(slug)) !== JSON.stringify(page ?? startingPage(slug)), [saved, page, slug]);
 
   // Closing the tab with unsaved work asks first.
   useEffect(() => {
@@ -107,11 +107,12 @@ export default function PageEditor() {
   const discard = async () => {
     setBusy("discard");
     try {
-      if (!view.publishedAt) return setPage(saved ?? EMPTY_PAGE);
+      if (!view.publishedAt) return setPage(saved ?? startingPage(slug));
       const v = await api.post<EditorView>(`/admin/pages/${slug}/discard`);
       setView(v);
-      setSaved(asContent(v.draft));
-      setPage(asContent(v.draft) ?? EMPTY_PAGE);
+      const draft = editablePage(slug, asContent(v.draft));
+      setSaved(draft);
+      setPage(draft ?? startingPage(slug));
       message.success("Changes discarded");
     } catch (e) {
       message.error(e instanceof Error ? e.message : "Could not discard");
@@ -307,7 +308,7 @@ export default function PageEditor() {
         )}
         <div className="pb-editor" data-solo={!hasPreview || undefined}>
           {(wide || pane === "edit" || !hasPreview) && <aside className="pb-panel">{editor}</aside>}
-          {hasPreview && (wide || pane === "preview") && <LivePreview page={page} selected={selected === "seo" ? null : selected} onSelect={onPreviewSelect} />}
+          {hasPreview && (wide || pane === "preview") && <LivePreview slug={slug} page={page} selected={selected === "seo" ? null : selected} onSelect={onPreviewSelect} />}
         </div>
       </ScreenBody>
     </>

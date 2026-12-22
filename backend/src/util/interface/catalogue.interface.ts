@@ -1,5 +1,5 @@
 import type { Document, Types } from "mongoose";
-import type { DepartmentEnum, MediaKindEnum, TermKindEnum } from "../enum/catalogue.enum.js";
+import type { DepartmentEnum, MediaKindEnum, TermKindEnum, VIDEO_FOCUS } from "../enum/catalogue.enum.js";
 import type { AvailabilityEnum, ProductSizeLabel, ProductStatusEnum } from "../enum/product.enum.js";
 
 /** A pointer into the media library, with a snapshot for fast reads. */
@@ -30,6 +30,8 @@ export interface ICategory extends Document {
   department: DepartmentEnum;
   description: string;
   image?: IMediaRef;
+  video?: IMediaRef;
+  videoFocus?: (typeof VIDEO_FOCUS)[number];
   sortOrder: number;
   isActive: boolean;
   seo?: ISeo;

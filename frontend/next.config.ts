@@ -79,6 +79,8 @@ const nextConfig: NextConfig = {
       { source: "/products", destination: "/shop", permanent: true },
       // Old product URLs; /product/<code> resolves to the slug from API data on the page itself.
       { source: "/product_detail/:id", destination: "/product/:id", permanent: true },
+      // The crafts pages were removed; saved links go to the house page.
+      { source: "/crafts/:path*", destination: "/world-of-kesari", permanent: false },
       { source: "/atelier", destination: "/appointments", permanent: true },
       // Categories renamed or folded into the five (Sarees, Lehengas, Dresses, Kurta Sets, Sherwani).
       { source: "/shop/dresses-sets", destination: "/shop/dresses", permanent: true },

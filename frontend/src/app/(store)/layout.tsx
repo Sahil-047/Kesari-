@@ -3,6 +3,8 @@ import { StoreProvider } from "@/context/StoreContext";
 import AnnouncementBar from "@/components/store/AnnouncementBar";
 import Footer from "@/components/store/Footer";
 import Header from "@/components/store/Header";
+import SmoothScroll from "@/components/store/SmoothScroll";
+import Toaster from "@/components/store/Toaster";
 import { getCatalogue, getPage } from "@/lib/store/data";
 import { siteSettings } from "@/lib/store/site";
 
@@ -18,6 +20,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <CatalogueProvider data={{ categories, crafts, collections, occasions, pieces, frames }} site={siteSettings(site)}>
       <StoreProvider>
+        <SmoothScroll />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-ivory focus:px-4 focus:py-2"
@@ -27,6 +30,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <AnnouncementBar />
         <Header />
         <main id="main">{children}</main>
+        <Toaster />
         <Footer tagline={typeof quote === "string" ? quote : undefined} />
       </StoreProvider>
     </CatalogueProvider>

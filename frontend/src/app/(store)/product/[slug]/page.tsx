@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import PageLoader from "@/components/store/PageLoader";
 import { notFound, permanentRedirect } from "next/navigation";
-import ProductCard from "@/components/store/ProductCard";
-import SectionHeading from "@/components/store/SectionHeading";
+import ShopGrid from "@/components/store/ShopGrid";
+import { TITLE } from "@/components/store/sections/look";
 import ProductDetail from "@/components/store/pdp/ProductDetail";
 import { getCatalogue, staticParams } from "@/lib/store/data";
+import { SHOP } from "@/lib/store/shopFont";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -38,17 +39,12 @@ async function Content({ params }: Props) {
     <>
       <ProductDetail key={piece.slug} piece={piece} />
 
-      {/* 12 · Complete the look; related pieces */}
       {related.length ? (
-        <section className="section border-t border-hairline" aria-labelledby="related-title">
-          <div className="container-x">
-            <SectionHeading eyebrow="Complete the look" title="Related pieces" id="related-title" />
-            <div className="grid grid-cols-2 gap-x-3 gap-y-10 lg:grid-cols-4 lg:gap-x-8">
-              {related.map((p) => (
-                <ProductCard key={p.slug} piece={p} />
-              ))}
-            </div>
-          </div>
+        <section className={`${SHOP} pb-20 lg:pb-28`} aria-labelledby="related-title">
+          <h2 id="related-title" className={`px-4 pb-8 text-center lg:pb-10 ${TITLE}`}>
+            You may also like
+          </h2>
+          <ShopGrid pieces={related} />
         </section>
       ) : null}
     </>

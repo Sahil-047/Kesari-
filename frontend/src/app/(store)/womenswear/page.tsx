@@ -16,7 +16,7 @@ export default async function WomenswearPage() {
       eyebrow="Womenswear"
       title="Womenswear"
       pieces={cat.where((p) => women.has(p.category))}
-      subnav={cat.topCategories.filter((c) => c.gender === "women")}
+      nav={cat.topCategories.filter((c) => c.gender === "women").map((c) => ({ href: `/shop/${c.slug}`, label: c.label }))}
     />
   );
 }

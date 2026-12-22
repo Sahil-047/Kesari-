@@ -3,25 +3,20 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Photo from "@/components/store/Photo";
-import SectionHeading from "@/components/store/SectionHeading";
 import { CloseIcon } from "@/components/store/icons";
 import { useCatalogue } from "@/context/CatalogueContext";
 import { useStore } from "@/context/StoreContext";
 import { mediaUrl, str, type Section } from "@/lib/cms/sections";
 import type { Piece } from "@/lib/store/catalogue";
+import { SHOP } from "@/lib/store/shopFont";
+import { DESKTOP, rowOf } from "@/lib/store/rows";
+import { QUIET, SOLID, TITLE } from "./look";
 
-const RATIO: Record<string, string> = {
-  "3/4": "aspect-[3/4]",
-  "4/5": "aspect-[4/5]",
-  "2/3": "aspect-[2/3]",
-  "1/1": "aspect-square",
-};
-
-type Frame = { id: string; image: string; ratio: string; piece?: Piece; x: number; y: number };
+type Frame = { id: string; image: string; piece?: Piece; x: number; y: number };
 
 /**
- * 10 · Masonry of campaign frames with a product hotspot each.
- * Desktop: masonry, hotspot opens a card. Mobile: 2-column grid, tap to open.
+ * Shop the look: outfit photographs edge to edge, as on the shop's wall, each with its piece
+ * and price under it. A dot on the photo names the piece; the photo opens the look large.
  */
 export default function Lookbook({ s }: { s: Section }) {
   const cat = useCatalogue();
@@ -31,7 +26,6 @@ export default function Lookbook({ s }: { s: Section }) {
     .map((b) => ({
       id: b.id,
       image: mediaUrl(b.settings, "image"),
-      ratio: str(b.settings, "ratio", "3/4"),
       piece: cat.piece(str(b.settings, "product")),
       x: Number(b.settings.x) || 50,
       y: Number(b.settings.y) || 50,
@@ -39,35 +33,72 @@ export default function Lookbook({ s }: { s: Section }) {
     // A frame without a photo stays, showing its product's name.
     .filter((f) => f.image || f.piece);
   if (!frames.length) return null;
+  const rows = rowOf(frames.length);
+  const eyebrow = str(s.settings, "eyebrow");
 
   return (
-    <section id="lookbook" className="section scroll-mt-24" aria-labelledby={`${s.id}-t`}>
-      <div className="container-x">
-        <SectionHeading eyebrow={str(s.settings, "eyebrow")} title={str(s.settings, "title", "Shop the look")} id={`${s.id}-t`} link={{ href: "/collections", label: "All collections" }} />
-        <ul className="grid grid-cols-2 gap-3 lg:block lg:columns-4 lg:gap-6">
-          {frames.map((f, i) => (
-            <li key={f.id} className="lg:mb-6 lg:break-inside-avoid">
-              <figure className={`group relative overflow-hidden bg-champagne max-lg:aspect-[3/4] ${RATIO[f.ratio] ?? RATIO["3/4"]}`}>
-                <button type="button" className="absolute inset-0 z-0 cursor-zoom-in" onClick={() => setActive(f)} aria-label={`Open look ${i + 1}${f.piece ? `: ${f.piece.name}` : ""}`}>
-                  <Photo src={f.image} alt="" label={f.piece?.name} sizes="(min-width: 1024px) 25vw, 50vw" className="transition-transform duration-500 group-hover:scale-[1.02]" />
+    <section id="lookbook" className={`${SHOP} scroll-mt-24 pb-20 lg:pb-28`} aria-labelledby={`${s.id}-t`}>
+      <div className="px-4 pb-8 text-center lg:pb-10">
+        {eyebrow ? <p className="mb-2 text-[0.9375rem] text-ink-muted">{eyebrow}</p> : null}
+        <h2 id={`${s.id}-t`} className={TITLE}>
+          {str(s.settings, "title", "Shop the look")}
+        </h2>
+      </div>
+      <ul className="grid grid-cols-2 gap-x-1.5 gap-y-8 px-1.5 lg:grid-cols-12 lg:gap-y-10">
+        {frames.map((f, i) => {
+          const { tile, width } = DESKTOP[rows[i]];
+          const [span, aspect] = tile.split(" ");
+          const lone = i === frames.length - 1 && i % 2 === 0;
+          return (
+            <li key={f.id} className={`${lone ? "col-span-2" : ""} ${span}`}>
+              <figure className={`group relative overflow-hidden bg-champagne ${lone ? "aspect-[4/5]" : "aspect-[2/3]"} ${aspect}`}>
+                <button
+                  type="button"
+                  className="absolute inset-0 z-0 cursor-zoom-in"
+                  onClick={() => setActive(f)}
+                  aria-label={`Open look ${i + 1}${f.piece ? `: ${f.piece.name}` : ""}`}
+                >
+                  <Photo
+                    src={f.image}
+                    alt=""
+                    label={f.piece?.name}
+                    sizes={`(min-width: 1024px) ${width}, ${lone ? "120vw" : "80vw"}`}
+                    className="transition-transform duration-700 ease-out can-hover:group-hover:scale-[1.025]"
+                  />
                 </button>
                 {f.piece ? (
                   <div className="group/hs absolute z-10 max-lg:hidden" style={{ left: `${f.x}%`, top: `${f.y}%` }}>
-                    <Link href={`/product/${f.piece.slug}`} className="relative -ml-4 -mt-4 grid h-8 w-8 place-items-center" aria-label={`${f.piece.name}, ${price(f.piece.price)}`}>
+                    <Link href={`/product/${f.piece.slug}`} className="relative -ml-5 -mt-5 grid h-10 w-10 place-items-center" aria-label={`${f.piece.name}, ${price(f.piece.price)}`}>
                       <span className="absolute h-8 w-8 animate-ping rounded-full bg-ivory/40 motion-reduce:hidden" />
-                      <span className="h-3.5 w-3.5 rounded-full border-2 border-ivory bg-burgundy" />
+                      <span className="h-3.5 w-3.5 rounded-full bg-ivory shadow-[0_0_0_4px_rgba(251,247,238,0.35)] transition-transform duration-300 group-hover/hs:scale-125" />
                     </Link>
-                    <div className="pointer-events-none absolute left-5 top-0 w-48 -translate-y-1/2 bg-ivory p-3 opacity-0 shadow-lg transition-opacity duration-300 group-hover/hs:opacity-100 group-focus-within/hs:opacity-100">
-                      <p className="font-serif text-lg leading-tight text-burgundy">{f.piece.name}</p>
-                      <p className="text-sm text-ink-muted">{price(f.piece.price)}</p>
+                    <div className="pointer-events-none absolute left-6 top-0 w-52 -translate-y-1/2 translate-x-1 bg-ivory px-4 py-3 opacity-0 transition duration-300 group-hover/hs:translate-x-0 group-hover/hs:opacity-100 group-focus-within/hs:translate-x-0 group-focus-within/hs:opacity-100">
+                      <p className="text-[0.9375rem] leading-tight text-ink">{f.piece.name}</p>
+                      <p className="mt-0.5 text-[0.875rem] tabular-nums text-ink-muted">{price(f.piece.price)}</p>
                     </div>
                   </div>
                 ) : null}
               </figure>
+              {f.piece ? (
+                <Link
+                  href={`/product/${f.piece.slug}`}
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 px-2.5 pt-3 text-[0.9375rem] leading-6 text-ink transition-colors duration-300 hover:text-burgundy lg:px-3.5"
+                >
+                  <span>{f.piece.name}</span>
+                  <span className="tabular-nums">{price(f.piece.price)}</span>
+                </Link>
+              ) : null}
             </li>
-          ))}
-        </ul>
-      </div>
+          );
+        })}
+      </ul>
+      {cat.collections.length ? (
+        <p className="mt-10 text-center lg:mt-12">
+          <Link href="/collections" className={QUIET}>
+            See all collections
+          </Link>
+        </p>
+      ) : null}
       {active ? <LookDialog frame={active} onClose={() => setActive(null)} /> : null}
     </section>
   );
@@ -88,7 +119,7 @@ function LookDialog({ frame, onClose }: { frame: Frame; onClose: () => void }) {
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-label="Shop the look"
-      className="m-auto max-h-[92svh] w-[min(92vw,960px)] overflow-y-auto bg-ivory p-0 text-ink backdrop:bg-ink/60"
+      className={`${SHOP} m-auto max-h-[92svh] w-[min(92vw,960px)] overflow-y-auto bg-ivory p-0 text-ink backdrop:bg-ink/60`}
     >
       <div className="grid md:grid-cols-[1.1fr_1fr]">
         <div className="relative aspect-[3/4]">
@@ -96,17 +127,17 @@ function LookDialog({ frame, onClose }: { frame: Frame; onClose: () => void }) {
         </div>
         <div className="flex flex-col p-6 md:p-10">
           <div className="flex items-start justify-between">
-            <p className="eyebrow">Shop the look</p>
+            <p className="text-[0.9375rem] text-ink-muted">Shop the look</p>
             <button type="button" onClick={onClose} className="-mr-3 -mt-3 grid h-11 w-11 place-items-center hover:text-rose" aria-label="Close">
               <CloseIcon />
             </button>
           </div>
           {frame.piece ? (
             <div className="py-5">
-              <p className="display text-[1.8rem]">{frame.piece.name}</p>
+              <p className="text-[2rem] font-light leading-tight tracking-[-0.02em] text-burgundy">{frame.piece.name}</p>
               <p className="mt-1 text-ink-muted">{price(frame.piece.price)}</p>
               <p className="mt-3 line-clamp-3 text-[0.95rem] text-ink-muted">{frame.piece.description}</p>
-              <Link href={`/product/${frame.piece.slug}`} className="btn mt-5">
+              <Link href={`/product/${frame.piece.slug}`} className={`mt-6 ${SOLID}`}>
                 Shop the look
               </Link>
             </div>

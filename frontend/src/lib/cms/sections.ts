@@ -9,7 +9,7 @@
  * components/store/sections. The API stores the JSON and checks its shape.
  */
 
-export type PageSlug = "site" | "home" | "weddings" | "world-of-kesari";
+export type PageSlug = "site" | "home" | "shop" | "new-arrivals" | "weddings" | "world-of-kesari";
 
 export type MediaValue = { url: string; kind?: "image" | "video"; alt?: string; media?: string } | null;
 
@@ -130,6 +130,8 @@ const film = (name: string, label: string, extra?: Extra): FieldDef => ({ name, 
 const product: FieldDef = { name: "product", label: "Product", type: "product" };
 const MORE = { more: true } as const;
 const STORE_PAGES: PageSlug[] = ["home", "weddings", "world-of-kesari"];
+/** Product listings with one fixed section: the video above the pieces. */
+const VIDEO_PAGES: PageSlug[] = ["shop", "new-arrivals"];
 
 /** Where a product grid gets its products. */
 const SOURCE_OPTIONS = [
@@ -140,6 +142,13 @@ const SOURCE_OPTIONS = [
 ] as const;
 /** Sources saved by older versions of the page editor; still rendered, no longer offered. */
 export const LEGACY_SOURCES: Record<string, string> = { ready: "Ready to ship", bridal: "Bridal" };
+
+/** Which part of a film stays in view when the 16:9 frame crops it. */
+export const VIDEO_FOCUS = [
+  { value: "top", label: "Top" },
+  { value: "middle", label: "Middle" },
+  { value: "bottom", label: "Bottom" },
+] as const;
 
 /* -------------------------------------------------------------- sections */
 
@@ -170,7 +179,7 @@ export const SECTIONS: SectionDef[] = [
   {
     type: "hero",
     label: "Main banner",
-    description: "Big photo or video with a heading and button",
+    description: "Photo and video side by side, with a heading and button",
     pages: STORE_PAGES,
     fields: [
       product,
@@ -183,6 +192,24 @@ export const SECTIONS: SectionDef[] = [
       area("line", "Text below heading", MORE),
       text("secondaryLabel", "Second button text", MORE),
       link("secondaryHref", "Second button goes to", MORE),
+    ],
+  },
+  {
+    type: "video-banner",
+    label: "Video banner",
+    description: "A silent video across the top of the page",
+    pages: [...VIDEO_PAGES, "weddings", "world-of-kesari"],
+    single: true,
+    fields: [
+      film("video", "Video", { hint: "Wide, 16:9" }),
+      image("image", "Photo while the video loads"),
+      {
+        name: "focus",
+        label: "Part to keep in view",
+        type: "select",
+        options: VIDEO_FOCUS,
+        initial: "middle",
+      },
     ],
   },
   {
@@ -201,7 +228,7 @@ export const SECTIONS: SectionDef[] = [
   {
     type: "featured-collection",
     label: "Video highlight",
-    description: "A video with a heading and button beside it",
+    description: "A video beside a very large heading and a button",
     pages: STORE_PAGES,
     fields: [
       product,
@@ -232,7 +259,7 @@ export const SECTIONS: SectionDef[] = [
   {
     type: "bridal-journey",
     label: "Bridal highlight",
-    description: "Bridal photo beside a burgundy box, with steps if you want",
+    description: "Bridal photo beside a heading, with steps if you want",
     pages: STORE_PAGES,
     fields: [
       product,
@@ -260,17 +287,6 @@ export const SECTIONS: SectionDef[] = [
       fields: [
         image("image", "Photo", { from: "image" }),
         product,
-        {
-          name: "ratio",
-          label: "Shape",
-          type: "select",
-          options: [
-            { value: "3/4", label: "Portrait" },
-            { value: "4/5", label: "Portrait, shorter" },
-            { value: "2/3", label: "Tall" },
-            { value: "1/1", label: "Square" },
-          ],
-        },
         { name: "x", label: "Dot across (%)", type: "number" },
         { name: "y", label: "Dot down (%)", type: "number" },
       ],
@@ -290,7 +306,6 @@ export const SECTIONS: SectionDef[] = [
       area("body", "Text"),
       text("buttonLabel", "Button text", { from: "action" }),
       link("buttonHref", "Button goes to", { from: "link" }),
-      { name: "tone", label: "Background colour", type: "select", options: [{ value: "light", label: "Ivory" }, { value: "dark", label: "Burgundy" }], initial: "light", more: true },
     ],
   },
   {
@@ -307,27 +322,28 @@ export const SECTIONS: SectionDef[] = [
       image("atelier", "Workshop photo", MORE),
       text("linkLabel", "Button text", MORE),
       link("linkHref", "Button goes to", MORE),
-      { name: "layout", label: "Layout", type: "select", options: [{ value: "home", label: "Inside a page" }, { value: "page", label: "Top of a page" }], initial: "home", more: true },
     ],
   },
   {
     type: "craftsmanship",
     label: "Our handwork",
-    description: "Close-ups of your embroidery and crafts",
+    description: "Close-ups of your embroidery and handwork",
     pages: STORE_PAGES,
     fields: [text("title", "Heading"), text("eyebrow", "Small line above heading"), area("intro", "Text")],
+    block: { type: "close-up", label: "Close-up", fields: [image("image", "Photo"), text("name", "Name"), area("line", "Text")] },
+    maxBlocks: 8,
   },
   {
     type: "cta",
     label: "Message with button",
     description: "A short message and one button, no photo",
-    pages: STORE_PAGES,
+    pages: ["home", "world-of-kesari"],
     fields: [text("title", "Heading"), text("eyebrow", "Small line above heading"), area("body", "Text"), text("buttonLabel", "Button text"), link("buttonHref", "Button goes to")],
   },
   {
     type: "appointments",
     label: "Book an appointment",
-    description: "Your stores and the booking form",
+    description: "The calendar, clock and booking form",
     pages: STORE_PAGES,
     single: true,
     fields: [],
@@ -338,6 +354,8 @@ export const SECTION_BY_TYPE = new Map(SECTIONS.map((s) => [s.type, s]));
 
 export const PAGES: { slug: PageSlug; title: string; path: string | null; description: string }[] = [
   { slug: "home", title: "Home", path: "/", description: "The first page customers see" },
+  { slug: "shop", title: "Shop", path: "/shop", description: "The video above all your products" },
+  { slug: "new-arrivals", title: "New arrivals", path: "/whats-new", description: "The video above your newest products" },
   { slug: "weddings", title: "Weddings", path: "/weddings", description: "Bridal outfits and appointments" },
   { slug: "world-of-kesari", title: "World of Kesari", path: "/world-of-kesari", description: "The designer, the workshop and your handwork" },
   { slug: "site", title: "Contact and top message", path: null, description: "Shown on every page of the site" },
@@ -351,6 +369,22 @@ export const PAGES: { slug: PageSlug; title: string; path: string | null; descri
  * `npm run migrate`), and a page nobody has published renders nothing.
  */
 export const EMPTY_PAGE: PageContent = { sections: [] };
+
+/**
+ * What the editor opens for a page nobody has saved. Shop and New arrivals
+ * have one fixed section, so it is already there to fill in.
+ */
+export const startingPage = (slug: PageSlug): PageContent => (VIDEO_PAGES.includes(slug) ? VIDEO_START : EMPTY_PAGE);
+
+/**
+ * A saved page as the editor shows it. Weddings and World of Kesari always have
+ * their video at the top, ready to fill in. Weddings no longer has a "Message with button".
+ */
+export function editablePage(slug: PageSlug, draft: PageContent | null): PageContent | null {
+  if (!draft || (slug !== "weddings" && slug !== "world-of-kesari")) return draft;
+  const sections = slug === "weddings" ? draft.sections.filter((s) => s.type !== "cta") : draft.sections;
+  return { ...draft, sections: sections.some((s) => s.type === "video-banner") ? sections : [...VIDEO_START.sections, ...sections] };
+}
 
 /** A fresh section with empty settings, for "Add section". */
 export function newSection(type: string): Section {
@@ -370,6 +404,8 @@ export function copySection(section: Section): Section {
   const id = (type: string) => `${type}-${Math.random().toString(36).slice(2, 8)}`;
   return { ...structuredClone(section), id: id(section.type), blocks: section.blocks.map((b) => ({ ...structuredClone(b), id: id(b.type) })) };
 }
+
+const VIDEO_START: PageContent = { sections: [{ id: "video-banner", type: "video-banner", enabled: true, settings: { video: null, image: null, focus: "middle" }, blocks: [] }] };
 
 /** Reads a string setting with a fallback. */
 export const str = (s: Record<string, unknown>, key: string, fallback = "") => (typeof s[key] === "string" ? (s[key] as string) : fallback);

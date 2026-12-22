@@ -1,19 +1,23 @@
 import type { Metadata } from "next";
 import ListingPage from "@/components/store/ListingPage";
-import { getCatalogue } from "@/lib/store/data";
+import Sections from "@/components/store/sections/Sections";
+import { getCatalogue, getPage } from "@/lib/store/data";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const fresh = (await getCatalogue()).where((p) => p.isNew);
-  return { title: "What's New | Kesari by Bhumika Patel", description: fresh.slice(0, 6).map((p) => p.name).join(", ") };
+  const [cat, { seo }] = await Promise.all([getCatalogue(), getPage("new-arrivals")]);
+  return {
+    title: seo?.title || "New arrivals | Kesari by Bhumika Patel",
+    description: seo?.description || cat.where((p) => p.isNew).slice(0, 6).map((p) => p.name).join(", "),
+  };
 }
 
+/** The film comes from the Studio (Pages → New arrivals); the pieces marked as new follow. */
 export default async function WhatsNewPage() {
-  const cat = await getCatalogue();
+  const [cat, page] = await Promise.all([getCatalogue(), getPage("new-arrivals")]);
   return (
-    <ListingPage
-      eyebrow="What's New"
-      title="New arrivals"
-      pieces={cat.where((p) => p.isNew)}
-    />
+    <>
+      <Sections page={page} cat={cat} />
+      <ListingPage title="New arrivals" pieces={cat.where((p) => p.isNew)} />
+    </>
   );
 }
