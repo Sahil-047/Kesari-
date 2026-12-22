@@ -126,7 +126,7 @@ export default function BagView() {
             <p className="font-serif text-[1.6rem] text-burgundy">{price(total)}</p>
           </div>
           <p className="mt-3 text-sm text-ink-muted">
-            Prices are billed in INR; shipping and duties are confirmed before payment.
+            Prices are billed in INR. Domestic shipping is complimentary. International shipping charges are confirmed before payment, with applicable customs duties and taxes payable by the customer unless expressly stated otherwise.
           </p>
 
           <form onSubmit={onSubmit} className="mt-6 grid gap-5">

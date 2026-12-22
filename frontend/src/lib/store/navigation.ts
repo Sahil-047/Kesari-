@@ -131,10 +131,13 @@ export function footerColumns(cat: Pick<Catalogue, "topCategories">): NavColumn[
     {
       title: "Client care",
       links: [
-        { label: "Shipping & delivery", href: "/client-care#shipping" },
-        { label: "Returns & alterations", href: "/client-care#returns" },
+        { label: "FAQs", href: "/faq" },
+        { label: "Shipping Policy", href: "/client-care#shipping" },
+        { label: "Return & Exchange Policy", href: "/client-care#returns" },
+        { label: "Alterations & Fitting Policy", href: "/client-care#fittings" },
+        { label: "International Shipping & Duties Policy", href: "/client-care#international" },
         { label: "Size guide", href: "/client-care#sizing" },
-        { label: "Care of garments", href: "/client-care#care" },
+        { label: "Garment Care Guide", href: "/client-care#care" },
       ],
     },
     {

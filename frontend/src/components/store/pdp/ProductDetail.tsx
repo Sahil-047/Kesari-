@@ -272,20 +272,24 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             <details className="acc border-b border-hairline">
               <summary className="text-[0.8rem] font-semibold uppercase tracking-[0.14em]">Care</summary>
               <p className="pb-5 text-[0.95rem] text-ink-muted">
-                Dry clean only. Store folded in muslin, away from damp and direct light; refold along new lines every few months.
-                Keep perfume away from embroidery.
+                Professional dry cleaning is recommended for embroidered and embellished garments. Store in a clean, dry
+                place away from direct sunlight, moisture and excessive heat, and follow the specific care instructions.{" "}
+                <Link href="/client-care#care" className="text-burgundy underline underline-offset-4">
+                  Garment Care Guide
+                </Link>
               </p>
             </details>
             <details className="acc border-b border-hairline">
               <summary className="text-[0.8rem] font-semibold uppercase tracking-[0.14em]">Shipping &amp; returns</summary>
               <div className="pb-5 text-[0.95rem] text-ink-muted">
-                <p>Insured shipping from Ahmedabad, India and worldwide.</p>
+                <p>Complimentary shipping within India. International shipping is available to selected destinations, with applicable duties and taxes payable by the customer unless stated otherwise.</p>
                 <p className="mt-2">
-                  {ready
-                    ? "Ready-to-ship pieces can be returned unworn within the window set out in client care."
-                    : "Made-to-order and custom-sized pieces are made for you and cannot be returned; alterations are offered."}{" "}
+                  {ready && size !== "Custom"
+                    ? "Eligible ready-to-ship pieces may be considered for exchange or store credit, subject to inspection and approval."
+                    : "Made-to-order and customised pieces are generally final sale, except for verified defects or where applicable law requires otherwise."}{" "}
+                  Please report exchange requests or product issues within 48 hours of delivery.{" "}
                   <Link href="/client-care#returns" className="text-burgundy underline underline-offset-4">
-                    Client care
+                    Return &amp; Exchange Policy
                   </Link>
                 </p>
               </div>

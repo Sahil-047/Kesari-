@@ -4,10 +4,14 @@ import { useState, type FormEvent } from "react";
 import CountrySelect from "@/components/store/CountrySelect";
 import { useStore } from "@/context/StoreContext";
 import type { Status } from "@/lib/store/catalogue";
+import { MADE_TO_ORDER_WEEKS } from "@/lib/store/region";
 
-function addDays(days: number) {
+function addWorkingDays(days: number) {
   const d = new Date();
-  d.setDate(d.getDate() + days);
+  while (days > 0) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() !== 0 && d.getDay() !== 6) days -= 1;
+  }
   return d;
 }
 
@@ -18,11 +22,8 @@ export default function DeliveryEstimate({ status }: { status: Status }) {
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const [lo, hi] = status === "ready" ? region.readyDays : region.madeWeeks.map((w) => w * 7);
-  const span =
-    status === "ready"
-      ? `${region.readyDays[0]}–${region.readyDays[1]} working days`
-      : `${region.madeWeeks[0]}–${region.madeWeeks[1]} weeks`;
+  const [lo, hi] = region.readyDays;
+  const ready = status === "ready";
 
   const check = (e: FormEvent) => {
     e.preventDefault();
@@ -33,7 +34,7 @@ export default function DeliveryEstimate({ status }: { status: Status }) {
     }
     setError(null);
     const fmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
-    setResult(`Arrives between ${fmt.format(addDays(lo))} and ${fmt.format(addDays(hi))} to ${pin}.`);
+    setResult(`If dispatched today, estimated delivery to ${pin} is between ${fmt.format(addWorkingDays(lo))} and ${fmt.format(addWorkingDays(hi))}. Please contact our team to confirm.`);
   };
 
   return (
@@ -43,32 +44,39 @@ export default function DeliveryEstimate({ status }: { status: Status }) {
         <CountrySelect compact />
       </div>
       <p className="mt-1 text-[0.95rem] text-ink-muted">
-        {status === "ready" ? "Dispatched from Ahmedabad, delivered in " : "Made for you and delivered in "}
-        {span} to {region.country}.
+        {ready
+          ? `Estimated transit to ${region.country}: ${lo}–${hi} working days after dispatch. Delivery depends on the destination and courier.`
+          : `Estimated production: ${MADE_TO_ORDER_WEEKS.join("–")} weeks from confirmed order, subject to design and customisation. Shipping and transit to ${region.country} are additional.`}
       </p>
-      {region.code === "IN" ? (
-        <form onSubmit={check} className="mt-3 flex items-end gap-3">
-          <label className="flex-1">
-            <span className="sr-only">Pincode</span>
-            <input
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              inputMode="numeric"
-              autoComplete="postal-code"
-              placeholder="Pincode"
-              className="field !min-h-11"
-              aria-invalid={Boolean(error)}
-              aria-describedby="pin-msg"
-            />
-          </label>
-          <button type="submit" className="text-link">
-            Check
-          </button>
-        </form>
+      {ready && region.code === "IN" ? (
+        <>
+          <form onSubmit={check} className="mt-3 flex items-end gap-3">
+            <label className="flex-1">
+              <span className="sr-only">Pincode</span>
+              <input
+                value={pin}
+                onChange={(e) => {
+                  setPin(e.target.value.replace(/\D/g, "").slice(0, 6));
+                  setResult(null);
+                  setError(null);
+                }}
+                inputMode="numeric"
+                autoComplete="postal-code"
+                placeholder="Pincode"
+                className="field !min-h-11"
+                aria-invalid={Boolean(error)}
+                aria-describedby="pin-msg"
+              />
+            </label>
+            <button type="submit" className="text-link">
+              Check
+            </button>
+          </form>
+          <p id="pin-msg" className={`mt-2 text-sm ${error ? "text-rose" : "text-ink"}`} role="status">
+            {error ?? result}
+          </p>
+        </>
       ) : null}
-      <p id="pin-msg" className={`mt-2 text-sm ${error ? "text-rose" : "text-ink"}`} role="status">
-        {error ?? result}
-      </p>
     </div>
   );
 }
