@@ -8,6 +8,7 @@ import { useStore } from "@/context/StoreContext";
 import { useCatalogue, useSite } from "@/context/CatalogueContext";
 import { nudge } from "@/lib/store/forms";
 import { toast } from "@/lib/store/toast";
+import { parseProductDetail } from "@/lib/productDetails";
 import { SHOP } from "@/lib/store/shopFont";
 import { MADE_TO_ORDER_WEEKS } from "@/lib/store/region";
 import { whatsappLink } from "@/lib/store/site";
@@ -37,6 +38,40 @@ function Fold({ title, children }: { title: string; children: ReactNode }) {
       <summary className="px-4 text-[1rem] text-ink lg:px-5">{title}</summary>
       <div className="grid gap-2 px-4 pb-5 text-[1rem] leading-relaxed text-ink-muted lg:px-5">{children}</div>
     </details>
+  );
+}
+
+function ProductDetailsAccordion({ details }: { details: string[] }) {
+  const entries = [...new Set(details.map((detail) => detail.trim()).filter(Boolean))].map((detail) => ({ detail, ...parseProductDetail(detail) }));
+  if (!entries.length) {
+    return <Fold title="Product details"><p>Please contact our team for product details.</p></Fold>;
+  }
+
+  const isCare = (label: string) => /^care(?: instructions?)?$/i.test(label);
+  const specifications = entries.filter(({ label }) => !isCare(label));
+  const care = entries.filter(({ label }) => isCare(label));
+
+  return (
+    <Fold title="Product details">
+      <div className="grid gap-4 rounded-lg border border-hairline bg-ivory p-4 text-[0.9375rem] leading-relaxed text-ink">
+        {specifications.length ? (
+          <dl className="grid gap-2.5">
+            {specifications.map(({ detail, label, value }) => (
+              <div key={detail} className={label ? "grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] items-baseline gap-4" : ""}>
+                <dt className={label ? "break-words text-ink-muted" : "sr-only"}>{label || "Detail"}</dt>
+                <dd className={label ? "break-words text-right font-medium" : "break-words"}>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        {care.length ? (
+          <div className={`grid gap-2 ${specifications.length ? "border-t border-hairline pt-4" : ""}`}>
+            <h2 className="text-[0.8125rem] font-medium uppercase tracking-wide">Care instructions</h2>
+            {care.map(({ detail, value }) => <p key={detail}>{value}</p>)}
+          </div>
+        ) : null}
+      </div>
+    </Fold>
   );
 }
 
@@ -123,14 +158,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
     setNeedSize(false);
     setAdded(false);
   };
-  const facts: [string, string][] = [
-    ["Fabric", piece.fabrics.join(", ")],
-    ["Colour", piece.colour ?? ""],
-  ];
   const paragraphs = piece.description.split(/\r\n|\r|\n/).map((p) => p.trim()).filter(Boolean);
-  const details = [...new Set((piece.details ?? []).map((d) => d.trim()).filter(Boolean))];
-  const detailLabels = new Set(details.filter((d) => d.includes(":")).map((d) => d.split(":")[0].trim().toLowerCase()));
-  const known = facts.filter(([label, value]) => value.trim() && !detailLabels.has(label.toLowerCase()));
 
   return (
     <>
@@ -176,24 +204,11 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             </p>
           ) : null}
 
-          {paragraphs.length || details.length || known.length ? (
+          {paragraphs.length ? (
             <div className="mt-5 grid gap-4 text-[1rem] leading-relaxed text-ink">
               {paragraphs.map((paragraph, index) => (
                 <p key={index}>{paragraph}</p>
               ))}
-              {details.length || known.length ? (
-                <div className="grid gap-3">
-                  <h2 className="font-medium">Details</h2>
-                  <ul className="list-disc space-y-1 pl-5">
-                    {details.map((detail) => (
-                      <li key={detail}>{detail}</li>
-                    ))}
-                    {known.map(([label, value]) => (
-                      <li key={label}>{label}: {value}</li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
             </div>
           ) : null}
 
@@ -305,6 +320,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
 
           <div className="mt-6 grid gap-1.5">
             <DeliveryEstimate status={piece.status} />
+            <ProductDetailsAccordion details={piece.details ?? []} />
             {crafts.length ? (
               <Fold title="Embroidery">
                 {crafts.map((c) => (

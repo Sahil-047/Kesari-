@@ -10,10 +10,12 @@ import MediaField, { Thumb } from "@/components/admin/studio/MediaField";
 import ProductTags, { PRODUCT_TAG_MAX_LENGTH } from "@/components/admin/studio/ProductTags";
 import { categoryOptions, categoryTree, invalidateMasters, useMasters, type AdminProduct, type MediaRef } from "@/lib/admin/catalogue";
 import { api, ApiRequestError } from "@/lib/api/client";
+import { formatProductDetail, parseProductDetail, type ProductDetailRow } from "@/lib/productDetails";
 
-type Values = Omit<AdminProduct, "id" | "updatedAt" | "category"> & { category: string };
+type Values = Omit<AdminProduct, "id" | "updatedAt" | "category" | "details"> & { category: string; details: ProductDetailRow[] };
 
 const SIZES = ["XS", "S", "M", "L", "XL"];
+const blankDetail = (): ProductDetailRow => ({ label: "", value: "" });
 const EMPTY: Values = {
   name: "",
   slug: "",
@@ -24,7 +26,7 @@ const EMPTY: Values = {
   availability: "made-to-order",
   priceInr: 0,
   description: "",
-  details: [],
+  details: [blankDetail()],
   media: [],
   tags: [],
   crafts: [],
@@ -43,7 +45,14 @@ function fromProduct(p: AdminProduct): Values {
   const rest: Partial<AdminProduct> = { ...p };
   delete rest.id;
   delete rest.updatedAt;
-  return { ...EMPTY, ...(rest as Omit<AdminProduct, "id" | "updatedAt">), category: typeof p.category === "object" ? p.category.id : p.category, code: p.code ?? "", tags: p.tags ?? [] };
+  return {
+    ...EMPTY,
+    ...rest,
+    category: typeof p.category === "object" ? p.category.id : p.category,
+    code: p.code ?? "",
+    tags: p.tags ?? [],
+    details: p.details?.length ? p.details.map(parseProductDetail) : [blankDetail()],
+  };
 }
 
 function toPayload(v: Values) {
@@ -52,7 +61,7 @@ function toPayload(v: Values) {
     code: v.code || undefined,
     slug: v.slug || undefined,
     colour: v.colour || null,
-    details: v.details.filter(Boolean),
+    details: v.details.map(formatProductDetail).filter(Boolean),
     priceOptions: v.priceOptions.filter((o) => o.label),
     addOns: v.addOns.filter((a) => a.name),
   };
@@ -147,6 +156,35 @@ function PriceRows<T extends { priceInr: number }>({
       ))}
       <Button type="dashed" icon={<PlusOutlined />} onClick={() => onChange([...rows, blank()])} className="pe-add">
         {addLabel}
+      </Button>
+    </div>
+  );
+}
+
+function DetailRows({ rows, onChange }: { rows: ProductDetailRow[]; onChange: (rows: ProductDetailRow[]) => void }) {
+  const update = (i: number, row: ProductDetailRow) => onChange(rows.map((current, j) => (j === i ? row : current)));
+  return (
+    <div className="pe-rows">
+      {rows.map((row, i) => (
+        <div key={i} className="pe-detail-row">
+          <Input
+            placeholder="Fabric"
+            value={row.label}
+            onChange={(e) => update(i, { ...row, label: e.target.value })}
+            aria-label={`Detail key ${i + 1}`}
+          />
+          <Input.TextArea
+            placeholder="Pure raw silk"
+            value={row.value}
+            autoSize={{ minRows: 1, maxRows: 6 }}
+            onChange={(e) => update(i, { ...row, value: e.target.value })}
+            aria-label={`Detail value ${i + 1}`}
+          />
+          <Button type="text" icon={<CloseOutlined />} onClick={() => onChange(rows.filter((_, j) => j !== i))} aria-label={`Remove detail ${i + 1}`} />
+        </div>
+      ))}
+      <Button type="dashed" icon={<PlusOutlined />} onClick={() => onChange([...rows, blankDetail()])} disabled={rows.length >= 50} className="pe-add">
+        Add detail
       </Button>
     </div>
   );
@@ -272,6 +310,13 @@ export default function ProductEditorPage() {
   const active = v.status === "active";
   const canSave = Boolean(v.name.trim());
   const tagsTooLong = v.tags.some((tag) => tag.length > PRODUCT_TAG_MAX_LENGTH);
+  const detailError = v.details.some((row) => row.label.includes(":"))
+    ? "Detail keys cannot contain a colon."
+    : v.details.some((row) => row.label.trim() && !row.value.trim())
+      ? "Enter a value for each named detail."
+      : v.details.some((row) => formatProductDetail(row).length > 500)
+        ? "Each detail must be 500 characters or fewer."
+        : null;
 
   return (
     <>
@@ -311,14 +356,9 @@ export default function ProductEditorPage() {
               <FormField label="Description" htmlFor="pe-description">
                 <Input.TextArea id="pe-description" value={v.description} autoSize={{ minRows: 4, maxRows: 14 }} onChange={(e) => set("description", e.target.value)} />
               </FormField>
-              <FormField label="Details" htmlFor="pe-details" note="One per line">
-                <Input.TextArea
-                  id="pe-details"
-                  value={v.details.join("\n")}
-                  autoSize={{ minRows: 3, maxRows: 10 }}
-                  placeholder={"Pure silk\nHand embroidered zardozi\nDry clean only"}
-                  onChange={(e) => set("details", e.target.value.split("\n"))}
-                />
+              <FormField label="Details" note="Use Care for care instructions">
+                <DetailRows rows={v.details} onChange={(rows) => set("details", rows)} />
+                {detailError && <Typography.Text type="danger">{detailError}</Typography.Text>}
               </FormField>
             </Panel>
 
@@ -471,7 +511,7 @@ export default function ProductEditorPage() {
                   <Button className="studio-discard" onClick={() => (isNew ? router.push("/admin/products") : setV(initial))} disabled={saving}>
                     Discard
                   </Button>
-                  <Button className="studio-save" type="primary" loading={saving} onClick={save} disabled={!canSave || tagsTooLong}>
+                  <Button className="studio-save" type="primary" loading={saving} onClick={save} disabled={!canSave || tagsTooLong || Boolean(detailError)}>
                     Save
                   </Button>
                 </div>

@@ -1107,6 +1107,20 @@ html:has(.studio) body {
 .pe-row-price {
   width: 100%;
 }
+.pe-detail-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 32px;
+  gap: 8px;
+  align-items: start;
+}
+.pe-detail-row > .ant-input,
+.pe-detail-row > textarea {
+  min-width: 0;
+}
+.pe-detail-row .ant-input::placeholder {
+  color: var(--studio-disabled);
+  opacity: 1;
+}
 .pe-add {
   align-self: flex-start;
 }
@@ -1182,6 +1196,12 @@ html:has(.studio) body {
     grid-template-columns: minmax(0, 1fr) 32px;
   }
   .pe-row > .ant-input {
+    grid-column: 1 / -1;
+  }
+  .pe-detail-row {
+    grid-template-columns: minmax(0, 1fr) 32px;
+  }
+  .pe-detail-row > .ant-input:first-child {
     grid-column: 1 / -1;
   }
   .pe-sizes {
