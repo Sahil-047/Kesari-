@@ -6,7 +6,6 @@ import { QUIET, SOLID } from "@/components/store/sections/look";
 import { ClockIcon, HeartIcon, WhatsAppIcon } from "@/components/store/icons";
 import { useStore } from "@/context/StoreContext";
 import { useCatalogue, useSite } from "@/context/CatalogueContext";
-import { nudge } from "@/lib/store/forms";
 import { toast } from "@/lib/store/toast";
 import { parseProductDetail } from "@/lib/productDetails";
 import { SHOP } from "@/lib/store/shopFont";
@@ -90,28 +89,22 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
   const [addOns, setAddOns] = useState<string[]>([]);
   const [guide, setGuide] = useState(false);
   const [added, setAdded] = useState(false);
-  const [needSize, setNeedSize] = useState(false);
 
   const base = piece.priceOptions.find((o) => o.id === option)?.price ?? piece.price;
   const total = base + piece.addOns.filter((a) => addOns.includes(a.id)).reduce((n, a) => n + a.price, 0);
   const ready = piece.status === "ready";
-  const primaryLabel = ready ? "Add to bag" : "Request this piece";
-  const addedLabel = ready ? "Added. View bag" : "Request added. View bag";
-
-  const whatsapp = whatsappLink(
+  const sizing = piece.sizing;
+  const custom = sizing?.allowCustom ?? true;
+  const canAdd = Boolean(
+    size && size !== "Custom" && sizing?.enabled && sizing.stock?.some((row) => row.size === size && row.quantity > 0),
+  );
+  const enquiry = whatsappLink(
     contact.whatsapp,
-    `Hello Kesari, I would like to ask about the ${piece.name}${piece.code ? ` (${piece.code})` : ""}${size ? `, size ${size}` : ""}.`,
+    `Hello Kesari, I would like to enquire about ${piece.name}${size ? `, size ${size}` : ""}.`,
   );
 
   const onPrimary = () => {
-    if (!size) {
-      setNeedSize(true);
-      const picker = document.getElementById("size-picker");
-      picker?.scrollIntoView({ behavior: "smooth", block: "center" });
-      nudge(picker);
-      toast.error("Please choose a size first.");
-      return;
-    }
+    if (!canAdd || !size || size === "Custom") return;
     const optionLabel = [
       piece.priceOptions.find((o) => o.id === option)?.label,
       ...piece.addOns.filter((a) => addOns.includes(a.id)).map((a) => `+ ${a.name}`),
@@ -127,7 +120,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
       price: total,
     });
     setAdded(true);
-    toast.success(`${piece.name}, ${size === "Custom" ? "custom size" : `size ${size}`}, is in your bag.`, {
+    toast.success(`${piece.name}, size ${size}, is in your bag.`, {
       action: { label: "View bag", href: "/bag" },
     });
   };
@@ -145,24 +138,15 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
     return () => ro.disconnect();
   }, []);
 
-  // With sizes switched on in the Studio, a size with none in stock is not offered, nor is custom sizing when it is off.
-  const stock = piece.sizing?.enabled ? piece.sizing : undefined;
-  const custom = stock?.allowCustom ?? true;
-  const inStock = stock ? SIZES.filter((s) => stock.stock.some((x) => x.size === s && x.quantity > 0)) : SIZES;
-  // Never a page without a single size to choose.
-  const sizes = inStock.length || custom ? inStock : SIZES;
-
   const choose = (s: Size | "Custom") => {
     setSize(s);
-    if (needSize) toast.clearErrors();
-    setNeedSize(false);
     setAdded(false);
   };
   const paragraphs = piece.description.split(/\r\n|\r|\n/).map((p) => p.trim()).filter(Boolean);
 
   return (
     <>
-      <div className={`${SHOP} grid pb-20 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:pb-28 lg:pl-1.5`}>
+      <div className={`${SHOP} grid ${canAdd ? "pb-36" : "pb-20"} lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:pb-28 lg:pl-1.5`}>
         <Gallery images={piece.images} wide={piece.wide} name={piece.name} />
 
         <div
@@ -249,7 +233,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
               </button>
             </div>
             <div className="grid grid-cols-5 gap-1.5">
-              {sizes.map((s) => (
+              {SIZES.map((s) => (
                 <label key={s} className={pick(size === s)}>
                   <input type="radio" name="size" value={s} checked={size === s} onChange={() => choose(s)} className="sr-only" />
                   {s}
@@ -264,12 +248,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             </div>
             {size === "Custom" ? (
               <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-muted">
-                The atelier will take your measurements over video after you {ready ? "order" : "request the piece"}.
-              </p>
-            ) : null}
-            {needSize ? (
-              <p className="field-problem mt-3 text-[0.9375rem] text-rose">
-                {custom ? "Please choose a size, or Custom size." : "Please choose a size."}
+                Enquire about custom sizing to arrange a video measurement appointment.
               </p>
             ) : null}
           </fieldset>
@@ -293,30 +272,9 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             </fieldset>
           ) : null}
 
-          <div className="mt-6 grid grid-cols-2 gap-1.5">
-            {/* On a phone the bar at the bottom of the screen has this button. */}
-            {added ? (
-              <Link href="/bag" className={`col-span-2 max-lg:hidden ${SOLID}`}>
-                {addedLabel}
-              </Link>
-            ) : (
-              <button type="button" onClick={onPrimary} className={`col-span-2 max-lg:hidden ${SOLID}`}>
-                {primaryLabel}
-              </button>
-            )}
-            {whatsapp ? (
-              <a href={whatsapp} target="_blank" rel="noreferrer" className={PLAIN}>
-                <WhatsAppIcon className="h-4 w-4" /> WhatsApp
-              </a>
-            ) : (
-              <Link href="/client-care" className={PLAIN}>
-                Client care
-              </Link>
-            )}
-            <Link href="/appointments" className={PLAIN}>
-              Book a sitting
-            </Link>
-          </div>
+          <Link href="/appointments" className={`mt-6 w-full ${PLAIN}`}>
+            Book a sitting
+          </Link>
 
           <div className="mt-6 grid gap-1.5">
             <DeliveryEstimate status={piece.status} />
@@ -357,21 +315,35 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
               </Link>
             </Fold>
           </div>
-        </div>
-      </div>
 
-      {/* Phone: the order button stays at the bottom of the screen. */}
-      <div className={`${SHOP} pdp-sticky fixed inset-x-0 bottom-0 z-30 flex gap-1.5 bg-ivory px-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-8px_30px_-12px_rgba(42,33,30,0.25)] lg:hidden`}>
-        {added ? (
-          <Link href="/bag" className={`flex-1 ${SOLID}`}>
-            {addedLabel}
-          </Link>
-        ) : (
-          <button type="button" onClick={onPrimary} className={`flex-1 !justify-between !px-5 ${SOLID}`}>
-            <span>{primaryLabel}</span>
-            <span className="tabular-nums">{price(total)}</span>
-          </button>
-        )}
+          <div className="pdp-sticky grid gap-2.5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:bg-ivory max-lg:px-1.5 max-lg:pt-1.5 max-lg:pb-[max(0.375rem,env(safe-area-inset-bottom))] max-lg:shadow-[0_-8px_30px_-12px_rgba(42,33,30,0.25)] lg:mt-6">
+            {canAdd && (added ? (
+              <Link href="/bag" className={SOLID}>Added. View bag</Link>
+            ) : (
+              <button type="button" onClick={onPrimary} className={`${SOLID} max-lg:!justify-between max-lg:!px-5`}>
+                Add to Cart
+                <span className="tabular-nums lg:hidden">{price(total)}</span>
+              </button>
+            ))}
+            {enquiry ? (
+              <a
+                href={enquiry}
+                target="_blank"
+                rel="noreferrer"
+                className={SOLID}
+                ref={(anchor) => {
+                  if (!anchor) return;
+                  const productUrl = new URL(`/product/${piece.slug}`, window.location.origin);
+                  anchor.href = enquiry + encodeURIComponent(`\n${productUrl}`);
+                }}
+              >
+                <WhatsAppIcon className="h-4 w-4" /> Enquire About This Product
+              </a>
+            ) : (
+              <Link href="/client-care" className={SOLID}>Enquire About This Product</Link>
+            )}
+          </div>
+        </div>
       </div>
 
       {guide ? <SizeGuide menswear={menswear} onClose={() => setGuide(false)} /> : null}

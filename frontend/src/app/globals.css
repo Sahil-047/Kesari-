@@ -417,6 +417,9 @@ details.acc[open] > summary::after {
   body:has(.pdp-sticky) footer {
     padding-bottom: 5.5rem;
   }
+  body:has(.pdp-sticky > :nth-child(2)) footer {
+    padding-bottom: 9rem;
+  }
 }
 
 /* ---------------------------------------------------------------- motion */

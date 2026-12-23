@@ -421,7 +421,7 @@ export default function ProductEditorPage() {
             >
               {v.sizing.enabled ? (
                 <>
-                  <FormField label="Pieces in stock" note="0 hides the size">
+                  <FormField label="Pieces in stock" note="0 allows enquiries only">
                     <div className="pe-sizes">
                       {SIZES.map((size) => {
                         const qty = v.sizing.stock.find((s) => s.size === size)?.quantity ?? 0;
@@ -450,7 +450,7 @@ export default function ProductEditorPage() {
                   </Checkbox>
                 </>
               ) : (
-                <p className="pe-empty">No size picker on the site for this piece.</p>
+                <p className="pe-empty">All sizes are available for enquiry only.</p>
               )}
             </Panel>
 
