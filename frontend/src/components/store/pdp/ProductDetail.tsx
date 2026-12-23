@@ -167,7 +167,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             </nav>
           ) : null}
           <div className="mt-3 flex items-start justify-between gap-4">
-            <h1 className="min-w-0 text-balance text-[2rem] font-normal leading-tight tracking-[-0.025em] text-ink">{piece.name}</h1>
+            <h1 className="min-w-0 text-balance text-[2rem] font-medium leading-tight tracking-[-0.025em] text-ink">{piece.name}</h1>
             <button
               type="button"
               onClick={() => toggleWishlist(piece.slug)}
@@ -178,7 +178,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
               <HeartIcon filled={saved} className="h-6 w-6" />
             </button>
           </div>
-          <p className="mt-2 text-[1.5rem] font-normal tabular-nums text-ink">{price(total)}</p>
+          <p className="mt-2 text-[1.5rem] font-medium tabular-nums text-ink">{price(total)}</p>
           {region.currency !== "INR" ? <p className="mt-1 text-[0.875rem] text-ink-muted">You will be billed in Indian rupees.</p> : null}
           {piece.status ? (
             <p className={`mt-2 inline-flex rounded-full bg-champagne/55 px-3 py-1 text-[0.875rem] font-medium leading-none ${ready ? "text-burgundy" : "text-ink-muted"}`}>
@@ -187,7 +187,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
           ) : null}
 
           {paragraphs.length ? (
-            <div className="mt-5 grid gap-4 text-[1rem] leading-relaxed text-ink">
+            <div className="mt-5 grid gap-4 text-[1rem] font-normal leading-relaxed text-ink">
               {paragraphs.map((paragraph, index) => (
                 <p key={index}>{paragraph}</p>
               ))}

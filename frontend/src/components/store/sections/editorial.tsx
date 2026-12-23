@@ -80,7 +80,7 @@ export function Hero({ s, first }: SectionProps) {
       <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgba(42,33,30,0.78),rgba(42,33,30,0.42)_36%,transparent_72%)]" />
       <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-10 text-center text-ivory lg:pb-12">
         {eyebrow ? <p className="text-[1rem] lg:text-[1.125rem]">{eyebrow}</p> : null}
-        <H id={`${s.id}-t`} className="mt-2 text-balance text-[clamp(3.25rem,8.4vw,9rem)] font-light leading-[0.98] tracking-[-0.045em]">
+        <H id={`${s.id}-t`} className="mt-2 text-balance text-[clamp(3.25rem,8.4vw,9rem)] font-medium leading-[0.98] tracking-[-0.02em]">
           {str(st, "title")}
         </H>
         {line ? <p className="mt-4 max-w-[32rem] text-[1.0625rem] leading-relaxed">{line}</p> : null}
@@ -103,7 +103,7 @@ export function Hero({ s, first }: SectionProps) {
   );
 }
 
-const LIGHT = "inline-flex min-h-12 min-w-36 items-center justify-center bg-ivory px-8 text-[0.9375rem] text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory";
+const LIGHT = "inline-flex min-h-12 min-w-36 items-center justify-center bg-ivory px-8 text-[0.9375rem] font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory";
 
 /* 4 · Shop by category: tall photographs edge to edge; the one under the pointer opens wider. */
 export function Categories({ s, cat, first }: SectionProps) {
@@ -134,7 +134,7 @@ export function Categories({ s, cat, first }: SectionProps) {
                 {/* Wide enough for a tall crop of a landscape photograph. */}
                 <Photo src={c.image || cover(c.slug)} alt="" sizes="(min-width: 1024px) 62vw, 120vw" label={c.label} />
               </div>
-              <h3 className="truncate px-2.5 pt-3 text-[1.25rem] font-light tracking-[-0.01em] text-ink transition-colors duration-300 group-hover:text-burgundy lg:text-[1.625rem]">{c.label}</h3>
+              <h3 className="truncate px-2.5 pt-3 text-[1.25rem] font-medium tracking-[-0.01em] text-ink transition-colors duration-300 group-hover:text-burgundy lg:text-[1.625rem]">{c.label}</h3>
             </Link>
           </li>
         ))}
@@ -162,7 +162,7 @@ export function FeaturedCollection({ s, first }: SectionProps) {
       <div className="flex flex-col justify-between gap-10 px-4 py-10 lg:px-5 lg:py-8">
         {eyebrow ? <p className="text-[1rem] text-ink-muted lg:text-[1.125rem]">{eyebrow}</p> : null}
         <div className="mt-auto">
-          <H id={`${s.id}-t`} className="text-[clamp(3.5rem,8.4vw,9rem)] font-light leading-[0.98] tracking-[-0.045em] text-burgundy">
+          <H id={`${s.id}-t`} className="text-[clamp(3.5rem,8.4vw,9rem)] font-medium leading-[0.98] tracking-[-0.02em] text-burgundy">
             {title}
           </H>
           {body ? <p className={`mt-6 max-w-[30rem] text-pretty ${BODY}`}>{body}</p> : null}
@@ -249,7 +249,7 @@ export function BridalJourney({ s, first }: SectionProps) {
         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ink/70 via-ink/25 to-transparent" aria-hidden />
         <div className="relative px-5 pb-10 text-center text-ivory lg:pb-14">
           {eyebrow ? <p className="mb-2 text-[0.9375rem] text-ivory/80">{eyebrow}</p> : null}
-          <H id={`${s.id}-t`} className="mx-auto max-w-[18ch] text-balance text-[2.75rem] font-light leading-[1.05] tracking-[-0.035em] lg:text-[5rem]">
+          <H id={`${s.id}-t`} className="mx-auto max-w-[18ch] text-balance text-[2.75rem] font-medium leading-[1.05] tracking-[-0.02em] lg:text-[5rem]">
             {str(st, "title")}
           </H>
           {intro ? <p className="mx-auto mt-4 max-w-[34rem] text-pretty text-[1.0625rem] leading-relaxed text-ivory/85">{intro}</p> : null}
@@ -258,7 +258,7 @@ export function BridalJourney({ s, first }: SectionProps) {
               {primary ? (
                 <Link
                   href={str(st, "primaryHref", "/appointments")}
-                  className="inline-flex min-h-12 items-center justify-center bg-ivory px-8 text-[0.9375rem] text-burgundy transition-colors duration-300 hover:bg-champagne"
+                  className="inline-flex min-h-12 items-center justify-center bg-ivory px-8 text-[0.9375rem] font-semibold text-burgundy transition-colors duration-300 hover:bg-champagne"
                 >
                   {primary}
                 </Link>
@@ -276,10 +276,10 @@ export function BridalJourney({ s, first }: SectionProps) {
         <ol className={`mt-1.5 grid gap-1.5 sm:grid-cols-2 ${cols}`}>
           {steps.map((b, i) => (
             <li key={b.id} className="bg-champagne/45 px-5 pb-8 pt-6 lg:px-7 lg:pb-10 lg:pt-8">
-              <span className="block text-[2.75rem] font-light leading-none tabular-nums tracking-[-0.04em] text-burgundy/35 lg:text-[3.5rem]">
+              <span className="block text-[2.75rem] font-medium leading-none tabular-nums tracking-[-0.04em] text-burgundy/35 lg:text-[3.5rem]">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <h3 className="mt-6 text-[1.5rem] font-light leading-tight tracking-[-0.02em] text-ink lg:text-[1.75rem]">{str(b.settings, "title")}</h3>
+              <h3 className="mt-6 text-[1.5rem] font-medium leading-tight tracking-[-0.02em] text-ink lg:text-[1.75rem]">{str(b.settings, "title")}</h3>
               {str(b.settings, "line") ? <p className="mt-2 max-w-[28rem] text-[1rem] leading-relaxed text-ink-muted">{str(b.settings, "line")}</p> : null}
             </li>
           ))}
@@ -361,7 +361,7 @@ export function World({ s, first }: SectionProps) {
       <figure className="flex flex-col items-center justify-center bg-champagne/45 px-6 py-14 text-center lg:px-10 lg:py-16">
         {eyebrow ? <p className="mb-6 text-[0.9375rem] text-ink-muted">{eyebrow}</p> : null}
         <blockquote>
-          <H id={`${s.id}-t`} className="text-balance text-[2.25rem] font-light leading-[1.12] tracking-[-0.03em] text-burgundy lg:text-[2.875rem]">
+          <H id={`${s.id}-t`} className="text-balance text-[2.25rem] font-medium leading-[1.12] tracking-[-0.02em] text-burgundy lg:text-[2.875rem]">
             “{str(st, "quote")}”
           </H>
         </blockquote>
@@ -421,14 +421,14 @@ export function Cta({ s, first }: SectionProps) {
       <div className="grid min-h-[26rem] place-items-center bg-burgundy px-5 py-16 text-center text-ivory lg:min-h-[32rem] lg:py-20">
         <div>
           {eyebrow ? <p className="mb-3 text-[0.9375rem] text-ivory/70">{eyebrow}</p> : null}
-          <H id={`${s.id}-t`} className="mx-auto max-w-[20ch] text-balance text-[2.75rem] font-light leading-[1.05] tracking-[-0.035em] lg:text-[4.5rem]">
+          <H id={`${s.id}-t`} className="mx-auto max-w-[20ch] text-balance text-[2.75rem] font-medium leading-[1.05] tracking-[-0.02em] lg:text-[4.5rem]">
             {str(st, "title")}
           </H>
           {body ? <p className="mx-auto mt-5 max-w-[34rem] text-pretty text-[1.0625rem] leading-relaxed text-ivory/80">{body}</p> : null}
           {button ? (
             <Link
               href={str(st, "buttonHref", "/appointments")}
-              className="mt-9 inline-flex min-h-12 items-center justify-center bg-ivory px-8 text-[0.9375rem] text-burgundy transition-colors duration-300 hover:bg-champagne"
+              className="mt-9 inline-flex min-h-12 items-center justify-center bg-ivory px-8 text-[0.9375rem] font-semibold text-burgundy transition-colors duration-300 hover:bg-champagne"
             >
               {button}
             </Link>

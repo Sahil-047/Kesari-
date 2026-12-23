@@ -50,8 +50,7 @@
   --color-ink-muted: var(--ink-muted);
   --color-rose: var(--rose);
   --color-hairline: var(--hairline);
-  --font-script: var(--font-script);
-  --font-serif: var(--font-serif);
+  --font-serif: var(--store-serif);
   --font-sans: var(--font-geist-sans);
 }
 
@@ -63,6 +62,7 @@
 }
 
 html {
+  --store-serif: var(--font-cormorant), "Times New Roman", Times, serif;
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
 }
@@ -71,8 +71,7 @@ body {
   margin: 0;
   background: var(--ivory);
   color: var(--ink);
-  /* Storefront text: the light high-contrast serif, scaled to read at the old sans size. */
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--store-serif);
   font-weight: 500;
   font-size: 1rem;
   font-size-adjust: 0.46;
@@ -134,16 +133,9 @@ button {
 
 /* ------------------------------------------------------------ typography */
 
-/*
- * Headings: flowing script. A script's small x-height reads far smaller than
- * the serif at the same size, so font-size-adjust scales it to match the
- * existing heading sizes. Scripts are never slanted further (no italic).
- */
 .display {
-  font-family: var(--font-script), "Pinyon Script", cursive;
-  font-weight: 400;
-  font-style: normal !important;
-  font-size-adjust: 0.42;
+  font-weight: 500;
+  font-style: normal;
   letter-spacing: 0;
   line-height: 1.22;
   color: var(--burgundy);
@@ -152,7 +144,6 @@ button {
 }
 
 .eyebrow {
-  font-family: var(--font-serif), Georgia, serif;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.24em;
@@ -388,6 +379,7 @@ select.field {
 
 /* Accordions built on <details>. */
 details.acc > summary {
+  font-weight: 500;
   list-style: none;
   cursor: pointer;
   display: flex;
@@ -573,12 +565,6 @@ html:not(:has(.studio)) *::-webkit-scrollbar {
 }
 
 /* ------------------------------------------------------------------ shop */
-/* Product listings: one light sans, no rules; only the photographs draw edges. */
-.shop {
-  font-family: var(--font-shop), system-ui, sans-serif;
-  font-size-adjust: none;
-  font-weight: 400;
-}
 /* The site header sits the same on every page, so it never moves from one page to the next. */
 header.nav-type {
   --gutter: 1rem;
@@ -611,18 +597,14 @@ header.nav-type .container-x {
   }
 }
 
-/* The site header, its menus and search: the plain sans of the shop, in sentence case. */
-.nav-type {
-  font-family: var(--font-shop), system-ui, sans-serif;
-  font-size-adjust: none;
+footer.nav-type {
   font-weight: 400;
 }
-.nav-type * {
-  font-family: inherit;
+footer.nav-type :is(h2, h3, input, select, textarea) {
+  font-weight: 500;
 }
 .nav-type :is(.eyebrow, .btn, .text-link) {
   font-size: 0.875rem;
-  font-weight: 400;
   letter-spacing: normal;
   text-transform: none;
 }
@@ -631,9 +613,6 @@ header.nav-type .container-x {
 }
 .nav-type .eyebrow {
   color: var(--ink-muted);
-}
-.nav-type .acc > summary {
-  font-weight: 400;
 }
 
 /*

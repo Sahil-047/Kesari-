@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { str, type Section } from "@/lib/cms/sections";
 
-/* The large, light type and the one solid button shared by the pages in the shop's manner. */
+/* Shared storefront headings, body copy and actions. */
 
-export const TITLE = "text-[2.75rem] font-light leading-[1.1] tracking-[-0.03em] text-burgundy lg:text-[3.75rem]";
+export const TITLE = "text-[2.75rem] font-medium leading-[1.1] tracking-[-0.02em] text-burgundy lg:text-[3.75rem]";
 export const BODY = "text-[1.0625rem] leading-relaxed text-ink-muted";
 export const SOLID =
-  "inline-flex min-h-12 items-center justify-center bg-burgundy px-8 text-[0.9375rem] text-ivory transition-colors duration-300 hover:bg-rose";
+  "inline-flex min-h-12 items-center justify-center bg-burgundy px-8 text-[0.9375rem] font-semibold text-ivory transition-colors duration-300 hover:bg-rose";
 /** A link in plain text, beside or below the button. */
 export const QUIET =
   "inline-flex min-h-11 items-center text-[0.9375rem] text-burgundy transition-colors duration-300 hover:text-rose";

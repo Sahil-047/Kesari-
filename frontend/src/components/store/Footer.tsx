@@ -41,7 +41,7 @@ export default function Footer({ tagline }: { tagline?: string }) {
     <footer className={`${NAV_TYPE} overflow-hidden bg-burgundy px-4 pt-16 text-ivory lg:px-5 lg:pt-16`}>
       <div className="grid gap-14 lg:grid-cols-12 lg:gap-8">
         <section aria-labelledby="newsletter-title" className="lg:col-span-5">
-          <h2 id="newsletter-title" className="text-[2.25rem] font-light leading-[1.1] tracking-[-0.03em] lg:text-[2.75rem]">
+          <h2 id="newsletter-title" className="text-[2.25rem] font-medium leading-[1.1] tracking-[-0.02em] lg:text-[2.75rem]">
             The Kesari letter
           </h2>
           <p className="mt-3 max-w-[26rem] text-pretty text-[1rem] leading-relaxed text-ivory/75">New collections, sittings and stories from the atelier.</p>
@@ -61,7 +61,7 @@ export default function Footer({ tagline }: { tagline?: string }) {
                 placeholder="Your email"
                 className="min-h-12 min-w-0 flex-1 bg-ivory/10 px-4 text-[1rem] text-ivory transition-colors duration-300 placeholder:text-ivory/70 hover:bg-ivory/15 focus-visible:bg-ivory/20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ivory"
               />
-              <button type="submit" className="min-h-12 shrink-0 bg-ivory px-6 text-[0.9375rem] text-burgundy transition-colors duration-300 hover:bg-champagne">
+              <button type="submit" className="min-h-12 shrink-0 bg-ivory px-6 text-[0.9375rem] font-semibold text-burgundy transition-colors duration-300 hover:bg-champagne">
                 Subscribe
               </button>
             </form>
@@ -105,7 +105,7 @@ export default function Footer({ tagline }: { tagline?: string }) {
       </div>
 
       {/* The name fills the width: its size follows the screen. */}
-      <p aria-hidden className="-ml-[0.084em] mt-5 select-none whitespace-nowrap text-[calc((100vw-2rem)/2.32)] font-light leading-[0.76] tracking-[-0.055em] text-rose/45 lg:text-[calc((100vw-2.5rem)/2.32)]">
+      <p aria-hidden className="-ml-[0.084em] mt-5 select-none whitespace-nowrap text-[calc((100vw-2rem)/2.32)] font-normal leading-[0.76] tracking-[-0.055em] text-rose/45 lg:text-[calc((100vw-2.5rem)/2.32)]">
         Kesari
       </p>
       <div aria-hidden className="h-5 lg:h-8" />

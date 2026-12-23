@@ -40,7 +40,7 @@ export default function SizeGuide({ menswear, onClose }: { menswear: boolean; on
     >
       <div className="p-6 sm:p-8">
         <div className="flex items-start justify-between">
-          <h2 id="size-guide-title" className="text-[2.25rem] font-light leading-tight tracking-[-0.03em] text-burgundy">
+          <h2 id="size-guide-title" className="text-[2.25rem] font-medium leading-tight tracking-[-0.02em] text-burgundy">
             Size guide
           </h2>
           <button type="button" onClick={onClose} className="-mr-3 -mt-2 grid h-11 w-11 place-items-center hover:text-rose" aria-label="Close size guide">

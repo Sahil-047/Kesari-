@@ -43,7 +43,7 @@ export default function ListingPage({
           ) : lockCategory && eyebrow ? (
             <p className={above}>{eyebrow}</p>
           ) : null}
-          <h1 className="text-[2.75rem] font-light leading-[1.1] tracking-[-0.03em] text-burgundy lg:text-[3.75rem]">{title}</h1>
+          <h1 className="text-[2.75rem] font-medium leading-[1.1] tracking-[-0.02em] text-burgundy lg:text-[3.75rem]">{title}</h1>
           {note ? <p className="mt-3 max-w-[34rem] text-[1rem] leading-relaxed text-ink-muted">{note}</p> : null}
         </header>
       )}

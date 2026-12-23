@@ -152,7 +152,7 @@ export default function BagView() {
               <div className="flex flex-col p-4 sm:p-7 lg:p-8">
                 <Link
                   href={`/product/${piece!.slug}`}
-                  className="text-balance text-[1.375rem] font-light leading-tight tracking-[-0.02em] text-burgundy transition-colors duration-300 hover:text-rose sm:text-[2rem]"
+                  className="text-balance text-[1.375rem] font-medium leading-tight tracking-[-0.02em] text-burgundy transition-colors duration-300 hover:text-rose sm:text-[2rem]"
                 >
                   {piece!.name}
                 </Link>
@@ -187,7 +187,7 @@ export default function BagView() {
         <div className="self-start bg-champagne/45 lg:sticky lg:top-[min(calc(var(--header-h)+0.375rem),calc(100svh-47rem))] px-4 py-8 sm:px-7 lg:px-9 lg:py-9">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <h2 className="text-[1.0625rem] text-ink">Estimated total</h2>
-            <p className="text-[2rem] font-light tabular-nums tracking-[-0.02em] text-burgundy">{price(total)}</p>
+            <p className="text-[2rem] font-medium tabular-nums tracking-[-0.02em] text-burgundy">{price(total)}</p>
           </div>
           <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-muted">
             {region.currency !== "INR" ? "You will be billed in Indian rupees. " : ""}Domestic shipping is complimentary. International shipping charges are confirmed before payment, with applicable customs duties and taxes payable by the customer unless expressly stated otherwise.
@@ -217,7 +217,7 @@ export default function BagView() {
                   href={whatsapp}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 bg-ivory px-4 text-[0.9375rem] text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 bg-ivory px-4 text-[0.9375rem] font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory"
                 >
                   <WhatsAppIcon className="h-4 w-4" /> Send on WhatsApp
                 </a>

@@ -32,7 +32,7 @@ export default function Calendar({ now, value, onChange }: { now: string; value:
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between">
-        <p aria-live="polite" className="text-[1.5rem] font-light tracking-[-0.02em] text-burgundy lg:text-[1.75rem]">
+        <p aria-live="polite" className="text-[1.5rem] font-medium tracking-[-0.02em] text-burgundy lg:text-[1.75rem]">
           {month ? monthName(`${month}-01`) : " "}
         </p>
         <div className="-mr-2 flex">

@@ -58,7 +58,7 @@ export default async function CollectionsPage() {
                     {String(i + 1).padStart(2, "0")} · {pieces.length} {pieces.length === 1 ? "piece" : "pieces"}
                   </p>
                   <div>
-                    <h2 className="text-balance text-[clamp(3rem,6.4vw,6.5rem)] font-light leading-[0.98] tracking-[-0.045em] text-burgundy">
+                    <h2 className="text-balance text-[clamp(3rem,6.4vw,6.5rem)] font-medium leading-[0.98] tracking-[-0.02em] text-burgundy">
                       <Link href={href} className="transition-colors duration-300 hover:text-rose">
                         {c.name}
                       </Link>

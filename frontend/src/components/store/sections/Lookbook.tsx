@@ -134,7 +134,7 @@ function LookDialog({ frame, onClose }: { frame: Frame; onClose: () => void }) {
           </div>
           {frame.piece ? (
             <div className="py-5">
-              <p className="text-[2rem] font-light leading-tight tracking-[-0.02em] text-burgundy">{frame.piece.name}</p>
+              <p className="text-[2rem] font-medium leading-tight tracking-[-0.02em] text-burgundy">{frame.piece.name}</p>
               <p className="mt-1 text-ink-muted">{price(frame.piece.price)}</p>
               <p className="mt-3 line-clamp-3 text-[0.95rem] text-ink-muted">{frame.piece.description}</p>
               <Link href={`/product/${frame.piece.slug}`} className={`mt-6 ${SOLID}`}>

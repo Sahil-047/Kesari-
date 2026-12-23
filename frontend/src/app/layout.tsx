@@ -1,25 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
-import { Cormorant_Garamond, Pinyon_Script } from "next/font/google";
+import { Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 
-/*
- * Storefront type: a flowing script for headings and a light, high-contrast
- * serif for everything else, a free stand-in for the Serandipity Boutique duo
- * (both SIL Open Font License, free for commercial use). To switch to the
- * licensed fonts later, replace these loaders with next/font/local and keep
- * the --font-script / --font-serif variable names. The Studio keeps its own
- * sans, Geist (--font-geist-sans), for a working interface.
- */
-const script = Pinyon_Script({
-  variable: "--font-script",
-  subsets: ["latin"],
-  weight: "400",
-  display: "swap",
-});
-
 const serif = Cormorant_Garamond({
-  variable: "--font-serif",
+  variable: "--font-cormorant",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
@@ -39,7 +24,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${script.variable} ${serif.variable} ${GeistSans.variable} h-full antialiased`}>
+    <html lang="en" className={`${serif.variable} ${GeistSans.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

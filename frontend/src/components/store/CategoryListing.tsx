@@ -266,7 +266,7 @@ function Listing({
         </>
       ) : (
         <div className="px-4 py-16 lg:px-5 lg:py-24">
-          <p className="text-[1.75rem] font-light leading-tight tracking-[-0.02em] text-burgundy">Nothing matches just yet.</p>
+          <p className="text-[1.75rem] font-medium leading-tight tracking-[-0.02em] text-burgundy">Nothing matches just yet.</p>
           {activeCount ? (
             <button type="button" onClick={clear} className={`${SOLID} mt-6`}>
               Clear filters
@@ -310,7 +310,7 @@ const BAR_TITLED = "top-[calc(var(--header-offset)-5rem)] md:top-[var(--header-o
 
 function BarTitle({ children }: { children: string }) {
   return (
-    <h1 className="col-span-2 flex h-20 items-end justify-center text-center text-[2.75rem] md:text-[2.375rem] font-light leading-[1.1] tracking-[-0.03em] text-burgundy md:col-span-1 md:col-start-2 md:row-start-1 md:h-auto md:items-center lg:text-[3.75rem]">
+    <h1 className="col-span-2 flex h-20 items-end justify-center text-center text-[2.75rem] md:text-[2.375rem] font-medium leading-[1.1] tracking-[-0.02em] text-burgundy md:col-span-1 md:col-start-2 md:row-start-1 md:h-auto md:items-center lg:text-[3.75rem]">
       {children}
     </h1>
   );
@@ -325,7 +325,7 @@ export function ListingBarFallback({ title }: { title?: string }) {
 const TAB =
   "-mx-2 px-2 focus-visible:bg-burgundy focus-visible:!text-ivory focus-visible:outline-none inline-flex min-h-11 shrink-0 items-center whitespace-nowrap transition-colors duration-300 hover:text-rose";
 const SOLID =
-  "inline-flex min-h-12 items-center justify-center bg-burgundy px-8 text-[0.9375rem] text-ivory transition-colors duration-300 hover:bg-rose";
+  "inline-flex min-h-12 items-center justify-center bg-burgundy px-8 text-[0.9375rem] font-semibold text-ivory transition-colors duration-300 hover:bg-rose";
 
 function Tab({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -389,7 +389,7 @@ function FilterPanel({
     >
       <div className="flex max-h-[85svh] flex-col lg:h-full lg:max-h-none">
         <div className="flex items-center justify-between pb-6 pl-5 pr-3 pt-4 lg:pl-7 lg:pr-5 lg:pt-6">
-          <p className="text-[1.5rem] font-light tracking-[-0.02em] text-burgundy">Filter and sort</p>
+          <p className="text-[1.5rem] font-medium tracking-[-0.02em] text-burgundy">Filter and sort</p>
           <button type="button" onClick={onClose} className="grid h-11 w-11 place-items-center hover:text-rose" aria-label="Close filters">
             <CloseIcon />
           </button>

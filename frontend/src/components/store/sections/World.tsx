@@ -56,7 +56,7 @@ function Story({ s }: { s: Section }) {
     <section aria-labelledby={`${s.id}-t`} className={`${SHOP} grid gap-x-1.5 gap-y-9 px-4 py-14 lg:grid-cols-2 lg:items-end lg:px-5 lg:py-24`}>
       <div>
         {eyebrow ? <p className="text-[0.9375rem] text-ink-muted">{eyebrow}</p> : null}
-        <h1 id={`${s.id}-t`} className="mt-3 text-balance text-[clamp(2.9rem,7.2vw,8.5rem)] font-light leading-[1] tracking-[-0.045em] text-burgundy">
+        <h1 id={`${s.id}-t`} className="mt-3 text-balance text-[clamp(2.9rem,7.2vw,8.5rem)] font-medium leading-[1] tracking-[-0.02em] text-burgundy">
           {str(st, "quote")}
         </h1>
       </div>

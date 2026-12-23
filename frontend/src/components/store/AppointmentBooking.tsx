@@ -137,7 +137,7 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
                 </div>
                 <div ref={clock} className={`${PANEL} flex flex-col justify-between gap-7`}>
                   <div className="flex items-baseline justify-between gap-4">
-                    <p aria-live="polite" className="text-[1.5rem] font-light tracking-[-0.02em] text-burgundy lg:text-[1.75rem]">
+                    <p aria-live="polite" className="text-[1.5rem] font-medium tracking-[-0.02em] text-burgundy lg:text-[1.75rem]">
                       {timeText || "Time"}
                     </p>
                     <p className="text-right text-[0.9375rem] text-ink-muted">{local ? `${local}, your time` : "India time"}</p>
