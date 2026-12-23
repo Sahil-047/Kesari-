@@ -109,6 +109,7 @@ class StorefrontUseCase {
           availability: p.availability === undefined ? AvailabilityEnum.MADE_TO_ORDER : p.availability,
           priceInr: p.priceInr,
           description: p.description,
+          craftsmanship: p.craftsmanship ?? "",
           details: p.details ?? [],
           media: (p.media ?? []).map(media).filter(Boolean),
           crafts: termSlugs(p.crafts),

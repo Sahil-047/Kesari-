@@ -321,6 +321,11 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
           <div className="mt-6 grid gap-1.5">
             <DeliveryEstimate status={piece.status} />
             <ProductDetailsAccordion details={piece.details ?? []} />
+            {piece.craftsmanship?.trim() ? (
+              <Fold title="Craftsmanship">
+                <p className="whitespace-break-spaces [overflow-wrap:anywhere] text-ink">{piece.craftsmanship}</p>
+              </Fold>
+            ) : null}
             {crafts.length ? (
               <Fold title="Embroidery">
                 {crafts.map((c) => (

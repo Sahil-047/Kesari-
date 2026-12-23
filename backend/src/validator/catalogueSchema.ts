@@ -148,6 +148,7 @@ export const productSchemas = pair(
     availability: yup.string().oneOf(Object.values(AvailabilityEnum)).nullable(),
     priceInr: yup.number().integer().min(0),
     description: yup.string().max(4000),
+    craftsmanship: yup.string().max(4000),
     details: textList(),
     media: yup.array(mediaRef().required()).max(30),
     tags: productTags().optional(),

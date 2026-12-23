@@ -74,6 +74,7 @@ export type AdminProduct = {
   availability: "ready" | "made-to-order" | null;
   priceInr: number;
   description: string;
+  craftsmanship: string;
   details: string[];
   media: MediaRef[];
   tags: string[];

@@ -36,6 +36,7 @@ export type Piece = {
   garmentType: string;
   price: number;
   description: string;
+  craftsmanship?: string;
   details?: string[];
   /** Image URLs in display order; the first is the cover. */
   images: string[];
@@ -155,6 +156,7 @@ export type ApiCatalogue = {
     availability: Status | null;
     priceInr: number;
     description: string;
+    craftsmanship?: string;
     details: string[];
     media: Media[];
     crafts: string[];
@@ -222,6 +224,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       garmentType: p.garmentType,
       price: p.priceInr,
       description: p.description,
+      craftsmanship: p.craftsmanship ?? "",
       details: p.details,
       images: p.media.filter((m) => m.kind === "image").map((m) => photo(m.url)).filter(Boolean),
       wide: p.media.filter((m) => m.kind === "image" && (m.width ?? 0) > (m.height ?? 0)).map((m) => photo(m.url)).filter(Boolean),

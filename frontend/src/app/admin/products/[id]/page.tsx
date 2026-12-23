@@ -26,6 +26,7 @@ const EMPTY: Values = {
   availability: "made-to-order",
   priceInr: 0,
   description: "",
+  craftsmanship: "",
   details: [blankDetail()],
   media: [],
   tags: [],
@@ -51,6 +52,7 @@ function fromProduct(p: AdminProduct): Values {
     category: typeof p.category === "object" ? p.category.id : p.category,
     code: p.code ?? "",
     tags: p.tags ?? [],
+    craftsmanship: p.craftsmanship ?? "",
     details: p.details?.length ? p.details.map(parseProductDetail) : [blankDetail()],
   };
 }
@@ -359,6 +361,15 @@ export default function ProductEditorPage() {
               <FormField label="Details" note="Use Care for care instructions">
                 <DetailRows rows={v.details} onChange={(rows) => set("details", rows)} />
                 {detailError && <Typography.Text type="danger">{detailError}</Typography.Text>}
+              </FormField>
+              <FormField label="Craftsmanship" htmlFor="pe-craftsmanship">
+                <Input.TextArea
+                  id="pe-craftsmanship"
+                  value={v.craftsmanship}
+                  maxLength={4000}
+                  autoSize={{ minRows: 4, maxRows: 14 }}
+                  onChange={(e) => set("craftsmanship", e.target.value)}
+                />
               </FormField>
             </Panel>
 

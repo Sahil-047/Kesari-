@@ -113,6 +113,7 @@ export interface IProduct extends Document {
   availability: AvailabilityEnum | null;
   priceInr: number;
   description: string;
+  craftsmanship: string;
   details: string[];
   /** Images and videos in display order; the first image is the cover. */
   media: IMediaRef[];
