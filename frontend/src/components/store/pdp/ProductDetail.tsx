@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BODY, QUIET, SOLID } from "@/components/store/sections/look";
-import { HeartIcon, WhatsAppIcon } from "@/components/store/icons";
+import { QUIET, SOLID } from "@/components/store/sections/look";
+import { ClockIcon, HeartIcon, WhatsAppIcon } from "@/components/store/icons";
 import { useStore } from "@/context/StoreContext";
 import { useCatalogue, useSite } from "@/context/CatalogueContext";
 import { nudge } from "@/lib/store/forms";
 import { toast } from "@/lib/store/toast";
 import { SHOP } from "@/lib/store/shopFont";
+import { MADE_TO_ORDER_WEEKS } from "@/lib/store/region";
 import { whatsappLink } from "@/lib/store/site";
 import {
   STATUS_LABEL,
@@ -139,35 +140,49 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
           ref={panel}
           className="follow-header self-start px-4 pt-7 lg:sticky lg:top-[min(var(--header-offset),calc(100svh-var(--panel-h,0px)))] lg:px-10 lg:pb-8 lg:pt-8 xl:px-14"
         >
-          <nav aria-label="Breadcrumb" className="flex flex-wrap gap-x-4">
-            <Link href={`/shop/${piece.category}`} className="text-[0.9375rem] text-ink-muted transition-colors duration-300 hover:text-rose">
-              {category?.label}
-            </Link>
-            {collection ? (
-              <Link href={`/collections/${collection.slug}`} className="text-[0.9375rem] text-ink-muted transition-colors duration-300 hover:text-rose">
-                {collection.name}
-              </Link>
-            ) : null}
-          </nav>
-          <div className="mt-2 flex items-start justify-between gap-4">
-            <h1 className="text-balance text-[2.75rem] font-light leading-[1.05] tracking-[-0.035em] text-burgundy xl:text-[3.5rem]">{piece.name}</h1>
+          {category || collection ? (
+            <nav aria-label="Breadcrumb" className="flex flex-wrap items-baseline gap-x-1.5 text-[0.8125rem] font-medium uppercase tracking-wide text-ink-muted">
+              {category ? (
+                <Link href={`/shop/${piece.category}`} className="transition-colors duration-300 hover:text-rose">
+                  {category.label}
+                </Link>
+              ) : null}
+              {category && collection ? <span aria-hidden>·</span> : null}
+              {collection ? (
+                <Link href={`/collections/${collection.slug}`} className="transition-colors duration-300 hover:text-rose">
+                  {collection.name}
+                </Link>
+              ) : null}
+            </nav>
+          ) : null}
+          <div className="mt-3 flex items-start justify-between gap-4">
+            <h1 className="min-w-0 text-balance text-[2rem] font-normal leading-tight tracking-[-0.025em] text-ink">{piece.name}</h1>
             <button
               type="button"
               onClick={() => toggleWishlist(piece.slug)}
               aria-pressed={saved}
               aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
-              className={`-mr-2.5 mt-0.5 grid h-11 w-11 shrink-0 place-items-center transition-colors duration-300 ${saved ? "text-rose" : "text-ink hover:text-rose"}`}
+              className={`-mr-2.5 -mt-0.5 grid h-11 w-11 shrink-0 place-items-center transition-colors duration-300 ${saved ? "text-rose" : "text-ink hover:text-rose"}`}
             >
               <HeartIcon filled={saved} className="h-6 w-6" />
             </button>
           </div>
-          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-6">
-            <p className="text-[1.5rem] font-light tabular-nums text-ink">{price(total)}</p>
-            <p className={`text-[0.9375rem] ${ready ? "text-burgundy" : "text-ink-muted"}`}>{STATUS_LABEL[piece.status]}</p>
-          </div>
+          <p className="mt-2 text-[1.5rem] font-normal tabular-nums text-ink">{price(total)}</p>
           {region.currency !== "INR" ? <p className="mt-1 text-[0.875rem] text-ink-muted">You will be billed in Indian rupees.</p> : null}
+          <p className={`mt-2 inline-flex rounded-full bg-champagne/55 px-3 py-1 text-[0.875rem] font-medium leading-none ${ready ? "text-burgundy" : "text-ink-muted"}`}>
+            {STATUS_LABEL[piece.status]}
+          </p>
 
-          {piece.description.trim() ? <p className={`mt-5 text-pretty ${BODY}`}>{piece.description}</p> : null}
+          {piece.description.trim() ? <p className="mt-4 text-pretty text-[1rem] leading-relaxed text-ink-muted">{piece.description}</p> : null}
+
+          <p className="mt-8 flex items-start gap-2.5 text-[1rem] font-medium leading-snug text-ink">
+            <ClockIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
+            <span>
+              {ready
+                ? `Estimated transit: ${region.readyDays.join("–")} working days after dispatch`
+                : `Estimated production: ${MADE_TO_ORDER_WEEKS.join("–")} weeks`}
+            </span>
+          </p>
 
           {/* Price options (e.g. saree with blouse) */}
           {piece.priceOptions.length ? (

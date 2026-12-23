@@ -5,7 +5,6 @@ import CountrySelect from "@/components/store/CountrySelect";
 import { nudge } from "@/lib/store/forms";
 import { useStore } from "@/context/StoreContext";
 import type { Status } from "@/lib/store/catalogue";
-import { MADE_TO_ORDER_WEEKS } from "@/lib/store/region";
 
 function addWorkingDays(days: number) {
   const d = new Date();
@@ -42,17 +41,13 @@ export default function DeliveryEstimate({ status }: { status: Status }) {
   return (
     <div className="bg-champagne/45 px-4 py-4 lg:px-5">
       <div className="flex items-center justify-between gap-4">
-        <p className="text-[1rem] leading-snug text-ink">
-          {ready
-            ? `Estimated transit: ${lo}–${hi} working days after dispatch`
-            : `Estimated production: ${MADE_TO_ORDER_WEEKS.join("–")} weeks from confirmed order`}
-        </p>
+        <p className="text-[1rem] leading-snug text-ink">Delivery destination</p>
         <CountrySelect />
       </div>
       <p className="mt-1 text-[0.9375rem] leading-relaxed text-ink-muted">
         {ready
           ? `Estimates for ${region.country} depend on the destination and courier.`
-          : `Production depends on design and customisation. Shipping and transit to ${region.country} are additional.`}
+          : `Production time is measured from order confirmation and depends on design and customisation. Shipping and transit to ${region.country} are additional.`}
       </p>
       {ready && region.code === "IN" ? (
         <>

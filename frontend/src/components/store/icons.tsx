@@ -22,6 +22,13 @@ export const HeartIcon = ({ className = "h-5 w-5", filled = false }: P & { fille
   </svg>
 );
 
+export const ClockIcon = ({ className = "h-5 w-5" }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 6.5V12h4" />
+  </svg>
+);
+
 export const BagIcon = ({ className = "h-5 w-5" }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}>
     <path d="M5 8h14l-1 12H6L5 8Z" />
