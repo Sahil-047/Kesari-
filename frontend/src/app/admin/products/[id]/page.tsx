@@ -155,8 +155,8 @@ function PriceRows<T extends { priceInr: number }>({
 /**
  * Product editor: content on the left, visibility and organisation on the
  * right, and a save bar while there are unsaved changes. A new product starts
- * by choosing its category. Availability and attributes (crafts, occasions,
- * fabrics, colour) are no longer edited here; values already saved are kept.
+ * by choosing its category. Attributes (crafts, occasions, fabrics, colour)
+ * are kept from the saved product.
  */
 export default function ProductEditorPage() {
   const { id } = useParams<{ id: string }>();
@@ -432,6 +432,19 @@ export default function ProductEditorPage() {
               <Checkbox checked={v.newArrival} onChange={(e) => set("newArrival", e.target.checked)}>
                 Show in What&apos;s New
               </Checkbox>
+              <FormField label="Availability" htmlFor="pe-availability">
+                <Select<Values["availability"] | undefined>
+                  id="pe-availability"
+                  allowClear
+                  placeholder="Not set"
+                  value={v.availability}
+                  onChange={(availability) => set("availability", availability ?? null)}
+                  options={[
+                    { value: "made-to-order", label: "Made to order" },
+                    { value: "ready", label: "Ready to ship" },
+                  ]}
+                />
+              </FormField>
             </Panel>
 
             <Panel title="Organisation">

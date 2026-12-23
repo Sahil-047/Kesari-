@@ -110,7 +110,7 @@ export interface IProduct extends Document {
   category: Types.ObjectId;
   garmentType: string;
   status: ProductStatusEnum;
-  availability: AvailabilityEnum;
+  availability: AvailabilityEnum | null;
   priceInr: number;
   description: string;
   details: string[];

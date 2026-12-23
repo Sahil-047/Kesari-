@@ -39,9 +39,11 @@ export default function ProductCard({
               <Photo src={second} alt="" sizes={sizes} />
             </div>
           ) : null}
-          <span className="chip absolute bottom-3 left-3" data-status={piece.status}>
-            {STATUS_LABEL[piece.status]}
-          </span>
+          {piece.status ? (
+            <span className="chip absolute bottom-3 left-3" data-status={piece.status}>
+              {STATUS_LABEL[piece.status]}
+            </span>
+          ) : null}
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-3">
           <h3 className="font-serif text-[1.15rem] leading-snug text-ink transition-colors group-hover:text-rose">

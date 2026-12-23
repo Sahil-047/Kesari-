@@ -5,7 +5,7 @@ import MediaModel from "../../model/media.model.js";
 import ProductModel from "../../model/product.model.js";
 import TermModel from "../../model/term.model.js";
 import { TermKindEnum } from "../../util/enum/catalogue.enum.js";
-import { ProductStatusEnum } from "../../util/enum/product.enum.js";
+import { AvailabilityEnum, ProductStatusEnum } from "../../util/enum/product.enum.js";
 import type { IMediaRef } from "../../util/interface/catalogue.interface.js";
 
 type Id = Types.ObjectId | string | undefined | null;
@@ -106,7 +106,7 @@ class StorefrontUseCase {
           name: p.name,
           category: categoryById.get(key(p.category))!.slug,
           garmentType: p.garmentType,
-          availability: p.availability,
+          availability: p.availability === undefined ? AvailabilityEnum.MADE_TO_ORDER : p.availability,
           priceInr: p.priceInr,
           description: p.description,
           details: p.details ?? [],

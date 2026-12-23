@@ -13,12 +13,12 @@ import { resolveSlug } from "../../util/helper/slug.js";
 import type { IProduct } from "../../util/interface/catalogue.interface.js";
 import type { BulkProductTagsInput, BulkStatusInput, DeleteProductTagInput, ListProductsQuery, ProductInput, RenameProductTagInput } from "../../validator/catalogueSchema.js";
 
-/** Splits a PATCH body into $set and $unset (null clears an optional field). */
+/** Splits a PATCH body into $set and $unset. Availability stores null explicitly to preserve its cleared state. */
 function toUpdate(input: Record<string, unknown>) {
   const $set: Record<string, unknown> = {};
   const $unset: Record<string, 1> = {};
   for (const [k, v] of Object.entries(input)) {
-    if (v === null) $unset[k] = 1;
+    if (v === null && k !== "availability") $unset[k] = 1;
     else if (v !== undefined) $set[k] = v;
   }
   return { $set, $unset };

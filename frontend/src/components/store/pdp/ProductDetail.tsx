@@ -169,20 +169,24 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
           </div>
           <p className="mt-2 text-[1.5rem] font-normal tabular-nums text-ink">{price(total)}</p>
           {region.currency !== "INR" ? <p className="mt-1 text-[0.875rem] text-ink-muted">You will be billed in Indian rupees.</p> : null}
-          <p className={`mt-2 inline-flex rounded-full bg-champagne/55 px-3 py-1 text-[0.875rem] font-medium leading-none ${ready ? "text-burgundy" : "text-ink-muted"}`}>
-            {STATUS_LABEL[piece.status]}
-          </p>
+          {piece.status ? (
+            <p className={`mt-2 inline-flex rounded-full bg-champagne/55 px-3 py-1 text-[0.875rem] font-medium leading-none ${ready ? "text-burgundy" : "text-ink-muted"}`}>
+              {STATUS_LABEL[piece.status]}
+            </p>
+          ) : null}
 
           {piece.description.trim() ? <p className="mt-4 text-pretty text-[1rem] leading-relaxed text-ink-muted">{piece.description}</p> : null}
 
-          <p className="mt-8 flex items-start gap-2.5 text-[1rem] font-medium leading-snug text-ink">
-            <ClockIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
-            <span>
-              {ready
-                ? `Estimated transit: ${region.readyDays.join("–")} working days after dispatch`
-                : `Estimated production: ${MADE_TO_ORDER_WEEKS.join("–")} weeks`}
-            </span>
-          </p>
+          {piece.status ? (
+            <p className="mt-8 flex items-start gap-2.5 text-[1rem] font-medium leading-snug text-ink">
+              <ClockIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
+              <span>
+                {ready
+                  ? `Estimated transit: ${region.readyDays.join("–")} working days after dispatch`
+                  : `Estimated production: ${MADE_TO_ORDER_WEEKS.join("–")} weeks`}
+              </span>
+            </p>
+          ) : null}
 
           {/* Price options (e.g. saree with blouse) */}
           {piece.priceOptions.length ? (
@@ -313,9 +317,11 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             <Fold title="Shipping and returns">
               <p>Complimentary shipping within India. International shipping is available to selected destinations, with applicable duties and taxes payable by the customer unless stated otherwise.</p>
               <p>
-                {ready && size !== "Custom"
-                  ? "Eligible ready-to-ship pieces may be considered for exchange or store credit, subject to inspection and approval."
-                  : "Made-to-order and customised pieces are generally final sale, except for verified defects or where applicable law requires otherwise."}{" "}
+                {piece.status === null && size !== "Custom"
+                  ? "Please contact our team to confirm the return and exchange terms for this piece."
+                  : ready && size !== "Custom"
+                    ? "Eligible ready-to-ship pieces may be considered for exchange or store credit, subject to inspection and approval."
+                    : "Made-to-order and customised pieces are generally final sale, except for verified defects or where applicable law requires otherwise."}{" "}
                 Please report exchange requests or product issues within 48 hours of delivery.
               </p>
               <Link href="/client-care#returns" className={QUIET}>

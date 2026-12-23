@@ -160,7 +160,7 @@ export default function BagView() {
                 <div className="mt-3 grid gap-0.5 text-[0.9375rem] text-ink-muted sm:mt-5 sm:text-[1rem]">
                   {line.size ? <p>{line.size === "Custom" ? "Custom size" : `Size ${line.size}`}</p> : null}
                   {line.option ? <p>{line.option}</p> : null}
-                  <p>{STATUS_LABEL[piece!.status]}</p>
+                  {piece!.status ? <p>{STATUS_LABEL[piece!.status]}</p> : null}
                 </div>
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 pt-4">
                   <div role="group" aria-label={`Quantity of ${piece!.name}`} className="flex items-center bg-ivory">

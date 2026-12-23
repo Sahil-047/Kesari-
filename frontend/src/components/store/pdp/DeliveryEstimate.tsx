@@ -16,7 +16,7 @@ function addWorkingDays(days: number) {
 }
 
 /** 8 · Delivery estimate by country or pincode. Windows are configured in lib/store/region.ts. */
-export default function DeliveryEstimate({ status }: { status: Status }) {
+export default function DeliveryEstimate({ status }: { status: Status | null }) {
   const { region } = useStore();
   const [pin, setPin] = useState("");
   const [result, setResult] = useState<string | null>(null);
@@ -45,9 +45,11 @@ export default function DeliveryEstimate({ status }: { status: Status }) {
         <CountrySelect />
       </div>
       <p className="mt-1 text-[0.9375rem] leading-relaxed text-ink-muted">
-        {ready
-          ? `Estimates for ${region.country} depend on the destination and courier.`
-          : `Production time is measured from order confirmation and depends on design and customisation. Shipping and transit to ${region.country} are additional.`}
+        {status === null
+          ? `Please contact our team to confirm delivery timing for ${region.country}.`
+          : ready
+            ? `Estimates for ${region.country} depend on the destination and courier.`
+            : `Production time is measured from order confirmation and depends on design and customisation. Shipping and transit to ${region.country} are additional.`}
       </p>
       {ready && region.code === "IN" ? (
         <>

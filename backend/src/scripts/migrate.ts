@@ -422,7 +422,7 @@ async function migrateProducts() {
       set.status = p.status === "published" ? ProductStatusEnum.ACTIVE : ProductStatusEnum.DRAFT;
       notes.push(`status ${String(p.status)} → ${String(set.status)}`);
     }
-    if (!p.availability) set.availability = s?.status === "ready" ? AvailabilityEnum.READY : AvailabilityEnum.MADE_TO_ORDER;
+    if (p.availability !== null && !p.availability) set.availability = s?.status === "ready" ? AvailabilityEnum.READY : AvailabilityEnum.MADE_TO_ORDER;
 
     // Media: the product's own photos and film always lead, then the storefront
     // lookbook photos. Nothing is dropped and no URL appears twice. Own photos

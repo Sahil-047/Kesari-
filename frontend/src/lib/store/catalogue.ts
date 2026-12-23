@@ -42,7 +42,7 @@ export type Piece = {
   /** Those of `images` that are wider than tall. */
   wide?: string[];
   video?: Media;
-  status: Status;
+  status: Status | null;
   colour?: string;
   fabrics: string[];
   occasions: string[];
@@ -152,7 +152,7 @@ export type ApiCatalogue = {
     name: string;
     category: string;
     garmentType: string;
-    availability: Status;
+    availability: Status | null;
     priceInr: number;
     description: string;
     details: string[];

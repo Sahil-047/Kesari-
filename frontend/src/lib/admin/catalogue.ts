@@ -71,7 +71,7 @@ export type AdminProduct = {
   category: string | { id: string; name: string; slug: string };
   garmentType: string;
   status: ProductStatus;
-  availability: "ready" | "made-to-order";
+  availability: "ready" | "made-to-order" | null;
   priceInr: number;
   description: string;
   details: string[];

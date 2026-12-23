@@ -82,9 +82,11 @@ function ShopTile({
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 px-2.5 pt-3 text-[0.9375rem] leading-6 lg:px-3.5">
           <h2 className="text-ink">{piece.name}</h2>
           <p className="text-ink tabular-nums">{price(piece.price)}</p>
-          <p className={`w-full text-[0.8125rem] ${piece.status === "ready" ? "text-burgundy" : "text-ink-muted"}`}>
-            {STATUS_LABEL[piece.status]}
-          </p>
+          {piece.status ? (
+            <p className={`w-full text-[0.8125rem] ${piece.status === "ready" ? "text-burgundy" : "text-ink-muted"}`}>
+              {STATUS_LABEL[piece.status]}
+            </p>
+          ) : null}
         </div>
       </Link>
       <button

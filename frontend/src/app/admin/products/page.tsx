@@ -263,7 +263,7 @@ export default function ProductsPage() {
       ),
     },
     { key: "status", title: "Status", width: 110, render: (_, p) => <StatusTag tone={TONE[p.status]}>{STATUS_LABEL[p.status]}</StatusTag> },
-    { key: "availability", title: "Availability", width: 140, render: (_, p) => <span className="studio-nowrap">{p.availability === "ready" ? "Ready to ship" : "Made to order"}</span> },
+    { key: "availability", title: "Availability", width: 140, render: (_, p) => <span className="studio-nowrap">{p.availability === "ready" ? "Ready to ship" : p.availability === "made-to-order" ? "Made to order" : "—"}</span> },
     { key: "category", title: "Category", width: 150, ellipsis: true, render: (_, p) => categoryPath(p) },
     { key: "price", title: "Price", width: 120, align: "right", render: (_, p) => <span className="studio-num studio-nowrap">{inr(p.priceInr)}</span> },
     {

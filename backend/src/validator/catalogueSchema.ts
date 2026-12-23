@@ -145,7 +145,7 @@ export const productSchemas = pair(
     category: objectId(),
     garmentType: yup.string().trim().max(80),
     status: yup.string().oneOf(Object.values(ProductStatusEnum)),
-    availability: yup.string().oneOf(Object.values(AvailabilityEnum)),
+    availability: yup.string().oneOf(Object.values(AvailabilityEnum)).nullable(),
     priceInr: yup.number().integer().min(0),
     description: yup.string().max(4000),
     details: textList(),

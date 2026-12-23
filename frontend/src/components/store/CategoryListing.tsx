@@ -58,7 +58,7 @@ function valuesOf(p: Piece, facet: Facet): string[] {
     case "craft":
       return p.crafts;
     case "availability":
-      return [p.status];
+      return p.status ? [p.status] : [];
     case "price":
       return PRICE_BANDS.filter((b) => p.price >= b.min && p.price < b.max).map((b) => b.id);
   }
