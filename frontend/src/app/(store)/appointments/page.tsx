@@ -5,7 +5,7 @@ import Photo from "@/components/store/Photo";
 import { getCatalogue } from "@/lib/store/data";
 
 export const metadata: Metadata = {
-  title: "Book a sitting | Kesari by Bhumika Patel",
+  title: "Book a Private Consultation | Kesari by Bhumika Patel",
   description: "Choose a day and time to meet the Kesari atelier over video.",
 };
 
@@ -16,7 +16,7 @@ async function Booking({ searchParams }: { searchParams: Params }) {
   return <AppointmentBooking headingLevel={1} occasion={typeof occasion === "string" ? occasion : null} />;
 }
 
-/** Book a video sitting; ?occasion= preselects the form. */
+/** Book a Private Consultation; ?occasion= preselects the form. */
 export default async function AppointmentsPage({ searchParams }: { searchParams: Params }) {
   const image = (await getCatalogue()).photo("/images/dsc05125.jpg");
   return (

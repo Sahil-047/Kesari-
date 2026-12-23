@@ -67,5 +67,22 @@ export async function getPage<S extends PageSlug>(slug: S): Promise<PageContent>
   // A 404 means "not published" (cache normally); unreachable API recovers in seconds.
   if (page === null) cacheLife("minutes");
   else cacheLife("hours");
-  return page?.content?.sections ? page.content : EMPTY_PAGE;
+  if (!page?.content?.sections) return EMPTY_PAGE;
+
+  // Previously published CMS pages keep their original labels when seed copy changes.
+  for (const section of page.content.sections) {
+    for (const { settings } of [section, ...section.blocks]) {
+      for (const key of ["text", "title", "buttonLabel", "primaryLabel", "secondaryLabel"]) {
+        const value = settings[key];
+        if (typeof value === "string" && /^book a (?:bridal )?sitting$/i.test(value.trim())) {
+          settings[key] = "Book a Private Consultation";
+        }
+      }
+    }
+  }
+  const seo = page.content.seo;
+  if (seo?.description) {
+    seo.description = seo.description.replace(/\bbook a (?:bridal )?sitting\b/gi, "Book a Private Consultation");
+  }
+  return page.content;
 }

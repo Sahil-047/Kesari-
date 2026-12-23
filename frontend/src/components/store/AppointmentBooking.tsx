@@ -25,7 +25,7 @@ const OCCASIONS = ["Bridal", "Groom", "Wedding guest", "Festive", "Something els
 const still = () => () => {};
 
 /**
- * 11 · Book a sitting. There is no shop to visit, so every sitting is a video
+ * 11 · Book a Private Consultation. There is no shop to visit, so every sitting is a video
  * call: choose a day on the calendar, a time on the clock, then leave a name.
  */
 export default function AppointmentBooking({ headingLevel = 2, occasion: occasionParam }: { headingLevel?: 1 | 2; occasion?: string | null }) {
@@ -99,7 +99,7 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
       const refused = problemsFrom(err, ["name", "email"]);
       setProblems(refused);
       if (Object.keys(refused).length) return pointOut(el, refused);
-      const whatsapp = whatsappLink(contact.whatsapp, `Hello Kesari, I would like to book a video sitting on ${chosen} India time.`);
+      const whatsapp = whatsappLink(contact.whatsapp, `Hello Kesari, I would like to book a private consultation on ${chosen} India time.`);
       failed(failure(err), whatsapp ? { label: "WhatsApp", href: whatsapp } : undefined);
     }
   };
@@ -125,7 +125,7 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
           <>
             <div className="px-2.5 text-center">
               <H id="book-title" className={TITLE}>
-                Book a sitting
+                Book a Private Consultation
               </H>
               <p className={`mx-auto mt-4 max-w-[30rem] text-balance ${BODY}`}>Meet the atelier over video, from wherever you are.</p>
             </div>
@@ -168,7 +168,7 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
               <div className="mt-9 flex flex-col items-center gap-5 px-2.5 text-center">
                 <p className="min-h-7 text-[1.125rem] text-burgundy">{chosen}</p>
                 <button type="submit" className={`${SOLID} w-full sm:w-auto sm:min-w-64`} disabled={state === "sending"}>
-                  {state === "sending" ? "Sending…" : "Request this sitting"}
+                  {state === "sending" ? "Sending…" : "Request this consultation"}
                 </button>
               </div>
             </form>

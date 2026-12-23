@@ -18,7 +18,7 @@
       "id": "message-1-1",
       "type": "message",
       "settings": {
-       "text": "Book a sitting",
+       "text": "Book a Private Consultation",
        "href": "/appointments"
       }
      }
@@ -55,7 +55,7 @@
      "video": null,
      "primaryLabel": "Shop the pieces",
      "primaryHref": "/shop",
-     "secondaryLabel": "Book a sitting",
+     "secondaryLabel": "Book a Private Consultation",
      "secondaryHref": "/appointments"
     },
     "blocks": []
@@ -106,7 +106,7 @@
       "url": "/images/Wedding/DSC05215.jpg",
       "kind": "image"
      },
-     "primaryLabel": "Book a bridal sitting",
+     "primaryLabel": "Book a Private Consultation",
      "primaryHref": "/appointments?occasion=Bridal",
      "secondaryLabel": "View bridal pieces",
      "secondaryHref": "/shop?occasion=Bridal"
@@ -315,7 +315,7 @@
  "weddings": {
   "seo": {
    "title": "Weddings | Kesari by Bhumika Patel",
-   "description": "The Kesari bridal journey: discover, consult, customise, deliver. Book a bridal sitting."
+   "description": "The Kesari bridal journey: discover, consult, customise, deliver. Book a Private Consultation."
   },
   "sections": [
    {
@@ -330,7 +330,7 @@
       "url": "/images/Wedding/DSC05215.jpg",
       "kind": "image"
      },
-     "primaryLabel": "Book a bridal sitting",
+     "primaryLabel": "Book a Private Consultation",
      "primaryHref": "/appointments?occasion=Bridal",
      "secondaryLabel": "View bridal pieces",
      "secondaryHref": "/shop?occasion=Bridal"
@@ -390,9 +390,9 @@
     "enabled": true,
     "settings": {
      "eyebrow": "Begin",
-     "title": "Book a bridal sitting",
+     "title": "Book a Private Consultation",
      "body": "In the Ahmedabad atelier, at a trunk show, or over video wherever you are.",
-     "buttonLabel": "Book a bridal sitting",
+     "buttonLabel": "Book a Private Consultation",
      "buttonHref": "/appointments?occasion=Bridal"
     },
     "blocks": []
@@ -439,7 +439,7 @@
      "eyebrow": "The atelier",
      "title": "Finished by hand in Ahmedabad",
      "body": "Every piece is cut, embroidered and finished in the house atelier. Sittings are by appointment, in person or over video.",
-     "buttonLabel": "Book a sitting",
+     "buttonLabel": "Book a Private Consultation",
      "buttonHref": "/appointments"
     },
     "blocks": []

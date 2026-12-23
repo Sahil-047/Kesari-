@@ -2,7 +2,7 @@ import type { Catalogue } from "./catalogue";
 
 /**
  * Navigation built from backend data. The menu's shape (sections, utility
- * links such as "Book a sitting") is site structure; every
+ * links such as "Book a Private Consultation") is site structure; every
  * category, collection, occasion, photo and title in it comes from the
  * catalogue the API serves, so the Studio controls it.
  */
@@ -78,7 +78,7 @@ export function resolveNav(cat: Cat): NavSection[] {
           title: "The bridal journey",
           links: [
             { label: "How it works", href: "/weddings#journey" },
-            { label: "Book a bridal sitting", href: "/appointments?occasion=Bridal" },
+            { label: "Book a Private Consultation", href: "/appointments?occasion=Bridal" },
           ],
         },
         ...col("Collections", collections),
@@ -90,7 +90,7 @@ export function resolveNav(cat: Cat): NavSection[] {
       href: "/world-of-kesari",
       columns: [
         { title: "The house", links: [{ label: "World of Kesari", href: "/world-of-kesari" }, { label: "Lookbook", href: "/#lookbook" }] },
-        { title: "Contact", links: [{ label: "Book a sitting", href: "/appointments" }, { label: "Client care", href: "/client-care" }] },
+        { title: "Contact", links: [{ label: "Book a Private Consultation", href: "/appointments" }, { label: "Client care", href: "/client-care" }] },
       ],
     },
   ];
@@ -123,7 +123,7 @@ export function footerColumns(cat: Pick<Catalogue, "topCategories">): NavColumn[
     {
       title: "Contact",
       links: [
-        { label: "Book a sitting", href: "/appointments" },
+        { label: "Book a Private Consultation", href: "/appointments" },
       ],
     },
   ];

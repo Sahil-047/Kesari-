@@ -22,8 +22,6 @@ import SizeGuide from "./SizeGuide";
 
 const SIZES: Size[] = ["XS", "S", "M", "L", "XL"];
 
-const PLAIN =
-  "inline-flex min-h-12 items-center justify-center gap-2 bg-champagne/45 px-4 text-[0.9375rem] text-burgundy transition-colors duration-300 hover:bg-champagne";
 const LEGEND = "text-[0.9375rem] text-ink-muted";
 /** A size or an option: filled when chosen. */
 const pick = (on: boolean) =>
@@ -272,10 +270,6 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             </fieldset>
           ) : null}
 
-          <Link href="/appointments" className={`mt-6 w-full ${PLAIN}`}>
-            Book a sitting
-          </Link>
-
           <div className="mt-6 grid gap-1.5">
             <DeliveryEstimate status={piece.status} />
             <ProductDetailsAccordion details={piece.details ?? []} />
@@ -315,6 +309,10 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
               </Link>
             </Fold>
           </div>
+
+          <Link href="/appointments" className={`mt-6 w-full ${SOLID}`}>
+            Book a Private Consultation
+          </Link>
 
           <div className="pdp-sticky grid gap-2.5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:bg-ivory max-lg:px-1.5 max-lg:pt-1.5 max-lg:pb-[max(0.375rem,env(safe-area-inset-bottom))] max-lg:shadow-[0_-8px_30px_-12px_rgba(42,33,30,0.25)] lg:mt-6">
             {canAdd && (added ? (

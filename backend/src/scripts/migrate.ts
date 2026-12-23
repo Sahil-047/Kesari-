@@ -558,7 +558,7 @@ async function migratePages() {
             settings: {},
             blocks: [
               { id: "message-1", type: "message", settings: { text: "Complimentary shipping across India" } },
-              { id: "message-2", type: "message", settings: { text: "Book a sitting", href: "/appointments" } },
+              { id: "message-2", type: "message", settings: { text: "Book a Private Consultation", href: "/appointments" } },
             ],
           },
           {
