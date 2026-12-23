@@ -1,3 +1,4 @@
+import { policySections } from "./policySections";
 import type { Catalogue } from "./catalogue";
 
 /**
@@ -112,19 +113,17 @@ export function footerColumns(cat: Pick<Catalogue, "topCategories">): NavColumn[
       title: "Client care",
       links: [
         { label: "FAQs", href: "/faq" },
-        { label: "Shipping Policy", href: "/client-care#shipping" },
-        { label: "Return & Exchange Policy", href: "/client-care#returns" },
-        { label: "Alterations & Fitting Policy", href: "/client-care#fittings" },
-        { label: "International Shipping & Duties Policy", href: "/client-care#international" },
         { label: "Size guide", href: "/client-care#sizing" },
-        { label: "Garment Care Guide", href: "/client-care#care" },
+        { label: "Book a Private Consultation", href: "/appointments" },
       ],
     },
     {
+      title: "Policies",
+      links: policySections.map(({ id, title }) => ({ label: title, href: `/policies#${id}` })),
+    },
+    {
       title: "Contact",
-      links: [
-        { label: "Book a Private Consultation", href: "/appointments" },
-      ],
+      links: [{ label: "Client Care", href: "/client-care" }],
     },
   ];
 }

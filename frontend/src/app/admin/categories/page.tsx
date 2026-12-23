@@ -35,9 +35,9 @@ export default function CategoriesPage() {
             ],
           },
           { name: "description", label: "Short description", type: "textarea" },
-          { name: "image", label: "Tile image", type: "image" },
+          { name: "image", label: "Banner photo", type: "image", hint: "Use a wide 16:9 photo. Also used for category tiles and as the video poster." },
           { name: "video", label: "Video at the top of its page", type: "video", hint: "Wide, 16:9" },
-          { name: "videoFocus", label: "Part of the video to keep in view", type: "select", options: VIDEO_FOCUS },
+          { name: "videoFocus", label: "Banner positioning", type: "select", options: VIDEO_FOCUS },
           { name: "isActive", label: "Visible on the site", type: "boolean" },
         ],
       }}

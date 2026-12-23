@@ -11,6 +11,7 @@ type Props = {
   className?: string;
   /** CSS object-position */
   position?: string;
+  onFailure?: () => void;
   /** Shown on the champagne panel when the photograph is missing. */
   label?: string;
 };
@@ -19,7 +20,7 @@ type Props = {
  * A photograph that fills its (relative) parent. When the file is missing
  * it falls back to a calm champagne panel instead of a broken image.
  */
-export default function Photo({ src, alt, sizes, priority, className = "", position, label }: Props) {
+export default function Photo({ src, alt, sizes, priority, className = "", position, label, onFailure }: Props) {
   // Remembers which file failed, so a different photo gets its own chance.
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -44,7 +45,10 @@ export default function Photo({ src, alt, sizes, priority, className = "", posit
       fill
       sizes={sizes}
       priority={priority}
-      onError={() => setFailed(src)}
+      onError={() => {
+        setFailed(src);
+        onFailure?.();
+      }}
       className={`object-cover bg-champagne ${className}`}
       style={position ? { objectPosition: position } : undefined}
     />

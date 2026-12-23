@@ -23,7 +23,7 @@ export default function WishlistView() {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-10 lg:grid-cols-4 lg:gap-x-8">
+    <div className="grid grid-cols-2 gap-x-2 gap-y-12 lg:grid-cols-4 lg:gap-x-8">
       {pieces.map((p) => (
         <ProductCard key={p.slug} piece={p} />
       ))}

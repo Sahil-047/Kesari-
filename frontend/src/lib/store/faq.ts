@@ -15,7 +15,7 @@ type FaqCategory = {
 
 const productionWeeks = MADE_TO_ORDER_WEEKS.join("–");
 
-// Shared policy copy from the house's FAQ, also used by the Client Care page.
+// Short answers for the FAQ and Client Care. Full terms live on /policies.
 const policy = {
   measurements: [
     "Please contact our team to discuss measurement and fit requirements for your selected ensemble. Made-to-measure requests are subject to confirmation and design feasibility.",
@@ -57,11 +57,12 @@ const policy = {
     "Address changes may be possible before dispatch but cannot be guaranteed once an order has been handed over to the courier.",
   ],
   returns: [
-    "Eligible ready-to-ship products may be considered for exchange or store credit, subject to our Return & Exchange Policy.",
-    "Made-to-order, customised and personalised products are generally final sale, except in cases of verified defects or where applicable law requires otherwise.",
+    "Eligible domestic ready-to-ship products may be considered for exchange or store credit, subject to our Return & Exchange Policy.",
+    "Once production begins, made-to-order, customised, personalised and bespoke products are final sale, except for verified defects or where required by applicable law.",
+    "International orders are generally final sale, except for verified manufacturing defects, incorrect deliveries or where required by applicable law.",
   ],
   exchangeEligibility: [
-    "Eligible ready-to-ship products may be considered if they are unused, unworn, unwashed and returned with their original tags, packaging and invoice.",
+    "Eligible domestic ready-to-ship products may be considered if they are unused, unworn, unwashed and returned with their original tags, packaging and invoice.",
     "All requests are subject to policy conditions, inspection and approval.",
   ],
   reportingWindow: [
@@ -73,7 +74,7 @@ const policy = {
   ],
   productIssues: [
     "Please notify our team within 48 hours of delivery.",
-    "Share your order number and clear photographs or videos showing the concern. Our team will review the matter and advise on an appropriate resolution in accordance with the applicable policy and law.",
+    "Share your order number and clear photographs and videos showing the concern. Our team will review the matter and advise on an appropriate resolution in accordance with the applicable policy and law.",
   ],
   exchangeRequests: [
     "Contact our customer care team with your order number and reason for the request.",
@@ -191,6 +192,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       },
       {
         id: 15,
+        link: { label: "Alterations & Fitting Policy", href: "/policies#fittings" },
         question: "Is the first fitting complimentary?",
         answer: [`Yes. ${policy.firstFitting[0]}`],
       },
@@ -217,6 +219,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       },
       {
         id: 19,
+        link: { label: "Shipping Policy", href: "/policies#shipping" },
         question: "Is domestic shipping free?",
         answer: [`Yes. ${policy.domesticShipping[0]}`],
       },
@@ -232,6 +235,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       },
       {
         id: 22,
+        link: { label: "International Shipping, Customs & Duties", href: "/policies#international" },
         question: "Do you ship internationally?",
         answer: [`Yes. ${policy.internationalShipping[0]}`, ...policy.internationalShipping.slice(1)],
       },
@@ -253,6 +257,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
     questions: [
       {
         id: 25,
+        link: { label: "Return & Exchange Policy", href: "/policies#returns" },
         question: "Can I return an outfit if I change my mind?",
         answer: policy.returns,
       },
@@ -289,6 +294,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
     questions: [
       {
         id: 31,
+        link: { label: "Garment Care Guide", href: "/policies#care" },
         question: "How should I care for my Kesari ensemble?",
         answer: policy.garmentCare,
       },
@@ -308,69 +314,15 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         id: 34,
         question: "Where can I find the detailed website policies?",
-        answer: ["Our Shipping Policy, Return & Exchange Policy, Alterations & Fitting Policy, International Shipping & Duties Policy and Garment Care Guide are available through the Client Care section in the website footer."],
-        link: { label: "View Client Care policies", href: "/client-care" },
+        answer: ["The Policies section in the footer links to our garment care, shipping, returns, fitting and international customs policies."],
+        link: { label: "View Website Policies", href: "/policies" },
       },
     ],
   },
 ];
 
-export const CLIENT_CARE_SECTIONS = [
-  {
-    id: "shipping",
-    title: "Shipping Policy",
-    topics: [
-      { title: "Domestic shipping", body: policy.domesticShipping },
-      { title: "Production timeline", body: policy.production },
-      { title: "Delivery and tracking", body: policy.delivery },
-      { title: "Address changes", body: policy.addressChanges },
-    ],
-  },
-  {
-    id: "returns",
-    title: "Return & Exchange Policy",
-    topics: [
-      { title: "Ready-to-ship and made-to-order products", body: policy.returns },
-      { title: "Exchange or store credit eligibility", body: policy.exchangeEligibility },
-      { title: "Customised products", body: policy.customisedExchanges },
-      { title: "Reporting an issue or exchange request", body: policy.reportingWindow },
-      { title: "Damaged, defective or incorrect products", body: policy.productIssues },
-      { title: "Exchange and store credit requests", body: policy.exchangeRequests },
-    ],
-  },
-  {
-    id: "fittings",
-    title: "Alterations & Fitting Policy",
-    topics: [
-      { title: "First fitting", body: policy.firstFitting },
-      { title: "Further alterations", body: policy.furtherAlterations },
-      { title: "International fittings", body: policy.internationalFittings },
-    ],
-  },
-  {
-    id: "international",
-    title: "International Shipping & Duties Policy",
-    topics: [
-      { title: "International shipping", body: policy.internationalShipping },
-      { title: "Customs duties and taxes", body: policy.duties },
-    ],
-  },
-  {
-    id: "sizing",
-    title: "Sizing and custom fits",
-    topics: [
-      {
-        title: "Made-to-measure orders",
-        body: ["Each product page carries an indicative size guide.", ...policy.measurements, ...policy.measurementGuidance],
-      },
-    ],
-  },
-  {
-    id: "care",
-    title: "Garment Care Guide",
-    topics: [
-      { title: "Cleaning and storage", body: policy.garmentCare },
-      { title: "Washing at home", body: policy.washing },
-    ],
-  },
+export const sizingGuidance = [
+  "Each product page carries an indicative size guide.",
+  ...policy.measurements,
+  ...policy.measurementGuidance,
 ];

@@ -2,69 +2,81 @@
 
 import Link from "next/link";
 import { useStore } from "@/context/StoreContext";
-import { STATUS_LABEL, type Piece } from "@/lib/store/catalogue";
+import AvailabilityLabel from "./AvailabilityLabel";
+import type { Piece } from "@/lib/store/catalogue";
 import Photo from "./Photo";
 import { HeartIcon } from "./icons";
 
-/** Product tile: image (second angle on hover), wishlist heart, name, price, status chip. */
 export default function ProductCard({
   piece,
-  ratio = "3/4",
+  aspect = "aspect-[2/3] lg:aspect-[3/4]",
   sizes = "(min-width: 1024px) 25vw, 50vw",
   priority,
+  pair = false,
+  onNavigate,
 }: {
   piece: Piece;
-  ratio?: "3/4" | "4/5";
+  aspect?: string;
   sizes?: string;
   priority?: boolean;
+  /** Alone on its row: the second photograph stands beside the first on desktop. */
+  pair?: boolean;
+  onNavigate?: () => void;
 }) {
   const { price, isSaved, toggleWishlist } = useStore();
   const saved = isSaved(piece.slug);
-  const second = piece.images[1];
+  // The same photo can be attached twice; the hover view must be a different one.
+  const second = piece.images.find((src) => src !== piece.images[0]);
 
   return (
     <article className="group relative">
-      <Link href={`/product/${piece.slug}`} className="block">
-        <div className={`relative overflow-hidden bg-champagne ${ratio === "3/4" ? "aspect-[3/4]" : "aspect-[4/5]"}`}>
+      <div className={pair ? "grid gap-1.5 lg:grid-cols-2" : ""}>
+        <div className={`relative overflow-hidden bg-champagne ${aspect}`}>
           <Photo
             src={piece.images[0]}
-            alt={piece.name}
+            alt=""
             sizes={sizes}
             priority={priority}
             label={piece.name}
-            className="transition-[opacity,transform] duration-500 group-hover:scale-[1.02]"
+            className="transition-transform duration-700 ease-out can-hover:group-hover:scale-[1.025]"
           />
-          {second ? (
-            <div className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 max-lg:hidden">
+          {second && !pair ? (
+            <div className="absolute inset-0 hidden opacity-0 transition-opacity duration-700 ease-out can-hover:block can-hover:group-hover:opacity-100">
               <Photo src={second} alt="" sizes={sizes} />
             </div>
           ) : null}
-          {piece.status ? (
-            <span className="chip absolute bottom-3 left-3" data-status={piece.status}>
-              {STATUS_LABEL[piece.status]}
-            </span>
-          ) : null}
         </div>
-        <div className="mt-3 flex items-baseline justify-between gap-3">
-          <h3 className="font-serif text-[1.15rem] leading-snug text-ink transition-colors group-hover:text-rose">
-            {piece.name}
-          </h3>
-          <p className="shrink-0 text-[0.9rem] text-ink-muted">{price(piece.price)}</p>
+        {second && pair ? (
+          <div className={`relative overflow-hidden bg-champagne max-lg:hidden ${aspect}`}>
+            <Photo src={second} alt="" sizes={sizes} />
+          </div>
+        ) : null}
+      </div>
+      <div className="lg:px-3.5">
+        <div className="flex h-8 items-center justify-between lg:h-0">
+          <span className="text-xs font-semibold tracking-wide text-gold-deep lg:hidden">Kesari</span>
+          <button
+            type="button"
+            onClick={() => toggleWishlist(piece.slug)}
+            aria-pressed={saved}
+            aria-label={saved ? `Remove ${piece.name} from wishlist` : `Save ${piece.name} to wishlist`}
+            className={`relative z-10 grid h-11 w-11 place-items-center max-lg:justify-items-end lg:absolute lg:right-1 lg:top-1 lg:text-ivory lg:[filter:drop-shadow(0_0_3px_rgba(42,33,30,0.75))] ${
+              saved ? "text-rose" : "text-ink lg:can-hover:opacity-0 lg:can-hover:group-hover:opacity-100 lg:focus-visible:opacity-100"
+            }`}
+          >
+            <HeartIcon filled={saved} className="h-[1.35rem] w-[1.35rem]" />
+          </button>
         </div>
-      </Link>
-      <button
-        type="button"
-        onClick={() => toggleWishlist(piece.slug)}
-        aria-pressed={saved}
-        aria-label={saved ? `Remove ${piece.name} from wishlist` : `Save ${piece.name} to wishlist`}
-        className={`absolute right-1.5 top-1.5 grid h-11 w-11 place-items-center transition-colors ${
-          saved ? "text-rose" : "text-ink/70 hover:text-rose"
-        }`}
-      >
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-ivory/85">
-          <HeartIcon filled={saved} className="h-[1.1rem] w-[1.1rem]" />
-        </span>
-      </button>
+        <Link
+          href={`/product/${piece.slug}`}
+          onClick={onNavigate}
+          className="block text-base leading-6 text-ink after:absolute after:inset-0 lg:pt-3 lg:text-[0.9375rem]"
+        >
+          <h2 className="truncate" title={piece.name}>{piece.name}</h2>
+          <p className="mt-1 tabular-nums">{price(piece.price)}</p>
+          <AvailabilityLabel status={piece.status} />
+        </Link>
+      </div>
     </article>
   );
 }

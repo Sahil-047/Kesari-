@@ -1,12 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import ProductCard from "./ProductCard";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useStore } from "@/context/StoreContext";
 import { useCatalogue } from "@/context/CatalogueContext";
 import type { Piece } from "@/lib/store/catalogue";
-import Photo from "./Photo";
 import { SearchIcon } from "./icons";
 
 function matches(pieces: Piece[], q: string) {
@@ -27,7 +25,6 @@ export default function SearchPanel({ onNavigate, autoFocus }: { onNavigate?: ()
   const { pieces } = useCatalogue();
   const results = useMemo(() => matches(pieces, q).slice(0, 6), [pieces, q]);
   const router = useRouter();
-  const { price } = useStore();
 
   return (
     <div>
@@ -60,16 +57,10 @@ export default function SearchPanel({ onNavigate, autoFocus }: { onNavigate?: ()
 
       {q.trim() ? (
         results.length ? (
-          <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <ul className="mt-6 grid grid-cols-2 gap-x-2 gap-y-12 lg:gap-4 lg:grid-cols-6">
             {results.map((p) => (
               <li key={p.slug}>
-                <Link href={`/product/${p.slug}`} onClick={onNavigate} className="group block">
-                  <div className="relative aspect-[3/4] overflow-hidden">
-                    <Photo src={p.images[0]} alt="" sizes="160px" label={p.name} />
-                  </div>
-                  <p className="mt-2 text-sm text-ink group-hover:text-rose">{p.name}</p>
-                  <p className="text-xs text-ink-muted">{price(p.price)}</p>
-                </Link>
+                <ProductCard piece={p} onNavigate={onNavigate} sizes="(min-width: 1024px) 17vw, 50vw" />
               </li>
             ))}
           </ul>

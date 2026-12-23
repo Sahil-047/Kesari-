@@ -4,6 +4,7 @@ import VideoBanner from "@/components/store/sections/VideoBanner";
 import PageLoader from "@/components/store/PageLoader";
 import { notFound } from "next/navigation";
 import ListingPage from "@/components/store/ListingPage";
+import { listingCover } from "@/lib/store/catalogue";
 import { getCatalogue, staticParams } from "@/lib/store/data";
 
 type Props = { params: Promise<{ category: string }> };
@@ -23,15 +24,17 @@ async function Content({ params }: Props) {
   const cat = await getCatalogue();
   const c = cat.category((await params).category);
   if (!c) notFound();
+  const pieces = cat.inCategory(c.slug);
+  const cover = listingCover(pieces);
   return (
     <>
-      <VideoBanner video={c.video} focus={c.videoFocus} />
+      <VideoBanner video={c.video} image={c.image} fallbacks={[cover]} focus={c.videoFocus} />
       <ListingPage
-        eyebrow={c.video ? undefined : c.gender === "men" ? "Menswear" : "Womenswear"}
-        parent={c.parent && !c.video ? cat.category(c.parent) : undefined}
+        eyebrow={c.gender === "men" ? "Menswear" : "Womenswear"}
+        parent={c.parent ? cat.category(c.parent) : undefined}
         title={c.label}
-        note={c.video ? undefined : c.note}
-        pieces={cat.inCategory(c.slug)}
+        note={c.note}
+        pieces={pieces}
         lockCategory
         nav={cat.shopNav(c.slug)}
       />

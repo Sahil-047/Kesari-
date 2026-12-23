@@ -249,6 +249,7 @@ const SITE_PAGES = [
   { value: "/world-of-kesari", label: "World of Kesari" },
   { value: "/appointments", label: "Book an appointment" },
   { value: "/client-care", label: "Client care" },
+  { value: "/policies", label: "Website Policies" },
 ];
 
 /**

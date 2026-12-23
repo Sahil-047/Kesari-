@@ -57,6 +57,11 @@ export type Piece = {
   seo?: { title?: string; description?: string } | null;
 };
 
+/** Prefer landscape imagery when a listing has no dedicated banner. */
+export function listingCover(pieces: Piece[]) {
+  return pieces.find((p) => p.wide?.length)?.wide?.[0] || pieces.find((p) => p.images.length)?.images[0];
+}
+
 export type Category = {
   slug: string;
   label: string;

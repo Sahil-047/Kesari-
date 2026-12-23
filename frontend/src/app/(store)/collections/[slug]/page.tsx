@@ -5,6 +5,7 @@ import CollectionCards from "@/components/store/CollectionCards";
 import ListingPage from "@/components/store/ListingPage";
 import PageLoader from "@/components/store/PageLoader";
 import VideoBanner from "@/components/store/sections/VideoBanner";
+import { listingCover } from "@/lib/store/catalogue";
 import { getCatalogue, staticParams } from "@/lib/store/data";
 import { SHOP } from "@/lib/store/shopFont";
 
@@ -26,12 +27,14 @@ async function Content({ params }: Props) {
   const cat = await getCatalogue();
   const c = cat.collection((await params).slug);
   if (!c) notFound();
+  const pieces = cat.inCollection(c.slug);
+  const cover = listingCover(pieces);
   const others = cat.collections.filter((x) => x.slug !== c.slug);
 
   return (
     <>
-      <VideoBanner video={c.heroVideo} image={c.hero} />
-      <ListingPage title={c.name} note={c.note || undefined} pieces={cat.inCollection(c.slug)} />
+      <VideoBanner video={c.heroVideo} image={c.hero} fallbacks={[cover]} />
+      <ListingPage title={c.name} note={c.note || undefined} pieces={pieces} />
       <div className={SHOP}>
         <CollectionCards collections={others} cat={cat} />
       </div>

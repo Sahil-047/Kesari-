@@ -39,8 +39,8 @@ export default function Footer({ tagline }: { tagline?: string }) {
 
   return (
     <footer className={`${NAV_TYPE} overflow-hidden bg-burgundy px-4 pt-16 text-ivory lg:px-5 lg:pt-16`}>
-      <div className="grid gap-14 lg:grid-cols-12 lg:gap-8">
-        <section aria-labelledby="newsletter-title" className="lg:col-span-5">
+      <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] xl:gap-10">
+        <section aria-labelledby="newsletter-title" className="min-w-0">
           <h2 id="newsletter-title" className="text-[2.25rem] font-medium leading-[1.1] tracking-[-0.02em] lg:text-[2.75rem]">
             The Kesari letter
           </h2>
@@ -68,10 +68,12 @@ export default function Footer({ tagline }: { tagline?: string }) {
           )}
         </section>
 
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 lg:col-span-6 lg:col-start-7 lg:grid-cols-4">
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 lg:grid-cols-[1fr_1fr_1.15fr_1.55fr_1.2fr]">
           {columns.map((c) => (
-            <div key={c.title}>
-              <p className="mb-2 text-[0.9375rem] text-ivory/55">{c.title}</p>
+            <div key={c.title} className="min-w-0">
+              <p className="mb-2 text-[0.9375rem] text-ivory/70">
+                {c.title === "Policies" ? <Link href="/policies" className="hover:text-ivory">Policies</Link> : c.title}
+              </p>
               <ul>
                 {c.links.map((l) => (
                   <li key={l.href + l.label}>

@@ -190,7 +190,7 @@ export default function BagView() {
             <p className="text-[2rem] font-medium tabular-nums tracking-[-0.02em] text-burgundy">{price(total)}</p>
           </div>
           <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-muted">
-            {region.currency !== "INR" ? "You will be billed in Indian rupees. " : ""}Domestic shipping is complimentary. International shipping charges are confirmed before payment, with applicable customs duties and taxes payable by the customer unless expressly stated otherwise.
+            {region.currency !== "INR" ? "You will be billed in Indian rupees. " : ""}Domestic shipping is complimentary. Applicable international shipping charges are communicated before order confirmation, with applicable customs duties and taxes payable by the customer unless expressly stated otherwise.
           </p>
 
           <form noValidate onSubmit={onSubmit} onInput={clear} className="mt-6 grid gap-4">

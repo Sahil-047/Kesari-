@@ -11,11 +11,8 @@ import { parseProductDetail } from "@/lib/productDetails";
 import { SHOP } from "@/lib/store/shopFont";
 import { MADE_TO_ORDER_WEEKS } from "@/lib/store/region";
 import { whatsappLink } from "@/lib/store/site";
-import {
-  STATUS_LABEL,
-  type Piece,
-  type Size,
-} from "@/lib/store/catalogue";
+import AvailabilityLabel from "../AvailabilityLabel";
+import type { Piece, Size } from "@/lib/store/catalogue";
 import DeliveryEstimate from "./DeliveryEstimate";
 import Gallery from "./Gallery";
 import SizeGuide from "./SizeGuide";
@@ -180,11 +177,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
           </div>
           <p className="mt-2 text-[1.5rem] font-medium tabular-nums text-ink">{price(total)}</p>
           {region.currency !== "INR" ? <p className="mt-1 text-[0.875rem] text-ink-muted">You will be billed in Indian rupees.</p> : null}
-          {piece.status ? (
-            <p className={`mt-2 inline-flex rounded-full bg-champagne/55 px-3 py-1 text-[0.875rem] font-medium leading-none ${ready ? "text-burgundy" : "text-ink-muted"}`}>
-              {STATUS_LABEL[piece.status]}
-            </p>
-          ) : null}
+          <AvailabilityLabel status={piece.status} />
 
           {paragraphs.length ? (
             <div className="mt-5 grid gap-4 text-[1rem] font-normal leading-relaxed text-ink">
@@ -290,23 +283,27 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             ) : null}
             <Fold title="Care">
               <p>Professional dry cleaning is recommended for embroidered and embellished garments. Store in a clean, dry place away from direct sunlight, moisture and excessive heat, and follow the specific care instructions.</p>
-              <Link href="/client-care#care" className={QUIET}>
+              <Link href="/policies#care" className={QUIET}>
                 Garment Care Guide
               </Link>
             </Fold>
             <Fold title="Shipping and returns">
               <p>Complimentary shipping within India. International shipping is available to selected destinations, with applicable duties and taxes payable by the customer unless stated otherwise.</p>
               <p>
-                {piece.status === null && size !== "Custom"
-                  ? "Please contact our team to confirm the return and exchange terms for this piece."
-                  : ready && size !== "Custom"
-                    ? "Eligible ready-to-ship pieces may be considered for exchange or store credit, subject to inspection and approval."
-                    : "Made-to-order and customised pieces are generally final sale, except for verified defects or where applicable law requires otherwise."}{" "}
+                {region.code !== "IN"
+                  ? "International orders are generally final sale, except for verified manufacturing defects, incorrect deliveries or where required by applicable law."
+                  : piece.status === null && size !== "Custom"
+                    ? "Please contact our team to confirm the return and exchange terms for this piece."
+                    : ready && size !== "Custom"
+                      ? "Eligible ready-to-ship pieces may be considered for exchange or store credit, subject to inspection, approval and availability."
+                      : "Once production begins, made-to-order and customised pieces are final sale, except for verified defects or where required by applicable law."}{" "}
                 Please report exchange requests or product issues within 48 hours of delivery.
               </p>
-              <Link href="/client-care#returns" className={QUIET}>
-                Return &amp; Exchange Policy
-              </Link>
+              <div className="flex flex-wrap gap-x-5">
+                <Link href="/policies#shipping" className={QUIET}>Shipping Policy</Link>
+                <Link href="/policies#returns" className={QUIET}>Return &amp; Exchange Policy</Link>
+                <Link href="/policies#international" className={QUIET}>International Shipping, Customs &amp; Duties</Link>
+              </div>
             </Fold>
           </div>
 
