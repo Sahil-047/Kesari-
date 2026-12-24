@@ -7,6 +7,7 @@ import { ValidationError } from "yup";
 import config from "../config/index.js";
 import logger from "../lib/winston/logger.js";
 import CustomError from "../util/helper/customError.js";
+import { alreadyUsed } from "../util/helper/recordNames.js";
 
 /** Maps known failures to a client-facing CustomError; anything else stays unknown. */
 function toCustomError(error: unknown): CustomError | undefined {
@@ -39,10 +40,12 @@ function toCustomError(error: unknown): CustomError | undefined {
     );
   }
 
-  // Duplicate key from a unique index.
+  // Duplicate key from a unique index, said in plain words: "Another product already uses this product code (KES-018)."
   if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
-    const fields = Object.keys((error as { keyValue?: object }).keyValue ?? {});
-    return CustomError.conflict(`Already exists: ${fields.join(", ") || "duplicate value"}`);
+    const { keyValue = {}, message = "" } = error as { keyValue?: Record<string, unknown>; message?: string };
+    const [field = "value", value] = Object.entries(keyValue)[0] ?? [];
+    const collection = /collection: [^.\s]+\.(\w+)/.exec(message)?.[1] ?? "";
+    return CustomError.conflict(alreadyUsed(collection, field, value));
   }
 
   if (error instanceof multer.MulterError) {

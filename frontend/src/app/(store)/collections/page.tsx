@@ -54,11 +54,11 @@ export default async function CollectionsPage() {
                   />
                 </Link>
                 <div className="flex flex-col justify-between gap-10 px-4 py-8 sm:px-8 lg:px-10 lg:py-10">
-                  <p className="text-[1rem] tabular-nums text-ink-muted">
+                  <p className="text-body tabular-nums text-ink-muted">
                     {String(i + 1).padStart(2, "0")} · {pieces.length} {pieces.length === 1 ? "piece" : "pieces"}
                   </p>
                   <div>
-                    <h2 className="text-balance text-[clamp(3rem,6.4vw,6.5rem)] font-medium leading-[0.98] tracking-[-0.02em] text-burgundy">
+                    <h2 className="text-balance text-hero font-medium leading-[0.98] tracking-[-0.02em] text-burgundy">
                       <Link href={href} className="transition-colors duration-300 hover:text-rose">
                         {c.name}
                       </Link>

@@ -20,6 +20,8 @@ export interface IJwtPayload {
   sub: string;
   email: string;
   role: RoleEnum;
+  /** The account's session number when the token was issued; tokens from before a password change are refused. */
+  ver?: number;
 }
 
 export interface IPaginationMeta {

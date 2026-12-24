@@ -18,8 +18,8 @@ import { BODY, QUIET, SOLID, TITLE } from "./sections/look";
 type Placed = { orderNumber: string };
 
 const FIELD =
-  "min-h-12 w-full bg-ivory px-4 text-[1rem] text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burgundy";
-const LABEL = "mb-1.5 block text-[0.9375rem] text-ink-muted";
+  "min-h-12 w-full bg-ivory px-4 text-body text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burgundy";
+const LABEL = "mb-1.5 block text-ui text-ink-muted";
 const STEP = "grid h-11 w-11 place-items-center text-burgundy transition-colors duration-300 enabled:hover:bg-burgundy enabled:hover:text-ivory disabled:opacity-35";
 
 /** Bag: the pieces chosen on the left, a short request form on the right (website or WhatsApp). */
@@ -152,12 +152,12 @@ export default function BagView() {
               <div className="flex flex-col p-4 sm:p-7 lg:p-8">
                 <Link
                   href={`/product/${piece!.slug}`}
-                  className="text-balance text-[1.375rem] font-medium leading-tight tracking-[-0.02em] text-burgundy transition-colors duration-300 hover:text-rose sm:text-[2rem]"
+                  className="text-balance text-h4 font-medium leading-tight tracking-[-0.02em] text-burgundy transition-colors duration-300 hover:text-rose "
                 >
                   {piece!.name}
                 </Link>
-                <p className="mt-2 text-[1.0625rem] tabular-nums text-ink sm:text-[1.25rem]">{price(unit(line, piece!) * line.quantity)}</p>
-                <div className="mt-3 grid gap-0.5 text-[0.9375rem] text-ink-muted sm:mt-5 sm:text-[1rem]">
+                <p className="mt-2 text-lead tabular-nums text-ink ">{price(unit(line, piece!) * line.quantity)}</p>
+                <div className="mt-3 grid gap-0.5 text-body text-ink-muted sm:mt-5 ">
                   {line.size ? <p>{line.size === "Custom" ? "Custom size" : `Size ${line.size}`}</p> : null}
                   {line.option ? <p>{line.option}</p> : null}
                   {piece!.status ? <p>{STATUS_LABEL[piece!.status]}</p> : null}
@@ -167,7 +167,7 @@ export default function BagView() {
                     <button type="button" disabled={line.quantity <= 1} onClick={() => setQuantity(index, line.quantity - 1)} aria-label="One less" className={STEP}>
                       <span aria-hidden className="h-px w-3 bg-current" />
                     </button>
-                    <span aria-live="polite" className="min-w-6 text-center text-[1rem] tabular-nums">
+                    <span aria-live="polite" className="min-w-6 text-center text-body tabular-nums">
                       {line.quantity}
                     </span>
                     <button type="button" disabled={line.quantity >= MAX_QUANTITY} onClick={() => setQuantity(index, line.quantity + 1)} aria-label="One more" className={STEP}>
@@ -186,10 +186,10 @@ export default function BagView() {
         {/* Starts level with the first piece, then stays in view. On a short screen it rests higher, so its buttons still fit. */}
         <div className="self-start bg-champagne/45 lg:sticky lg:top-[min(calc(var(--header-h)+0.375rem),calc(100svh-47rem))] px-4 py-8 sm:px-7 lg:px-9 lg:py-9">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <h2 className="text-[1.0625rem] text-ink">Estimated total</h2>
-            <p className="text-[2rem] font-medium tabular-nums tracking-[-0.02em] text-burgundy">{price(total)}</p>
+            <h2 className="text-body text-ink">Estimated total</h2>
+            <p className="text-h3 font-medium tabular-nums tracking-[-0.02em] text-burgundy">{price(total)}</p>
           </div>
-          <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-muted">
+          <p className="mt-1.5 text-ui leading-relaxed text-ink-muted">
             {region.currency !== "INR" ? "You will be billed in Indian rupees. " : ""}Domestic shipping is complimentary. Applicable international shipping charges are communicated before order confirmation, with applicable customs duties and taxes payable by the customer unless expressly stated otherwise.
           </p>
 
@@ -217,7 +217,7 @@ export default function BagView() {
                   href={whatsapp}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 bg-ivory px-4 text-[0.9375rem] font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 bg-ivory px-4 text-ui font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory"
                 >
                   <WhatsAppIcon className="h-4 w-4" /> Send on WhatsApp
                 </a>

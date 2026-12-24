@@ -49,10 +49,16 @@ class UserUseCase {
       await this.assertNotLastAdmin(user);
     }
 
-    const update = password
-      ? { ...changes, passwordHash: await AuthUseCase.hashPassword(password) }
-      : changes;
-    return UserModel.findByIdAndUpdate(id, update, { new: true, runValidators: true }).exec();
+    // A new password or a deactivation signs the account out everywhere.
+    const endSessions = Boolean(password) || changes.isActive === false;
+    const update = {
+      $set: password ? { ...changes, passwordHash: await AuthUseCase.hashPassword(password) } : changes,
+      ...(endSessions && { $inc: { sessionVersion: 1 } }),
+    };
+    const updated = await UserModel.findByIdAndUpdate(id, update, { new: true, runValidators: true }).exec();
+    // Someone changing their own password stays signed in on this screen with a fresh token.
+    const ownToken = endSessions && id === actorId && updated ? AuthUseCase.issueToken(updated) : undefined;
+    return { user: updated, ownToken };
   }
 
   async deleteUser(id: string, actorId: string) {

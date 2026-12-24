@@ -5,7 +5,7 @@ import {
   PaymentMethodEnum,
   PaymentStatusEnum,
 } from "../util/enum/order.enum.js";
-import type { ICustomer, IOrder, IOrderItem } from "../util/interface/house.interface.js";
+import type { ICustomer, IOrder, IOrderItem, IStockHold } from "../util/interface/house.interface.js";
 import { baseSchemaOptions } from "./shared.js";
 
 const orderItemSchema = new Schema<IOrderItem>(
@@ -17,6 +17,15 @@ const orderItemSchema = new Schema<IOrderItem>(
     size: { type: String, trim: true, maxlength: 20 },
     option: { type: String, trim: true, maxlength: 200 },
     priceInr: { type: Number, required: true, min: 0 },
+    quantity: { type: Number, required: true, min: 1 },
+  },
+  { _id: false },
+);
+
+const stockHoldSchema = new Schema<IStockHold>(
+  {
+    product: { type: Schema.Types.ObjectId, ref: "Product", required: true },
+    size: { type: String, required: true },
     quantity: { type: Number, required: true, min: 1 },
   },
   { _id: false },
@@ -69,6 +78,8 @@ const orderSchema = new Schema<IOrder>(
     internalNote: { type: String, maxlength: 4000 },
     placedAt: { type: Date, default: () => new Date(), index: true },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
+    stock: { type: [stockHoldSchema], default: undefined },
+    stockHeld: { type: Boolean, default: false },
   },
   baseSchemaOptions,
 );

@@ -51,7 +51,7 @@ export default function SearchPanel({ onNavigate, autoFocus }: { onNavigate?: ()
           autoFocus={autoFocus}
           autoComplete="off"
           enterKeyHint="search"
-          className="min-h-12 w-full bg-transparent font-serif text-xl text-ink outline-none placeholder:text-ink-muted/60"
+          className="min-h-12 w-full bg-transparent font-serif text-lead text-ink outline-none placeholder:text-ink-muted/60"
         />
       </form>
 
@@ -65,7 +65,7 @@ export default function SearchPanel({ onNavigate, autoFocus }: { onNavigate?: ()
             ))}
           </ul>
         ) : (
-          <p className="mt-6 text-sm text-ink-muted" role="status">
+          <p className="mt-6 text-meta text-ink-muted" role="status">
             Nothing matches “{q}”. Try a fabric, a colour or a category.
           </p>
         )

@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import UserUseCase from "../../usecase/user/userUseCase.js";
+import { SESSION_TOKEN_HEADER } from "../../util/helper/jwt.js";
 import { bodyOf, currentUser, paramOf, queryOf } from "../../util/helper/request.js";
 import { sendCreated, sendNoContent, sendPage, sendSuccess } from "../../util/helper/response.js";
 import type {
@@ -35,11 +36,12 @@ class UserController {
 
   updateUser: RequestHandler = async (req, res, next) => {
     try {
-      const user = await UserUseCase.updateUser(
+      const { user, ownToken } = await UserUseCase.updateUser(
         paramOf(req, "id"),
         currentUser(req).id,
         bodyOf<UpdateUserInput>(req),
       );
+      if (ownToken) res.setHeader(SESSION_TOKEN_HEADER, ownToken);
       sendSuccess(res, user);
     } catch (error) {
       next(error);

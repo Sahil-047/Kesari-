@@ -15,8 +15,8 @@ import Field from "./Field";
 import { BODY, SOLID, TITLE } from "./sections/look";
 
 const FIELD =
-  "min-h-13 w-full bg-champagne/45 px-4 text-[1rem] text-ink transition-colors duration-300 hover:bg-champagne/65 focus-visible:bg-champagne/65 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burgundy";
-const LABEL = "mb-2 block text-[0.9375rem] text-ink-muted";
+  "min-h-13 w-full bg-champagne/45 px-4 text-body text-ink transition-colors duration-300 hover:bg-champagne/65 focus-visible:bg-champagne/65 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burgundy";
+const LABEL = "mb-2 block text-ui text-ink-muted";
 const PANEL = "bg-champagne/45 px-4 py-7 sm:p-9 lg:p-10";
 
 /** Always offered, whatever the catalogue lists, so the form can be sent. */
@@ -137,10 +137,10 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
                 </div>
                 <div ref={clock} className={`${PANEL} flex flex-col justify-between gap-7`}>
                   <div className="flex items-baseline justify-between gap-4">
-                    <p aria-live="polite" className="text-[1.5rem] font-medium tracking-[-0.02em] text-burgundy lg:text-[1.75rem]">
+                    <p aria-live="polite" className="text-h4 font-medium tracking-[-0.02em] text-burgundy ">
                       {timeText || "Time"}
                     </p>
-                    <p className="text-right text-[0.9375rem] text-ink-muted">{local ? `${local}, your time` : "India time"}</p>
+                    <p className="text-right text-ui text-ink-muted">{local ? `${local}, your time` : "India time"}</p>
                   </div>
                   <Clock hour={time.hour} minute={time.minute} onChange={(hour, minute) => setTime({ hour, minute })} />
                 </div>
@@ -159,14 +159,14 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
                     value={occasion}
                     onChange={(o) => (setOccasion(o), clear("occasion"))}
                   />
-                  {problems.occasion ? <p className="field-problem mt-1.5 text-[0.9375rem] text-rose">{problems.occasion}</p> : null}
+                  {problems.occasion ? <p className="field-problem mt-1.5 text-ui text-rose">{problems.occasion}</p> : null}
                 </div>
                 {/* Honeypot */}
                 <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
               </div>
 
               <div className="mt-9 flex flex-col items-center gap-5 px-2.5 text-center">
-                <p className="min-h-7 text-[1.125rem] text-burgundy">{chosen}</p>
+                <p className="min-h-7 text-lead text-burgundy">{chosen}</p>
                 <button type="submit" className={`${SOLID} w-full sm:w-auto sm:min-w-64`} disabled={state === "sending"}>
                   {state === "sending" ? "Sending…" : "Request this consultation"}
                 </button>

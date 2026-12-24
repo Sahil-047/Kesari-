@@ -1,12 +1,12 @@
 "use client";
 
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import { App, Button, Collapse, Input, InputNumber } from "antd";
+import { App, Button, Collapse, Input, InputNumber, Typography } from "antd";
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import Field, { LinkPicker } from "@/components/admin/studio/Field";
 import { Thumb } from "@/components/admin/studio/MediaField";
 import { useMasters, type AdminCategory, type MasterProduct, type MediaRef } from "@/lib/admin/catalogue";
-import { LEGACY_SOURCES, newBlock, resolveSettings, SECTION_BY_TYPE, str, type Block, type FieldDef, type Section, type SourceProduct } from "@/lib/cms/sections";
+import { fieldProblem, LEGACY_SOURCES, newBlock, resolveSettings, SECTION_BY_TYPE, str, type Block, type FieldDef, type Section, type SourceProduct } from "@/lib/cms/sections";
 import { AddTile, move, PhotoField, PhotoPicker, ProductField, ProductsField, Tile, useDragOrder } from "./pickers";
 
 type Settings = Record<string, unknown>;
@@ -73,15 +73,18 @@ function Fields({ fields, settings, onPatch, onProduct }: { fields: FieldDef[]; 
         );
       case "text":
       case "textarea": {
+        const problem = fieldProblem(f, value);
         const shared = {
           id,
           value: str(settings, f.name),
           placeholder: follows ? String(filled[f.name] ?? "") : undefined,
           onChange: (e: { target: { value: string } }) => set(e.target.value),
+          status: problem ? ("error" as const) : undefined,
         };
         return (
           <Row key={f.name} label={f.label} htmlFor={id} note={follows && filled[f.name] ? (f.from === "action" ? "Filled in" : "From the product") : f.hint}>
             {f.type === "text" ? <Input {...shared} /> : <Input.TextArea {...shared} autoSize={{ minRows: 2, maxRows: 8 }} />}
+            {problem && <Typography.Text type="danger">{problem}</Typography.Text>}
           </Row>
         );
       }

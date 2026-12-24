@@ -16,6 +16,8 @@ export interface IUser extends Document {
   passwordHash: string;
   role: RoleEnum;
   isActive: boolean;
+  /** Raised on a password change or deactivation, which signs out every earlier session. */
+  sessionVersion: number;
   lastLoginAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -65,6 +67,13 @@ export interface IOrderItem {
   quantity: number;
 }
 
+/** Pieces an order took from a product's stock, so they can be put back exactly. */
+export interface IStockHold {
+  product: Types.ObjectId | string;
+  size: string;
+  quantity: number;
+}
+
 export interface ICustomer {
   name: string;
   phone: string;
@@ -90,6 +99,10 @@ export interface IOrder extends Document {
   internalNote?: string;
   placedAt: Date;
   createdBy?: Types.ObjectId;
+  /** What a shop order took from stock when it was placed (one entry per product and size). */
+  stock?: IStockHold[];
+  /** True while those pieces are out of stock for this order; false once put back (cancelled). */
+  stockHeld?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -187,12 +187,11 @@ export default function ProductsPage() {
       } else {
         const target = masters?.collections.find((c) => c.id === collection);
         if (!target) throw new Error("That collection no longer exists. Choose another.");
-        const added = ids.filter((id) => !target.products.includes(id));
-        if (added.length) await api.patch(`/admin/collections/${target.id}`, { products: [...target.products, ...added] });
-        const already = ids.length - added.length;
+        // The API adds to the collection as it is now, so products others added meanwhile stay.
+        const { added, already } = await api.post<{ added: number; already: number }>(`/admin/collections/${target.id}/products`, { ids });
         message.success(
-          added.length
-            ? `${added.length} product${added.length === 1 ? "" : "s"} added to "${target.name}".${already ? ` ${already} ${already === 1 ? "was" : "were"} already in it.` : ""}`
+          added
+            ? `${added} product${added === 1 ? "" : "s"} added to "${target.name}".${already ? ` ${already} ${already === 1 ? "was" : "were"} already in it.` : ""}`
             : `All of them are already in "${target.name}".`,
         );
       }

@@ -1,5 +1,6 @@
 import type { Model } from "mongoose";
 import CustomError from "./customError.js";
+import { alreadyUsed } from "./recordNames.js";
 
 /** "Ari — Zardoshi Lehenga" -> "ari-zardoshi-lehenga" */
 export function slugify(value: string): string {
@@ -28,7 +29,7 @@ export async function resolveSlug<T>(
   if (explicit) {
     const taken = await model.findOne({ ...scope, slug: explicit }).select("_id").exec();
     if (taken && String(taken._id) !== excludeId) {
-      throw CustomError.conflict(`Slug "${explicit}" is already in use`);
+      throw CustomError.conflict(alreadyUsed(model.collection.collectionName, "slug", explicit));
     }
     return explicit;
   }

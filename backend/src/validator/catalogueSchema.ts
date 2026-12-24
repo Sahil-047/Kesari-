@@ -193,6 +193,11 @@ export const listProductsSchema = yup.object({
   availability: yup.string().oneOf(Object.values(AvailabilityEnum)).optional(),
 });
 
+/** Products to add to a collection from the Products list. */
+export const collectionProductsSchema = yup.object({
+  ids: yup.array(objectId().required()).min(1).max(500).required(),
+});
+
 export const bulkStatusSchema = yup.object({
   ids: yup.array(objectId().required()).min(1).max(200).required(),
   status: yup.string().oneOf(Object.values(ProductStatusEnum)).required(),
@@ -218,6 +223,7 @@ export const deleteProductTagSchema = yup.object({ tag: productTag().required("C
 export type ListProductsQuery = yup.InferType<typeof listProductsSchema>;
 export type ProductInput = yup.InferType<typeof productSchemas.update>;
 export type BulkStatusInput = yup.InferType<typeof bulkStatusSchema>;
+export type CollectionProductsInput = yup.InferType<typeof collectionProductsSchema>;
 export type ProductTagSuggestionsQuery = yup.InferType<typeof productTagSuggestionsSchema>;
 export type RenameProductTagInput = yup.InferType<typeof renameProductTagSchema>;
 export type DeleteProductTagInput = yup.InferType<typeof deleteProductTagSchema>;

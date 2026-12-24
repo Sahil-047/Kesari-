@@ -45,7 +45,7 @@ export default function Clock({
             aria-pressed={set && p.hour === hour}
             onClick={() => onChange(p.hour, minute)}
             style={{ left: p.left, top: p.top }}
-            className={`absolute grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-[1.125rem] transition-colors duration-300 lg:h-12 lg:w-12 ${
+            className={`absolute grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-lead transition-colors duration-300 lg:h-12 lg:w-12 ${
               set && p.hour === hour ? "bg-burgundy text-ivory" : "text-ink hover:bg-champagne disabled:pointer-events-none disabled:text-ink/30"
             }`}
           >
@@ -61,7 +61,7 @@ export default function Clock({
             type="button"
             aria-pressed={minute === m}
             onClick={() => onChange(hour, m)}
-            className={`min-h-11 min-w-28 rounded-full px-5 text-[0.9375rem] transition-colors duration-300 ${
+            className={`min-h-11 min-w-28 rounded-full px-5 text-ui transition-colors duration-300 ${
               minute === m ? "bg-burgundy text-ivory" : "bg-ivory text-ink hover:text-burgundy"
             }`}
           >

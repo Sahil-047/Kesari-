@@ -137,7 +137,7 @@ function Viewer({ photos, name, at, onMove, onClose }: { photos: string[]; name:
           <button type="button" onClick={() => go(-1)} aria-label="Previous photograph" className={ROUND}>
             <ChevronIcon className="h-5 w-5 rotate-180" />
           </button>
-          <p aria-live="polite" className="min-w-16 rounded-full bg-ivory px-4 py-1.5 text-center text-[0.9375rem] tabular-nums">
+          <p aria-live="polite" className="min-w-16 rounded-full bg-ivory px-4 py-1.5 text-center text-ui tabular-nums">
             {at + 1} of {photos.length}
           </p>
           <button type="button" onClick={() => go(1)} aria-label="Next photograph" className={ROUND}>

@@ -3,6 +3,7 @@ import PageModel from "../../model/page.model.js";
 import { CacheTag } from "../../util/enum/catalogue.enum.js";
 import { PageSlugEnum } from "../../util/enum/page.enum.js";
 import CustomError from "../../util/helper/customError.js";
+import { assertUnchanged } from "../../util/helper/unchanged.js";
 import type { IPage, IPageContent } from "../../util/interface/house.interface.js";
 
 const EMPTY: IPageContent = { sections: [] };
@@ -60,7 +61,9 @@ class PageUseCase {
     return { slug, content, publishedAt: page.publishedAt };
   }
 
-  async saveDraft(slug: PageSlugEnum, content: IPageContent, userId: string) {
+  async saveDraft(slug: PageSlugEnum, content: IPageContent, userId: string, baseVersion?: string) {
+    const current = await PageModel.findOne({ slug }).select("updatedAt").lean().exec();
+    assertUnchanged(baseVersion, current?.updatedAt, "page");
     const page = await PageModel.findOneAndUpdate(
       { slug },
       { $set: { draft: content, updatedBy: userId } },

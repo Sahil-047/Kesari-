@@ -31,7 +31,7 @@ export default function ListingPage({
 }) {
   // With nothing to say above it, the title sits in the bar itself, between the categories and the filter.
   const inBar = !parent && !note && !(lockCategory && eyebrow);
-  const above = "text-[0.9375rem] text-ink-muted";
+  const above = "text-ui text-ink-muted";
   return (
     <div className={`${SHOP} pb-20 lg:pb-28`}>
       {inBar ? null : (
@@ -43,8 +43,8 @@ export default function ListingPage({
           ) : lockCategory && eyebrow ? (
             <p className={above}>{eyebrow}</p>
           ) : null}
-          <h1 className="text-[2.75rem] font-medium leading-[1.1] tracking-[-0.02em] text-burgundy lg:text-[3.75rem]">{title}</h1>
-          {note ? <p className="mt-3 max-w-[34rem] text-[1rem] leading-relaxed text-ink-muted">{note}</p> : null}
+          <h1 className="text-title font-medium leading-[1.1] tracking-[-0.02em] text-burgundy ">{title}</h1>
+          {note ? <p className="mt-3 max-w-[34rem] text-body leading-relaxed text-ink-muted">{note}</p> : null}
         </header>
       )}
       <Suspense
@@ -59,7 +59,7 @@ export default function ListingPage({
       </Suspense>
       {more ? (
         <p className="mt-10 text-center">
-          <Link href={more.href} className="inline-flex min-h-11 items-center text-[0.9375rem] text-burgundy transition-colors duration-300 hover:text-rose">
+          <Link href={more.href} className="inline-flex min-h-11 items-center text-ui text-burgundy transition-colors duration-300 hover:text-rose">
             {more.label}
           </Link>
         </p>

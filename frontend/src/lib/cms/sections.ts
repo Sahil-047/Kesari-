@@ -9,6 +9,8 @@
  * components/store/sections. The API stores the JSON and checks its shape.
  */
 
+import { contactChecks } from "@/lib/contact";
+
 export type PageSlug = "site" | "home" | "shop" | "new-arrivals" | "weddings" | "world-of-kesari";
 
 export type MediaValue = { url: string; kind?: "image" | "video"; alt?: string; media?: string } | null;
@@ -45,6 +47,8 @@ export type FieldDef = {
   showIf?: { field: string; in: readonly string[] };
   /** Value in a newly added section. */
   initial?: unknown;
+  /** For typed values: what is wrong with one, or null. Blank values are not checked. */
+  check?: (value: string) => string | null;
 };
 
 export type BlockDef = { type: string; label: string; fields: FieldDef[] };
@@ -170,10 +174,10 @@ export const SECTIONS: SectionDef[] = [
     pages: ["site"],
     single: true,
     fields: [
-      text("whatsapp", "WhatsApp number", { hint: "With country code, e.g. 919876543210" }),
-      text("phone", "Phone"),
-      text("email", "Email"),
-      text("instagram", "Instagram link"),
+      text("whatsapp", "WhatsApp number", { hint: "With country code, e.g. 919876543210", check: contactChecks.whatsapp }),
+      text("phone", "Phone", { check: contactChecks.phone }),
+      text("email", "Email", { check: contactChecks.email }),
+      text("instagram", "Instagram link", { check: contactChecks.instagram }),
     ],
   },
   {
@@ -351,6 +355,30 @@ export const SECTIONS: SectionDef[] = [
 ];
 
 export const SECTION_BY_TYPE = new Map(SECTIONS.map((s) => [s.type, s]));
+
+/** What a field's typed value is wrong with, or null (blank values are fine). */
+export function fieldProblem(f: FieldDef, value: unknown): string | null {
+  return f.check && typeof value === "string" && value.trim() ? f.check(value) : null;
+}
+
+/** The first field on the page that fails its check, so the editor can point to it before saving. */
+export function pageProblem(page: PageContent): { section: Section; label: string; message: string } | null {
+  for (const section of page.sections) {
+    const def = SECTION_BY_TYPE.get(section.type);
+    if (!def) continue;
+    const lists: [FieldDef[], Record<string, unknown>][] = [
+      [def.fields, section.settings],
+      ...section.blocks.map((b): [FieldDef[], Record<string, unknown>] => [def.block?.fields ?? [], b.settings]),
+    ];
+    for (const [fields, settings] of lists) {
+      for (const f of fields) {
+        const message = fieldProblem(f, settings[f.name]);
+        if (message) return { section, label: f.label, message };
+      }
+    }
+  }
+  return null;
+}
 
 export const PAGES: { slug: PageSlug; title: string; path: string | null; description: string }[] = [
   { slug: "home", title: "Home", path: "/", description: "The first page customers see" },

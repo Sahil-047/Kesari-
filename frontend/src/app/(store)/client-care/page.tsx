@@ -13,10 +13,10 @@ export default function ClientCarePage() {
   return (
     <div className="container-x max-w-3xl pb-24 pt-10 lg:pt-16">
       <LegacyPolicyLinks />
-      <h1 className="display text-center text-[2.6rem] lg:text-[3.6rem]">Client Care</h1>
+      <h1 className="display text-center text-title ">Client Care</h1>
       <section id="sizing" className="mt-10 scroll-mt-28 border-t border-hairline pt-8">
-        <h2 className="display text-[2rem]">Sizing and custom fits</h2>
-        <h3 className="mt-6 text-xl font-semibold">Made-to-measure orders</h3>
+        <h2 className="display text-h3">Sizing and custom fits</h2>
+        <h3 className="mt-6 text-lead font-semibold">Made-to-measure orders</h3>
         {sizingGuidance.map((text) => <p key={text} className="lede mt-3">{text}</p>)}
       </section>
       <nav aria-label="Client Care" className="mt-6 flex flex-wrap gap-x-6 text-burgundy underline underline-offset-4">

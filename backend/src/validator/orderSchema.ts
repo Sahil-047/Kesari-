@@ -63,6 +63,9 @@ const orderLine = () =>
     slug: yup.string().trim().optional(),
     name: yup.string().trim().min(1, "Each item needs a name").max(200).required("Each item needs a name"),
     image: yup.string().trim().optional(),
+    // What the customer chose in the shop; kept when staff save the order.
+    size: yup.string().trim().max(20).optional(),
+    option: yup.string().trim().max(200).optional(),
     priceInr: rupees().required(),
     quantity: yup.number().integer().min(1).max(100).default(1),
   });

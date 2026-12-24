@@ -17,12 +17,14 @@ import { ModulesEnum } from "../../util/enum/modules.enum.js";
 import { PermissionEnum } from "../../util/enum/permission.enum.js";
 import { bodyOf, paramOf, queryOf } from "../../util/helper/request.js";
 import { sendCreated, sendCursorPage, sendNoContent, sendSuccess } from "../../util/helper/response.js";
+import { baseVersionOf } from "../../util/helper/unchanged.js";
 import {
   bulkProductTagsSchema,
   deleteProductTagSchema,
   renameProductTagSchema,
   bulkStatusSchema,
   categorySchemas,
+  collectionProductsSchema,
   collectionSchemas,
   listProductsSchema,
   productTagSuggestionsSchema,
@@ -33,6 +35,7 @@ import {
   type DeleteProductTagInput,
   type RenameProductTagInput,
   type BulkStatusInput,
+  type CollectionProductsInput,
   type ListProductsQuery,
   type ProductInput,
   type ProductTagSuggestionsQuery,
@@ -112,7 +115,22 @@ router.use(
     module: MODULE,
     schemas: collectionSchemas,
     tags: [CacheTag.CATALOGUE],
+    // Each product once, and only products that still exist.
+    beforeSave: async (body) => {
+      if (Array.isArray(body.products)) body.products = await ProductUseCase.existingIds(body.products as string[]);
+    },
   }),
+);
+
+/** "Add to collection" from Products: adds to the list as it is now, never rewrites it. */
+router.post(
+  "/admin/collections/:id/products",
+  ...can(PermissionEnum.EDIT),
+  byId,
+  validateRequest({ schema: collectionProductsSchema }),
+  wrap(async (req, res) =>
+    sendSuccess(res, await ProductUseCase.addToCollection(paramOf(req, "id"), bodyOf<CollectionProductsInput>(req).ids)),
+  ),
 );
 
 /* ------------------------------------------------------------ products */
@@ -175,7 +193,9 @@ router.patch(
   ...can(PermissionEnum.EDIT),
   byId,
   validateRequest({ schema: productSchemas.update }),
-  wrap(async (req, res) => sendSuccess(res, await ProductUseCase.update(paramOf(req, "id"), bodyOf<ProductInput>(req)))),
+  wrap(async (req, res) =>
+    sendSuccess(res, await ProductUseCase.update(paramOf(req, "id"), bodyOf<ProductInput>(req), baseVersionOf(req))),
+  ),
 );
 router.post(
   "/admin/products/:id/duplicate",

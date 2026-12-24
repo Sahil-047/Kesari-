@@ -41,10 +41,10 @@ export default function DeliveryEstimate({ status }: { status: Status | null }) 
   return (
     <div className="bg-champagne/45 px-4 py-4 lg:px-5">
       <div className="flex items-center justify-between gap-4">
-        <p className="text-[1rem] leading-snug text-ink">Delivery destination</p>
+        <p className="text-body leading-snug text-ink">Delivery destination</p>
         <CountrySelect />
       </div>
-      <p className="mt-1 text-[0.9375rem] leading-relaxed text-ink-muted">
+      <p className="mt-1 text-ui leading-relaxed text-ink-muted">
         {status === null
           ? `Please contact our team to confirm delivery timing for ${region.country}.`
           : ready
@@ -66,15 +66,15 @@ export default function DeliveryEstimate({ status }: { status: Status | null }) 
               autoComplete="postal-code"
               aria-label="Pincode"
               placeholder="Pincode"
-              className="min-h-11 min-w-0 flex-1 bg-ivory px-4 text-[1rem] placeholder:text-ink-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burgundy"
+              className="min-h-11 min-w-0 flex-1 bg-ivory px-4 text-body placeholder:text-ink-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burgundy"
               aria-invalid={Boolean(error)}
               aria-describedby="pin-msg"
             />
-            <button type="submit" className="min-h-11 bg-ivory px-5 text-[0.9375rem] font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory">
+            <button type="submit" className="min-h-11 bg-ivory px-5 text-ui font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory">
               Check
             </button>
           </form>
-          <p key={error ?? result} id="pin-msg" className={`field-problem text-[0.9375rem] empty:hidden ${error ? "text-rose" : "text-ink"} mt-3`} role="status">
+          <p key={error ?? result} id="pin-msg" className={`field-problem text-ui empty:hidden ${error ? "text-rose" : "text-ink"} mt-3`} role="status">
             {error ?? result}
           </p>
         </>

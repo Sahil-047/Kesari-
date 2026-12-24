@@ -12,8 +12,10 @@ import StatusTag from "@/components/admin/StatusTag";
 import { Thumb } from "@/components/admin/studio/MediaField";
 import { useMasters } from "@/lib/admin/catalogue";
 import { asContent, pictureOf, type EditorView } from "@/lib/admin/pages";
+import { friendlyError } from "@/lib/admin/errors";
+import { useLeaveGuard } from "@/lib/admin/useLeaveGuard";
 import { api } from "@/lib/api/client";
-import { copySection, editablePage, newSection, PAGES, resolveSection, SECTION_BY_TYPE, SECTIONS, startingPage, str, type PageContent, type PageSlug, type Section } from "@/lib/cms/sections";
+import { copySection, editablePage, newSection, pageProblem, PAGES, resolveSection, SECTION_BY_TYPE, SECTIONS, startingPage, str, type PageContent, type PageSlug, type Section } from "@/lib/cms/sections";
 
 /**
  * Page editor: the page's sections (or the one being edited) beside a live
@@ -47,13 +49,8 @@ export default function PageEditor() {
 
   const dirty = useMemo(() => JSON.stringify(saved ?? startingPage(slug)) !== JSON.stringify(page ?? startingPage(slug)), [saved, page, slug]);
 
-  // Closing the tab with unsaved work asks first.
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  // Closing the tab or following a link with unsaved work asks first.
+  useLeaveGuard(dirty);
 
   /** Every edit goes through an updater, so two quick changes never overwrite each other. */
   const setSections = useCallback((fn: (list: Section[]) => Section[]) => setPage((p) => p && { ...p, sections: fn(p.sections) }), []);
@@ -76,15 +73,27 @@ export default function PageEditor() {
   const find = (productSlug: string) => sourceOf(masters?.products.find((p) => p.slug === productSlug));
   const hasPreview = meta.path !== null;
 
+  /** A field that fails its check (a contact detail, say) is shown before anything is sent. */
+  const blocked = () => {
+    const problem = pageProblem(page);
+    if (!problem) return false;
+    setSelected(problem.section.id);
+    setPane("edit");
+    message.error(`${problem.label}: ${problem.message}`);
+    return true;
+  };
+
   const save = async () => {
+    if (blocked()) return false;
     setBusy("save");
     try {
-      const v = await api.put<EditorView>(`/admin/pages/${slug}`, { content: page });
+      // Sent with the version this editor has, so a save by someone else in between is not overwritten.
+      const v = await api.put<EditorView>(`/admin/pages/${slug}`, { content: page }, { baseVersion: view.updatedAt ?? undefined });
       setView(v);
       setSaved(page);
       return true;
     } catch (e) {
-      message.error(e instanceof Error ? e.message : "Could not save");
+      message.error(friendlyError(e, {}, "Could not save"));
       return false;
     } finally {
       setBusy(null);
@@ -92,7 +101,9 @@ export default function PageEditor() {
   };
 
   const publish = async () => {
-    if (dirty && !(await save())) return;
+    if (blocked()) return;
+    // A page never saved has nothing to publish yet: save it first, as with unsaved edits.
+    if ((dirty || !saved) && !(await save())) return;
     setBusy("publish");
     try {
       setView(await api.post<EditorView>(`/admin/pages/${slug}/publish`));

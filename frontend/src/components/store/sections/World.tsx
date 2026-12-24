@@ -55,14 +55,14 @@ function Story({ s }: { s: Section }) {
   return (
     <section aria-labelledby={`${s.id}-t`} className={`${SHOP} grid gap-x-1.5 gap-y-9 px-4 py-14 lg:grid-cols-2 lg:items-end lg:px-5 lg:py-24`}>
       <div>
-        {eyebrow ? <p className="text-[0.9375rem] text-ink-muted">{eyebrow}</p> : null}
-        <h1 id={`${s.id}-t`} className="mt-3 text-balance text-[clamp(2.9rem,7.2vw,8.5rem)] font-medium leading-[1] tracking-[-0.02em] text-burgundy">
+        {eyebrow ? <p className="text-ui text-ink-muted">{eyebrow}</p> : null}
+        <h1 id={`${s.id}-t`} className="mt-3 text-balance text-hero font-medium leading-[1] tracking-[-0.02em] text-burgundy">
           {str(st, "quote")}
         </h1>
       </div>
       <div className="lg:pb-2 lg:pl-16 xl:pl-24">
-        <p className="max-w-[34rem] text-pretty text-[1.1875rem] leading-relaxed text-ink">{str(st, "body")}</p>
-        {by ? <p className="mt-5 text-[0.9375rem] text-ink-muted">{by}</p> : null}
+        <p className="max-w-[34rem] text-pretty text-lead leading-relaxed text-ink">{str(st, "body")}</p>
+        {by ? <p className="mt-5 text-ui text-ink-muted">{by}</p> : null}
         {link ? (
           <Link href={str(st, "linkHref", "/shop")} className={`mt-3 ${QUIET}`}>
             {link}

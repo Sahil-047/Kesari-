@@ -5,6 +5,7 @@ import { revalidateStorefront } from "../../lib/storefront/revalidate.js";
 import CategoryModel from "../../model/category.model.js";
 import CollectionModel from "../../model/collection.model.js";
 import MediaModel from "../../model/media.model.js";
+import PageModel from "../../model/page.model.js";
 import ProductModel from "../../model/product.model.js";
 import TermModel from "../../model/term.model.js";
 import { CacheTag, MediaKindEnum } from "../../util/enum/catalogue.enum.js";
@@ -14,6 +15,7 @@ import { searchFilter } from "../../util/helper/regex.js";
 import { objectCache } from "../../util/helper/objectCache.js";
 import { objectKey, publicUrlFor } from "../../util/helper/s3.js";
 import { prewarmThumbs } from "../../util/helper/thumbnail.js";
+import { verifiedType } from "../../util/helper/uploadTypes.js";
 import type { IMedia } from "../../util/interface/house.interface.js";
 import type { ListMediaQuery, UpdateMediaInput, UploadMediaInput } from "../../validator/mediaSchema.js";
 
@@ -27,6 +29,23 @@ const REF_PATHS = [
   [CollectionModel, "heroVideo"],
   [CollectionModel, "looks.image"],
 ] as const;
+
+type Ref = Record<string, unknown>;
+
+/** Page content is free-form JSON, so its file references are found by walking it. */
+function walkRefs(node: unknown, visit: (ref: Ref) => void) {
+  if (Array.isArray(node)) {
+    for (const item of node) walkRefs(item, visit);
+  } else if (node && typeof node === "object") {
+    const obj = node as Ref;
+    if (typeof obj.url === "string" && ("media" in obj || "kind" in obj)) visit(obj);
+    for (const value of Object.values(obj)) walkRefs(value, visit);
+  }
+}
+
+/** A page ref points at this file by its id, or (older refs) only by its URL. */
+const pointsAt = (ref: Ref, id: string, url?: string) =>
+  (ref.media != null && String(ref.media) === id) || (url !== undefined && ref.url === url);
 
 /**
  * The single media library: images and videos on S3, served through a CDN
@@ -42,6 +61,13 @@ class MediaUseCase {
 
   async upload(file: Express.Multer.File | undefined, input: UploadMediaInput, userId: string) {
     if (!file) throw new CustomError('Attach a file in the "file" field');
+    // Checked from the file's own bytes: the name and the browser's type can't be trusted.
+    let mimeType: string;
+    try {
+      mimeType = verifiedType(file.buffer, file.mimetype);
+    } catch (e) {
+      throw new CustomError((e as Error).message);
+    }
 
     const { client, bucket } = getStorage();
     const key = objectKey(file.originalname, input.folder);
@@ -51,20 +77,20 @@ class MediaUseCase {
         Bucket: bucket,
         Key: key,
         Body: file.buffer,
-        ContentType: file.mimetype,
+        ContentType: mimeType,
         CacheControl: cacheControl,
       }),
     );
     // The Studio shows the new file straight away: serve that first view from memory, not S3.
-    if (put.ETag) objectCache.set(key, { body: file.buffer, contentType: file.mimetype, etag: put.ETag, cacheControl });
-    if (file.mimetype.startsWith("image/")) prewarmThumbs(key, file.buffer);
+    if (put.ETag) objectCache.set(key, { body: file.buffer, contentType: mimeType, etag: put.ETag, cacheControl });
+    if (mimeType.startsWith("image/")) prewarmThumbs(key, file.buffer);
 
     return MediaModel.create({
       key,
       url: publicUrlFor(key),
-      kind: file.mimetype.startsWith("video/") ? MediaKindEnum.VIDEO : MediaKindEnum.IMAGE,
+      kind: mimeType.startsWith("video/") ? MediaKindEnum.VIDEO : MediaKindEnum.IMAGE,
       originalName: file.originalname,
-      mimeType: file.mimetype,
+      mimeType,
       size: file.size,
       ...input,
       folder: input.folder ?? "",
@@ -89,12 +115,43 @@ class MediaUseCase {
     return this.getOrThrow(id);
   }
 
+  /** Pages whose draft or live version shows this file. */
+  private async pagesUsing(id: string, url?: string) {
+    const pages = await PageModel.find().select("slug draft published").lean().exec();
+    return pages.filter((page) => {
+      let used = false;
+      walkRefs([page.draft, page.published], (ref) => {
+        if (pointsAt(ref, id, url)) used = true;
+      });
+      return used;
+    });
+  }
+
   /** How many records point at this file, so the library can warn before a delete. */
   async usage(id: string) {
-    const counts = await Promise.all(
-      REF_PATHS.map(([model, path]) => (model as typeof ProductModel).countDocuments({ [`${path}.media`]: id }).exec()),
-    );
+    const media = await MediaModel.findById(id).select("url").lean().exec();
+    const counts = await Promise.all([
+      ...REF_PATHS.map(([model, path]) => (model as typeof ProductModel).countDocuments({ [`${path}.media`]: id }).exec()),
+      this.pagesUsing(id, media?.url).then((pages) => pages.length),
+    ]);
     return counts.reduce((a, b) => a + b, 0);
+  }
+
+  /** Copies alt/poster into every page ref to this file, without marking the page as edited. */
+  private async updatePageRefs(id: string, url: string, snapshot: Ref) {
+    for (const page of await this.pagesUsing(id, url)) {
+      const set = (ref: Ref) => {
+        if (pointsAt(ref, id, url)) Object.assign(ref, snapshot);
+      };
+      walkRefs(page.draft, set);
+      walkRefs(page.published, set);
+      await PageModel.updateOne(
+        { _id: page._id },
+        { $set: { draft: page.draft, published: page.published } },
+        { timestamps: false },
+      ).exec();
+      revalidateStorefront(CacheTag.page(page.slug));
+    }
   }
 
   /** Updates the file's details and copies alt/poster into every snapshot that references it. */
@@ -120,6 +177,7 @@ class MediaUseCase {
             .exec();
         }),
       );
+      await this.updatePageRefs(id, media!.url, snapshot);
       revalidateStorefront(CacheTag.CATALOGUE);
     }
     return media;

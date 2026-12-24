@@ -4,8 +4,9 @@ import TableSkeleton, { tableLoading } from "@/components/admin/TableSkeleton";
 import { ArrowDownOutlined, ArrowUpOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert, App, Button, Drawer, Empty, Flex, Grid, Input, Popconfirm, Space, Table, Typography, type TableColumnsType } from "antd";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, ApiRequestError } from "@/lib/api/client";
+import { api } from "@/lib/api/client";
 import { invalidateMasters } from "@/lib/admin/catalogue";
+import { friendlyError } from "@/lib/admin/errors";
 import ScreenHeader, { ScreenBody } from "../ScreenHeader";
 import Field, { FieldLabel, type AdminField } from "./Field";
 import { Thumb } from "./MediaField";
@@ -97,14 +98,15 @@ export default function MasterList({ config }: { config: MasterConfig }) {
     try {
       const body = toPayload(config, values);
       if (editing === "new") await api.post(base, body);
-      else await api.patch(`${base}/${editing.id}`, body);
+      // With the version the drawer opened, so a save by someone else in between is not overwritten.
+      else await api.patch(`${base}/${editing.id}`, body, { baseVersion: editing.updatedAt as string | undefined });
       message.success(editing === "new" ? `${config.singular} added` : "Saved · the site updates in a few seconds");
       setEditing(null);
       invalidateMasters();
       await load();
     } catch (e) {
-      const detail = e instanceof ApiRequestError && e.details?.[0];
-      setFormError(detail ? `${detail.path}: ${detail.message}` : e instanceof Error ? e.message : "Could not save");
+      const labels = Object.fromEntries(config.fields.map((f) => [f.name, f.label]));
+      setFormError(friendlyError(e, labels, "Could not save"));
     } finally {
       setSaving(false);
     }

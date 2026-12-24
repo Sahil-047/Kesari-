@@ -9,7 +9,9 @@ import StatusTag from "@/components/admin/StatusTag";
 import MediaField, { Thumb } from "@/components/admin/studio/MediaField";
 import ProductTags, { PRODUCT_TAG_MAX_LENGTH } from "@/components/admin/studio/ProductTags";
 import { categoryOptions, categoryTree, invalidateMasters, useMasters, type AdminProduct, type MediaRef } from "@/lib/admin/catalogue";
-import { api, ApiRequestError } from "@/lib/api/client";
+import { friendlyError } from "@/lib/admin/errors";
+import { useLeaveGuard } from "@/lib/admin/useLeaveGuard";
+import { api } from "@/lib/api/client";
 import { formatProductDetail, parseProductDetail, type ProductDetailRow } from "@/lib/productDetails";
 
 type Values = Omit<AdminProduct, "id" | "updatedAt" | "category" | "details"> & { category: string; details: ProductDetailRow[] };
@@ -40,6 +42,27 @@ const EMPTY: Values = {
   newArrival: false,
   sortOrder: 0,
   seo: {},
+};
+
+/** API field names as this screen labels them, for error messages. */
+const FIELD_LABELS: Record<string, string> = {
+  name: "Title",
+  slug: "URL handle",
+  code: "Product code",
+  category: "Category",
+  garmentType: "Garment type",
+  status: "Visibility",
+  availability: "Availability",
+  priceInr: "Price",
+  description: "Description",
+  craftsmanship: "Craftsmanship",
+  details: "Details",
+  media: "Photos and videos",
+  tags: "Tags",
+  priceOptions: "Price options",
+  addOns: "Add-ons",
+  sizing: "Sizes",
+  seo: "Search listing",
 };
 
 function fromProduct(p: AdminProduct): Values {
@@ -205,6 +228,8 @@ export default function ProductEditorPage() {
   const { message } = App.useApp();
   const masters = useMasters();
   const [initial, setInitial] = useState<Values | null>(isNew ? EMPTY : null);
+  /** When the product was last saved, as this editor loaded it: a newer save by someone else is refused. */
+  const [baseVersion, setBaseVersion] = useState<string | undefined>();
   const [v, setV] = useState<Values>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -217,11 +242,14 @@ export default function ProductEditorPage() {
         const values = fromProduct(p);
         setInitial(values);
         setV(values);
+        setBaseVersion(p.updatedAt);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load the product"));
   }, [id, isNew]);
 
   const dirty = useMemo(() => initial !== null && JSON.stringify(initial) !== JSON.stringify(v), [initial, v]);
+  // Closing the tab or following a link with unsaved work asks first.
+  useLeaveGuard(dirty && !saving);
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setV((s) => ({ ...s, [key]: value }));
 
   const save = async () => {
@@ -230,17 +258,31 @@ export default function ProductEditorPage() {
     try {
       const body = toPayload(v);
       const tagsChanged = JSON.stringify(initial?.tags) !== JSON.stringify(v.tags);
-      const patch = { ...body, tags: tagsChanged ? body.tags : undefined };
-      const saved = isNew ? await api.post<AdminProduct>("/admin/products", body) : await api.patch<AdminProduct>(`/admin/products/${id}`, patch);
+      // Only stock counts changed here are sent: shop orders take pieces out while this screen is open.
+      const loaded = new Map(initial?.sizing.stock.map((r) => [r.size, r.quantity]));
+      const editedStock = v.sizing.stock.filter((r) => loaded.get(r.size) !== r.quantity);
+      const sizingChanged =
+        editedStock.length > 0 || initial?.sizing.enabled !== v.sizing.enabled || initial?.sizing.allowCustom !== v.sizing.allowCustom;
+      const patch = {
+        ...body,
+        tags: tagsChanged ? body.tags : undefined,
+        sizing: sizingChanged ? { ...v.sizing, stock: editedStock } : undefined,
+      };
+      const saved = isNew
+        ? await api.post<AdminProduct>("/admin/products", body)
+        : await api.patch<AdminProduct>(`/admin/products/${id}`, patch, { baseVersion });
       const values = fromProduct(saved);
       setInitial(values);
       setV(values);
+      setBaseVersion(saved.updatedAt);
       invalidateMasters();
       message.success(isNew ? "Product created" : "Saved · the site updates in a few seconds");
       if (isNew) router.replace(`/admin/products/${saved.id}`);
     } catch (e) {
-      const d = e instanceof ApiRequestError && e.details?.[0];
-      setError(d ? `${d.path}: ${d.message}` : e instanceof Error ? e.message : "Could not save");
+      // Shown at the top and as a toast, so it is seen wherever the page is scrolled.
+      const text = friendlyError(e, FIELD_LABELS, "Could not save the product");
+      setError(text);
+      message.error(text);
     } finally {
       setSaving(false);
     }
@@ -311,6 +353,9 @@ export default function ProductEditorPage() {
   const live = !isNew && initial.status === "active";
   const active = v.status === "active";
   const canSave = Boolean(v.name.trim());
+  // Mirrors the API: a product on the site needs a price, or the shop shows ₹0 and takes ₹0 orders.
+  const noPrice = active && !(v.priceInr > 0);
+  const noOptionPrice = active && v.priceOptions.some((o) => !(o.priceInr > 0));
   const tagsTooLong = v.tags.some((tag) => tag.length > PRODUCT_TAG_MAX_LENGTH);
   const detailError = v.details.some((row) => row.label.includes(":"))
     ? "Detail keys cannot contain a colon."
@@ -379,7 +424,8 @@ export default function ProductEditorPage() {
 
             <Panel title="Price">
               <FormField label="Price" htmlFor="pe-price">
-                <InputNumber id="pe-price" min={0} precision={0} prefix="₹" value={v.priceInr} onChange={(n) => set("priceInr", n ?? 0)} className="pe-price" />
+                <InputNumber id="pe-price" min={0} precision={0} prefix="₹" value={v.priceInr} onChange={(n) => set("priceInr", n ?? 0)} className="pe-price" status={noPrice ? "error" : undefined} />
+                {noPrice && <Typography.Text type="danger">Set a price before making this product active.</Typography.Text>}
               </FormField>
               <FormField label="Price options" note="The first is the default">
                 <PriceRows
@@ -392,6 +438,7 @@ export default function ProductEditorPage() {
                   addLabel="Add price option"
                   removeLabel="Remove option"
                 />
+                {noOptionPrice && <Typography.Text type="danger">Give every price option a price before making this product active.</Typography.Text>}
               </FormField>
               <FormField label="Add-ons">
                 <PriceRows
@@ -517,12 +564,12 @@ export default function ProductEditorPage() {
             {/* Save sits under Organisation, in the side column (sticky with it on desktop). */}
             {(dirty || isNew) && (
               <div className="pe-savebar" role="region" aria-label="Save changes">
-                <span className="pe-savebar-text">{!canSave ? "Add a title to save" : isNew ? "New product, not saved yet" : "Unsaved changes"}</span>
+                <span className="pe-savebar-text">{!canSave ? "Add a title to save" : noPrice || noOptionPrice ? "Add a price to make it active" : isNew ? "New product, not saved yet" : "Unsaved changes"}</span>
                 <div className="pe-savebar-actions">
                   <Button className="studio-discard" onClick={() => (isNew ? router.push("/admin/products") : setV(initial))} disabled={saving}>
                     Discard
                   </Button>
-                  <Button className="studio-save" type="primary" loading={saving} onClick={save} disabled={!canSave || tagsTooLong || Boolean(detailError)}>
+                  <Button className="studio-save" type="primary" loading={saving} onClick={save} disabled={!canSave || noPrice || noOptionPrice || tagsTooLong || Boolean(detailError)}>
                     Save
                   </Button>
                 </div>

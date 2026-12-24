@@ -107,7 +107,7 @@ export default function Dropdown({
               setOpen(null);
               setClosing(false);
             }}
-            className={`drop absolute inset-x-0 z-30 bg-ivory py-2 text-[1rem] text-ink shadow-[0_18px_50px_-12px_rgba(42,33,30,0.35)] ${
+            className={`drop absolute inset-x-0 z-30 bg-ivory py-2 text-body text-ink shadow-[0_18px_50px_-12px_rgba(42,33,30,0.35)] ${
               open.up ? "bottom-full mb-1.5" : "top-full mt-1.5"
             }`}
           >

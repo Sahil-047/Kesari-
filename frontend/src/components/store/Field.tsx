@@ -22,7 +22,7 @@ export default function Field({
         />
       </label>
       {problem ? (
-        <p id={`${name}-problem`} className="field-problem mt-1.5 text-[0.9375rem] text-rose">
+        <p id={`${name}-problem`} className="field-problem mt-1.5 text-ui text-rose">
           {problem}
         </p>
       ) : null}

@@ -63,7 +63,7 @@ export function failure(err: unknown): string {
   if (typeof navigator !== "undefined" && !navigator.onLine) return "You are offline. Connect to the internet and try again.";
   if (!(err instanceof ApiRequestError)) return "Something went wrong. Please try again.";
   if (err.status === 0) return "We could not reach the atelier. Check your connection and try again.";
-  if (err.status === 429) return "Too many tries at once. Please wait a minute and try again.";
+  if (err.status === 429) return err.message || "Too many tries at once. Please wait a few minutes and try again.";
   if (err.status >= 500) return "Something went wrong on our side. Please try again.";
   return err.details?.[0]?.message ?? err.message;
 }

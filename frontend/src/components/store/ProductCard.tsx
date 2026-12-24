@@ -54,7 +54,7 @@ export default function ProductCard({
       </div>
       <div className="lg:px-3.5">
         <div className="flex h-8 items-center justify-between lg:h-0">
-          <span className="text-xs font-semibold tracking-wide text-gold-deep lg:hidden">Kesari</span>
+          <span className="text-fine font-semibold tracking-wide text-gold-deep lg:hidden">Kesari</span>
           <button
             type="button"
             onClick={() => toggleWishlist(piece.slug)}
@@ -70,7 +70,7 @@ export default function ProductCard({
         <Link
           href={`/product/${piece.slug}`}
           onClick={onNavigate}
-          className="block text-base leading-6 text-ink after:absolute after:inset-0 lg:pt-3 lg:text-[0.9375rem]"
+          className="block text-body leading-6 text-ink after:absolute after:inset-0 lg:pt-3 "
         >
           <h2 className="truncate" title={piece.name}>{piece.name}</h2>
           <p className="mt-1 tabular-nums">{price(piece.price)}</p>

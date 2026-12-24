@@ -34,7 +34,8 @@ import {
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 
-type ProductOption = ApiProduct & { images?: { url: string }[] };
+/** What /admin/products returns: photos live in `media`, not the storefront's `images`. */
+type ProductOption = ApiProduct & { media?: { url: string; kind: string }[] };
 
 type Draft = Omit<ApiOrder, "id" | "orderNumber" | "subtotalInr" | "totalInr" | "placedAt" | "paymentStatus"> & {
   placedAt: string;
@@ -56,10 +57,24 @@ function toDraft(order: ApiOrder | null): Draft {
       paymentMethod: "",
       note: "",
       internalNote: "",
-      placedAt: new Date().toISOString().slice(0, 10),
+      // Today where the shop is, not in UTC (which is still yesterday until 5:30 am in India).
+      placedAt: dayjs().format("YYYY-MM-DD"),
     };
   }
-  return { ...order, paymentStatus: "", placedAt: order.placedAt.slice(0, 10) };
+  // A status set by hand (Refunded, or Paid before the money is in) stays; one that
+  // matches the amounts stays on Automatic so it keeps following them.
+  const automatic = automaticPaymentStatus(order.totalInr, order.amountPaidInr ?? 0);
+  return {
+    ...order,
+    paymentStatus: order.paymentStatus === automatic ? "" : order.paymentStatus,
+    placedAt: dayjs(order.placedAt).format("YYYY-MM-DD"),
+  };
+}
+
+/** The status the API works out from the amounts when none is chosen. */
+function automaticPaymentStatus(total: number, paid: number): ApiOrder["paymentStatus"] {
+  if (total > 0 && paid >= total) return "paid";
+  return paid > 0 ? "partial" : "unpaid";
 }
 
 /** wa.me link from a phone number; Indian 10-digit numbers get +91. */
@@ -96,6 +111,9 @@ export default function OrderForm({
   const subtotal = draft.items.reduce((sum, i) => sum + (i.priceInr || 0) * (i.quantity || 0), 0);
   const total = Math.max(0, subtotal - (draft.discountInr || 0));
   const balance = Math.max(0, total - (draft.amountPaidInr || 0));
+  // Mirrors the API: no discount beyond the pieces, no payment beyond the total.
+  const discountTooBig = (draft.discountInr || 0) > subtotal;
+  const overpaid = !discountTooBig && (draft.amountPaidInr || 0) > total;
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const setCustomer = (key: keyof Draft["customer"], value: string) =>
@@ -105,8 +123,9 @@ export default function OrderForm({
 
   const pickProduct = (i: number, id: string | undefined) => {
     const p = products.find((x) => x.id === id);
-    if (!p) return setLine(i, { product: undefined, slug: undefined });
-    setLine(i, { product: p.id, slug: p.slug, name: p.name, priceInr: p.priceInr, image: p.images?.[0]?.url });
+    // A different piece drops the size and option chosen for the old one.
+    if (!p) return setLine(i, { product: undefined, slug: undefined, size: undefined, option: undefined });
+    setLine(i, { product: p.id, slug: p.slug, name: p.name, priceInr: p.priceInr, image: p.media?.find((m) => m.kind === "image")?.url, size: undefined, option: undefined });
   };
 
   const save = async () => {
@@ -117,10 +136,13 @@ export default function OrderForm({
       customer: Object.fromEntries(Object.entries(draft.customer).filter(([, v]) => v)),
       items: draft.items
         .filter((i) => i.name.trim())
-        .map(({ product, slug, name, image, priceInr, quantity }) => ({
+        .map(({ product, slug, name, image, size, option, priceInr, quantity }) => ({
           ...(product && { product }),
           ...(slug && { slug }),
           ...(image && { image }),
+          // Kept as the customer chose them; saving the order used to drop them.
+          ...(size && { size }),
+          ...(option && { option }),
           name,
           priceInr: Math.round(priceInr || 0),
           quantity: quantity || 1,
@@ -204,7 +226,7 @@ export default function OrderForm({
           )}
           <Space wrap>
             <Button onClick={onClose}>Cancel</Button>
-            <Button className="studio-save" type="primary" loading={saving} onClick={save}>
+            <Button className="studio-save" type="primary" loading={saving} onClick={save} disabled={discountTooBig || overpaid}>
               {order ? "Save order" : `Record sale · ${inr(total)}`}
             </Button>
           </Space>
@@ -272,6 +294,11 @@ export default function OrderForm({
                         />
                       </Form.Item>
                       <Input placeholder="Item name" value={item.name} onChange={(e) => setLine(i, { name: e.target.value })} />
+                      {(item.size || item.option) && (
+                        <Typography.Text type="secondary" style={{ display: "block", marginTop: 6 }}>
+                          {[item.size && `Size ${item.size}`, item.option].filter(Boolean).join(" · ")}
+                        </Typography.Text>
+                      )}
                     </Col>
                     <Col xs={10} md={5}>
                       <Form.Item label="Price" style={{ marginBottom: 0 }}>
@@ -334,6 +361,7 @@ export default function OrderForm({
                         style={{ width: "100%" }}
                         value={draft.discountInr}
                         onChange={(v) => set("discountInr", v ?? 0)}
+                        status={discountTooBig ? "error" : undefined}
                       />
                     ),
                   },
@@ -349,6 +377,7 @@ export default function OrderForm({
                         style={{ width: "100%" }}
                         value={draft.amountPaidInr}
                         onChange={(v) => set("amountPaidInr", v ?? 0)}
+                        status={overpaid ? "error" : undefined}
                       />
                     ),
                   },
@@ -364,6 +393,13 @@ export default function OrderForm({
                 ]}
               />
             </Flex>
+            {(discountTooBig || overpaid) && (
+              <Typography.Text type="danger" style={{ display: "block", textAlign: "right", marginTop: 8 }}>
+                {discountTooBig
+                  ? `The discount is more than the pieces add up to (${inr(subtotal)}).`
+                  : `Paid so far is more than the total (${inr(total)}).`}
+              </Typography.Text>
+            )}
           </Card>
 
           <Card size="small" title="Status">

@@ -81,7 +81,7 @@ export default function CountrySelect({ className = "" }: { className?: string }
         aria-expanded={expanded}
         aria-controls={expanded ? id : undefined}
         aria-label={`Country and currency: ${region.country}, ${region.currency}`}
-        className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap text-[0.875rem] transition-colors hover:text-rose 2xl:text-[0.9375rem]"
+        className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap text-ui transition-colors hover:text-rose "
       >
         {region.code} · {region.currency}
         <ChevronIcon className={`h-3.5 w-3.5 transition-transform duration-300 ${expanded ? "-rotate-90" : "rotate-90"}`} />
@@ -100,7 +100,7 @@ export default function CountrySelect({ className = "" }: { className?: string }
             setOpen(null);
             setClosing(false);
           }}
-          className={`drop absolute z-50 w-64 bg-ivory py-2 text-left text-[0.9375rem] text-ink shadow-[0_18px_50px_-12px_rgba(42,33,30,0.35)] ${
+          className={`drop absolute z-50 w-64 bg-ivory py-2 text-left text-ui text-ink shadow-[0_18px_50px_-12px_rgba(42,33,30,0.35)] ${
             open.up ? "bottom-full mb-1" : "top-full mt-1"
           } ${open.left ? "left-0" : "right-0"}`}
         >

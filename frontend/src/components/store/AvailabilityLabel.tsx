@@ -8,6 +8,6 @@ export default function AvailabilityLabel({ status }: { status: Status | null })
       {STATUS_LABEL[status]}
     </span>
   ) : (
-    <span className="mt-3 block text-[0.8125rem] leading-5 text-ink-muted">{STATUS_LABEL[status]}</span>
+    <span className="mt-3 block text-fine leading-5 text-ink-muted">{STATUS_LABEL[status]}</span>
   );
 }

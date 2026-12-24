@@ -9,7 +9,7 @@ export default async function ClientCareContact() {
 
   return (
     <section className="mt-12 bg-champagne/40 px-5 py-9 text-center lg:px-10">
-      <h2 className="display text-[2rem]">Contact Client Care</h2>
+      <h2 className="display text-h3">Contact Client Care</h2>
       <p className="lede mt-2">For help with an existing order, please include your order number.</p>
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6">
         {contact.email && <a className={`${link} break-all`} href={`mailto:${contact.email}`}>{contact.email}</a>}

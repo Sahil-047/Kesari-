@@ -39,7 +39,7 @@ export default function Lookbook({ s }: { s: Section }) {
   return (
     <section id="lookbook" className={`${SHOP} scroll-mt-24 pb-20 lg:pb-28`} aria-labelledby={`${s.id}-t`}>
       <div className="px-4 pb-8 text-center lg:pb-10">
-        {eyebrow ? <p className="mb-2 text-[0.9375rem] text-ink-muted">{eyebrow}</p> : null}
+        {eyebrow ? <p className="mb-2 text-ui text-ink-muted">{eyebrow}</p> : null}
         <h2 id={`${s.id}-t`} className={TITLE}>
           {str(s.settings, "title", "Shop the look")}
         </h2>
@@ -73,8 +73,8 @@ export default function Lookbook({ s }: { s: Section }) {
                       <span className="h-3.5 w-3.5 rounded-full bg-ivory shadow-[0_0_0_4px_rgba(251,247,238,0.35)] transition-transform duration-300 group-hover/hs:scale-125" />
                     </Link>
                     <div className="pointer-events-none absolute left-6 top-0 w-52 -translate-y-1/2 translate-x-1 bg-ivory px-4 py-3 opacity-0 transition duration-300 group-hover/hs:translate-x-0 group-hover/hs:opacity-100 group-focus-within/hs:translate-x-0 group-focus-within/hs:opacity-100">
-                      <p className="text-[0.9375rem] leading-tight text-ink">{f.piece.name}</p>
-                      <p className="mt-0.5 text-[0.875rem] tabular-nums text-ink-muted">{price(f.piece.price)}</p>
+                      <p className="text-ui leading-tight text-ink">{f.piece.name}</p>
+                      <p className="mt-0.5 text-meta tabular-nums text-ink-muted">{price(f.piece.price)}</p>
                     </div>
                   </div>
                 ) : null}
@@ -82,7 +82,7 @@ export default function Lookbook({ s }: { s: Section }) {
               {f.piece ? (
                 <Link
                   href={`/product/${f.piece.slug}`}
-                  className="flex flex-wrap items-baseline justify-between gap-x-4 px-2.5 pt-3 text-[0.9375rem] leading-6 text-ink transition-colors duration-300 hover:text-burgundy lg:px-3.5"
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 px-2.5 pt-3 text-ui leading-6 text-ink transition-colors duration-300 hover:text-burgundy lg:px-3.5"
                 >
                   <span>{f.piece.name}</span>
                   <span className="tabular-nums">{price(f.piece.price)}</span>
@@ -127,16 +127,16 @@ function LookDialog({ frame, onClose }: { frame: Frame; onClose: () => void }) {
         </div>
         <div className="flex flex-col p-6 md:p-10">
           <div className="flex items-start justify-between">
-            <p className="text-[0.9375rem] text-ink-muted">Shop the look</p>
+            <p className="text-ui text-ink-muted">Shop the look</p>
             <button type="button" onClick={onClose} className="-mr-3 -mt-3 grid h-11 w-11 place-items-center hover:text-rose" aria-label="Close">
               <CloseIcon />
             </button>
           </div>
           {frame.piece ? (
             <div className="py-5">
-              <p className="text-[2rem] font-medium leading-tight tracking-[-0.02em] text-burgundy">{frame.piece.name}</p>
+              <p className="text-h3 font-medium leading-tight tracking-[-0.02em] text-burgundy">{frame.piece.name}</p>
               <p className="mt-1 text-ink-muted">{price(frame.piece.price)}</p>
-              <p className="mt-3 line-clamp-3 text-[0.95rem] text-ink-muted">{frame.piece.description}</p>
+              <p className="mt-3 line-clamp-3 text-ui text-ink-muted">{frame.piece.description}</p>
               <Link href={`/product/${frame.piece.slug}`} className={`mt-6 ${SOLID}`}>
                 Shop the look
               </Link>

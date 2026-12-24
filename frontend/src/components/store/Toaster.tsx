@@ -27,7 +27,7 @@ export default function Toaster() {
 }
 
 const ACTION =
-  "-my-1 inline-flex min-h-11 shrink-0 items-center px-2 text-[0.9375rem] underline decoration-1 underline-offset-4 transition-opacity duration-300 hover:opacity-70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current";
+  "-my-1 inline-flex min-h-11 shrink-0 items-center px-2 text-ui underline decoration-1 underline-offset-4 transition-opacity duration-300 hover:opacity-70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current";
 
 function Message({ item }: { item: ToastItem }) {
   const { id, kind, text, action, stay, leaving } = item;
@@ -57,7 +57,7 @@ function Message({ item }: { item: ToastItem }) {
             }`}
           >
             <Mark kind={kind} />
-            <p className="min-w-0 flex-1 text-pretty py-1.5 text-[0.9375rem] leading-snug">{text}</p>
+            <p className="min-w-0 flex-1 text-pretty py-1.5 text-ui leading-snug">{text}</p>
             {action ? (
               "href" in action ? (
                 action.href.startsWith("http") ? (

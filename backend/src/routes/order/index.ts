@@ -2,6 +2,7 @@ import { Router } from "express";
 import OrderController from "../../controller/order/orderController.js";
 import { authenticate } from "../../middleware/authenticate.js";
 import { authorize } from "../../middleware/authorize.js";
+import { orderLimit } from "../../middleware/limits.js";
 import { validateRequest } from "../../middleware/validateRequest.js";
 import { PayloadType } from "../../util/enum/common.enum.js";
 import { ModulesEnum } from "../../util/enum/modules.enum.js";
@@ -22,6 +23,7 @@ const router = Router();
 
 router.post(
   "/orders",
+  orderLimit,
   validateRequest({ schema: createOrderRequestSchema }),
   OrderController.requestOrder,
 );

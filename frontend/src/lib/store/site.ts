@@ -1,4 +1,7 @@
 import { str, type PageContent } from "@/lib/cms/sections";
+import { instagramUrl, isEmail, isPhone, isWhatsapp } from "@/lib/contact";
+
+const keep = (value: string, ok: (v: string) => boolean) => (value && ok(value) ? value.trim() : "");
 
 export type SiteSettings = {
   announcements: { text: string; href?: string }[];
@@ -14,11 +17,12 @@ export function siteSettings(page: PageContent): SiteSettings {
     announcements: (bar?.blocks ?? [])
       .map((b) => ({ text: str(b.settings, "text"), href: str(b.settings, "href") || undefined }))
       .filter((m) => m.text),
+    // A detail that isn't a real number, address or Instagram link is left out, never shown as a broken link.
     contact: {
-      whatsapp: str(contact, "whatsapp"),
-      phone: str(contact, "phone"),
-      email: str(contact, "email"),
-      instagram: str(contact, "instagram"),
+      whatsapp: keep(str(contact, "whatsapp"), isWhatsapp),
+      phone: keep(str(contact, "phone"), isPhone),
+      email: keep(str(contact, "email"), isEmail),
+      instagram: instagramUrl(str(contact, "instagram")) ?? "",
     },
   };
 }

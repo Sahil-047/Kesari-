@@ -13,7 +13,7 @@ export default function WishlistView() {
   if (!pieces.length) {
     return (
       <div className="py-16 text-center">
-        <p className="display text-[2.2rem]">Nothing saved yet.</p>
+        <p className="display text-h3">Nothing saved yet.</p>
         <p className="lede mt-3">Tap the heart on any piece to keep it here.</p>
         <Link href="/shop" className="btn mt-6">
           Shop the collection

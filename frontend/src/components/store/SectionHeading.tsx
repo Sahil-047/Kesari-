@@ -25,7 +25,7 @@ export default function SectionHeading({
     >
       <div className={align === "center" ? "max-w-2xl" : "max-w-2xl"}>
         {eyebrow ? <p className="eyebrow mb-3">{eyebrow}</p> : null}
-        <h2 id={id} className="display text-[2rem] lg:text-[3rem]">
+        <h2 id={id} className="display text-title ">
           {title}
         </h2>
         {children ? <div className="lede mt-4">{children}</div> : null}

@@ -11,6 +11,7 @@ import CustomError from "../../util/helper/customError.js";
 import { bodyOf, paramOf } from "../../util/helper/request.js";
 import { sendCreated, sendNoContent, sendSuccess } from "../../util/helper/response.js";
 import { resolveSlug } from "../../util/helper/slug.js";
+import { assertUnchanged, baseVersionOf } from "../../util/helper/unchanged.js";
 import { idParams } from "../../validator/commonSchema.js";
 import { reorderSchema } from "../../validator/catalogueSchema.js";
 import { revalidateStorefront } from "../storefront/revalidate.js";
@@ -112,6 +113,7 @@ export function crudRouter<T>(opts: CrudOptions<T>): Router {
     wrap(async (req, res) => {
       const id = paramOf(req, "id");
       const existing = (await getOrThrow(id)).toObject() as Doc & Record<string, unknown>;
+      assertUnchanged(baseVersionOf(req), existing.updatedAt as Date | undefined, label.toLowerCase());
       const body = bodyOf<Record<string, unknown>>(req);
       await opts.beforeSave?.(body, id);
       if (body.slug && body.slug !== existing.slug) {
@@ -152,7 +154,9 @@ export function crudRouter<T>(opts: CrudOptions<T>): Router {
     wrap(async (req, res) => {
       const { ids } = bodyOf<{ ids: string[] }>(req);
       await model.bulkWrite(
+        // Moving rows is not an edit: leave updatedAt alone, so open editors don't see a conflict.
         ids.map((id, i) => ({ updateOne: { filter: { _id: id }, update: { $set: { sortOrder: i + 1 } } } })) as never,
+        { timestamps: false },
       );
       revalidateStorefront(...tags);
       sendNoContent(res);

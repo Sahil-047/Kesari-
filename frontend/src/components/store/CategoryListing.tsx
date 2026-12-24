@@ -266,7 +266,7 @@ function Listing({
         </>
       ) : (
         <div className="px-4 py-16 lg:px-5 lg:py-24">
-          <p className="text-[1.75rem] font-medium leading-tight tracking-[-0.02em] text-burgundy">Nothing matches just yet.</p>
+          <p className="text-h4 font-medium leading-tight tracking-[-0.02em] text-burgundy">Nothing matches just yet.</p>
           {activeCount ? (
             <button type="button" onClick={clear} className={`${SOLID} mt-6`}>
               Clear filters
@@ -304,13 +304,13 @@ function Listing({
 }
 
 const BAR =
-  "mb-2 grid min-h-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 bg-ivory px-4 text-[0.9375rem] md:min-h-[5.5rem] lg:min-h-[6.5rem] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-5";
+  "mb-2 grid min-h-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 bg-ivory px-4 text-ui md:min-h-[5.5rem] lg:min-h-[6.5rem] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-5";
 // On a phone the title has its own row, which scrolls away under the header while the tabs stay.
 const BAR_TITLED = "top-[calc(var(--header-offset)-5rem)] md:top-[var(--header-offset)]";
 
 function BarTitle({ children }: { children: string }) {
   return (
-    <h1 className="col-span-2 flex h-20 items-end justify-center text-center text-[2.75rem] md:text-[2.375rem] font-medium leading-[1.1] tracking-[-0.02em] text-burgundy md:col-span-1 md:col-start-2 md:row-start-1 md:h-auto md:items-center lg:text-[3.75rem]">
+    <h1 className="col-span-2 flex h-20 items-end justify-center text-center text-title font-medium leading-[1.1] tracking-[-0.02em] text-burgundy md:col-span-1 md:col-start-2 md:row-start-1 md:h-auto md:items-center ">
       {children}
     </h1>
   );
@@ -325,7 +325,7 @@ export function ListingBarFallback({ title }: { title?: string }) {
 const TAB =
   "-mx-2 px-2 focus-visible:bg-burgundy focus-visible:!text-ivory focus-visible:outline-none inline-flex min-h-11 shrink-0 items-center whitespace-nowrap transition-colors duration-300 hover:text-rose";
 const SOLID =
-  "inline-flex min-h-12 items-center justify-center bg-burgundy px-8 text-[0.9375rem] font-semibold text-ivory transition-colors duration-300 hover:bg-rose";
+  "inline-flex min-h-12 items-center justify-center bg-burgundy px-8 text-ui font-semibold text-ivory transition-colors duration-300 hover:bg-rose";
 
 function Tab({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -338,7 +338,7 @@ function Tab({ active, onClick, children }: { active: boolean; onClick: () => vo
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="mb-9">
-      <legend className="mb-3 text-[0.9375rem] text-ink-muted">{title}</legend>
+      <legend className="mb-3 text-ui text-ink-muted">{title}</legend>
       <div className="flex flex-wrap gap-1.5">{children}</div>
     </fieldset>
   );
@@ -350,7 +350,7 @@ function Choice({ active, onClick, children }: { active: boolean; onClick: () =>
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`min-h-11 px-4 text-[0.9375rem] transition-colors duration-300 ${
+      className={`min-h-11 px-4 text-ui transition-colors duration-300 ${
         active ? "bg-burgundy text-ivory" : "bg-champagne/45 text-ink hover:bg-champagne"
       }`}
     >
@@ -389,7 +389,7 @@ function FilterPanel({
     >
       <div className="flex max-h-[85svh] flex-col lg:h-full lg:max-h-none">
         <div className="flex items-center justify-between pb-6 pl-5 pr-3 pt-4 lg:pl-7 lg:pr-5 lg:pt-6">
-          <p className="text-[1.5rem] font-medium tracking-[-0.02em] text-burgundy">Filter and sort</p>
+          <p className="text-h4 font-medium tracking-[-0.02em] text-burgundy">Filter and sort</p>
           <button type="button" onClick={onClose} className="grid h-11 w-11 place-items-center hover:text-rose" aria-label="Close filters">
             <CloseIcon />
           </button>
@@ -397,7 +397,7 @@ function FilterPanel({
         <div className="flex-1 overflow-y-auto px-5 lg:px-7">{children}</div>
         <div className="flex gap-1.5 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 lg:px-7 lg:pb-7">
           {activeCount ? (
-            <button type="button" onClick={onClear} className="min-h-12 flex-1 bg-champagne/45 text-[0.9375rem] transition-colors duration-300 hover:bg-champagne">
+            <button type="button" onClick={onClear} className="min-h-12 flex-1 bg-champagne/45 text-ui transition-colors duration-300 hover:bg-champagne">
               Clear
             </button>
           ) : null}

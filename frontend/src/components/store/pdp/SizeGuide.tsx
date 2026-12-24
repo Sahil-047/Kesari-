@@ -40,19 +40,19 @@ export default function SizeGuide({ menswear, onClose }: { menswear: boolean; on
     >
       <div className="p-6 sm:p-8">
         <div className="flex items-start justify-between">
-          <h2 id="size-guide-title" className="text-[2.25rem] font-medium leading-tight tracking-[-0.02em] text-burgundy">
+          <h2 id="size-guide-title" className="text-h3 font-medium leading-tight tracking-[-0.02em] text-burgundy">
             Size guide
           </h2>
           <button type="button" onClick={onClose} className="-mr-3 -mt-2 grid h-11 w-11 place-items-center hover:text-rose" aria-label="Close size guide">
             <CloseIcon />
           </button>
         </div>
-        <table className="mt-6 w-full text-left text-[1rem] tabular-nums">
+        <table className="mt-6 w-full text-left text-body tabular-nums">
           <caption className="sr-only">Body measurements in inches</caption>
           <thead>
             <tr>
               {head.map((h) => (
-                <th key={h} scope="col" className="px-4 pb-3 text-[0.9375rem] font-normal text-ink-muted">
+                <th key={h} scope="col" className="px-4 pb-3 text-ui font-normal text-ink-muted">
                   {h}
                 </th>
               ))}
@@ -73,7 +73,7 @@ export default function SizeGuide({ menswear, onClose }: { menswear: boolean; on
             ))}
           </tbody>
         </table>
-        <p className="mt-5 text-[0.9375rem] leading-relaxed text-ink-muted">
+        <p className="mt-5 text-ui leading-relaxed text-ink-muted">
           Body measurements in inches, indicative. Every piece is finished by hand, so the atelier confirms your
           measurements before cutting. Between sizes, or outside this range, choose Custom size.
         </p>

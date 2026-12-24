@@ -10,6 +10,7 @@ const userSchema = new Schema<IUser>(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: Object.values(RoleEnum), default: RoleEnum.EDITOR, required: true },
     isActive: { type: Boolean, default: true },
+    sessionVersion: { type: Number, default: 0 },
     lastLoginAt: { type: Date },
   },
   {
@@ -20,6 +21,7 @@ const userSchema = new Schema<IUser>(
       transform: (doc: unknown, ret: Record<string, unknown>) => {
         baseSchemaOptions.toJSON.transform(doc, ret);
         delete ret.passwordHash;
+        delete ret.sessionVersion;
         return ret;
       },
     },

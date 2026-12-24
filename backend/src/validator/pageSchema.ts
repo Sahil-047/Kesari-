@@ -14,6 +14,40 @@ function hasUnsafeKey(value: unknown): boolean {
   return false;
 }
 
+/* Contact details (the "contact" section of the site page): same rules as the Studio's lib/contact.ts. */
+const digitsOf = (v: string) => v.replace(/\D/g, "");
+const phoneLike = (v: string) => /^\+?[\d\s()-]+$/.test(v.trim());
+const CONTACT_RULES: Record<string, [(v: string) => boolean, string]> = {
+  whatsapp: [(v) => phoneLike(v) && digitsOf(v).length >= 10 && digitsOf(v).length <= 15, "Enter the WhatsApp number with country code"],
+  phone: [(v) => phoneLike(v) && digitsOf(v).length >= 7 && digitsOf(v).length <= 15, "Enter a valid phone number"],
+  email: [(v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()), "Enter a valid email address"],
+  instagram: [
+    (v) => {
+      const t = v.trim();
+      if (/^@[A-Za-z0-9._]{1,30}$/.test(t)) return true;
+      try {
+        const url = new URL(/^(www\.)?instagram\.com\//i.test(t) ? `https://${t}` : t);
+        return url.protocol === "https:" && /(^|\.)instagram\.com$/i.test(url.hostname);
+      } catch {
+        return false;
+      }
+    },
+    "Enter the Instagram page link or @handle",
+  ],
+};
+
+/** The first contact detail that is not a usable number, address or link. */
+function contactProblem(sections: { type?: string; settings?: Record<string, unknown> }[] = []) {
+  for (const section of sections) {
+    if (section.type !== "contact") continue;
+    for (const [field, [ok, message]] of Object.entries(CONTACT_RULES)) {
+      const value = section.settings?.[field];
+      if (typeof value === "string" && value.trim() && !ok(value)) return `Contact details: ${message}.`;
+    }
+  }
+  return null;
+}
+
 const id = () => yup.string().trim().matches(/^[a-z0-9_-]{1,40}$/i, "Invalid id").required();
 const type = () => yup.string().trim().matches(/^[a-z][a-z0-9-]{1,40}$/, "Invalid type").required();
 
@@ -50,7 +84,11 @@ export const saveDraftSchema = yup.object({
         .optional(),
     })
     .required()
-    .test("size", "Page content is too large", (c) => JSON.stringify(c).length <= MAX_CONTENT_BYTES),
+    .test("size", "Page content is too large", (c) => JSON.stringify(c).length <= MAX_CONTENT_BYTES)
+    .test("contact", (c, ctx) => {
+      const problem = contactProblem(c?.sections);
+      return problem ? ctx.createError({ message: problem }) : true;
+    }),
 });
 
 export type SaveDraftInput = yup.InferType<typeof saveDraftSchema>;

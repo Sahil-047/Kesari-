@@ -32,7 +32,7 @@ export default function Calendar({ now, value, onChange }: { now: string; value:
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between">
-        <p aria-live="polite" className="text-[1.5rem] font-medium tracking-[-0.02em] text-burgundy lg:text-[1.75rem]">
+        <p aria-live="polite" className="text-h4 font-medium tracking-[-0.02em] text-burgundy ">
           {month ? monthName(`${month}-01`) : " "}
         </p>
         <div className="-mr-2 flex">
@@ -45,7 +45,7 @@ export default function Calendar({ now, value, onChange }: { now: string; value:
         </div>
       </div>
 
-      <div aria-hidden className="mt-5 grid grid-cols-7 text-center text-[0.8125rem] text-ink-muted">
+      <div aria-hidden className="mt-5 grid grid-cols-7 text-center text-fine text-ink-muted">
         {WEEK.map((d) => (
           <span key={d}>{d}</span>
         ))}
@@ -63,7 +63,7 @@ export default function Calendar({ now, value, onChange }: { now: string; value:
                   aria-label={dayName(day)}
                   aria-pressed={day === value}
                   onClick={() => onChange(day)}
-                  className={`grid h-11 w-11 place-items-center place-self-center rounded-full text-[1.0625rem] transition-colors duration-300 lg:h-12 lg:w-12 ${
+                  className={`grid h-11 w-11 place-items-center place-self-center rounded-full text-body transition-colors duration-300 lg:h-12 lg:w-12 ${
                     day === value ? "bg-burgundy text-ivory" : "text-ink hover:bg-ivory disabled:pointer-events-none disabled:text-ink/30"
                   }`}
                 >

@@ -83,7 +83,7 @@ export default function AnnouncementBar() {
           <p
             key={n}
             aria-hidden={n !== i}
-            className="flex h-full w-full items-center justify-center px-4 text-center text-[0.8125rem]"
+            className="flex h-full w-full items-center justify-center px-4 text-center text-fine"
           >
             {m.href ? (
               m.href === "#country" ? (

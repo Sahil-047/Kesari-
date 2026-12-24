@@ -32,7 +32,7 @@ export default function Photo({ src, alt, sizes, priority, className = "", posit
         className={`absolute inset-0 grid place-items-center bg-champagne ${className}`}
       >
         {label ? (
-          <span className="px-4 text-center font-serif text-lg italic text-burgundy/50">{label}</span>
+          <span className="px-4 text-center font-serif text-lead italic text-burgundy/50">{label}</span>
         ) : null}
       </div>
     );

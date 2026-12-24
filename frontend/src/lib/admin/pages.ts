@@ -2,7 +2,14 @@ import type { MediaRef } from "@/lib/admin/catalogue";
 import type { PageContent, Section } from "@/lib/cms/sections";
 
 /** What the API returns for one page in the CMS. */
-export type EditorView = { draft: PageContent | null; published: PageContent | null; publishedAt: string | null; hasUnpublishedChanges: boolean };
+export type EditorView = {
+  draft: PageContent | null;
+  published: PageContent | null;
+  publishedAt: string | null;
+  /** Last save; sent back with the next one so a save by someone else in between is refused. */
+  updatedAt: string | null;
+  hasUnpublishedChanges: boolean;
+};
 
 /** Only section-based content; anything else (e.g. from the previous CMS) counts as unsaved. */
 export const asContent = (c: unknown): PageContent | null =>

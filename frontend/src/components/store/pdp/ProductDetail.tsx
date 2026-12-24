@@ -19,18 +19,18 @@ import SizeGuide from "./SizeGuide";
 
 const SIZES: Size[] = ["XS", "S", "M", "L", "XL"];
 
-const LEGEND = "text-[0.9375rem] text-ink-muted";
+const LEGEND = "text-ui text-ink-muted";
 /** A size or an option: filled when chosen. */
 const pick = (on: boolean) =>
-  `grid min-h-12 cursor-pointer place-items-center px-4 text-[1rem] transition-colors duration-300 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-burgundy ${
+  `grid min-h-12 cursor-pointer place-items-center px-4 text-body transition-colors duration-300 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-burgundy ${
     on ? "bg-burgundy text-ivory" : "bg-champagne/45 hover:bg-champagne"
   }`;
 
 function Fold({ title, children }: { title: string; children: ReactNode }) {
   return (
     <details className="acc bg-champagne/45">
-      <summary className="px-4 text-[1rem] text-ink lg:px-5">{title}</summary>
-      <div className="grid gap-2 px-4 pb-5 text-[1rem] leading-relaxed text-ink-muted lg:px-5">{children}</div>
+      <summary className="px-4 text-body text-ink lg:px-5">{title}</summary>
+      <div className="grid gap-2 px-4 pb-5 text-body leading-relaxed text-ink-muted lg:px-5">{children}</div>
     </details>
   );
 }
@@ -47,7 +47,7 @@ function ProductDetailsAccordion({ details }: { details: string[] }) {
 
   return (
     <Fold title="Product details">
-      <div className="grid gap-4 rounded-lg border border-hairline bg-ivory p-4 text-[0.9375rem] leading-relaxed text-ink">
+      <div className="grid gap-4 rounded-lg border border-hairline bg-ivory p-4 text-ui leading-relaxed text-ink">
         {specifications.length ? (
           <dl className="grid gap-2.5">
             {specifications.map(({ detail, label, value }) => (
@@ -60,7 +60,7 @@ function ProductDetailsAccordion({ details }: { details: string[] }) {
         ) : null}
         {care.length ? (
           <div className={`grid gap-2 ${specifications.length ? "border-t border-hairline pt-4" : ""}`}>
-            <h2 className="text-[0.8125rem] font-medium uppercase tracking-wide">Care instructions</h2>
+            <h2 className="text-fine font-medium uppercase tracking-wide">Care instructions</h2>
             {care.map(({ detail, value }) => <p key={detail}>{value}</p>)}
           </div>
         ) : null}
@@ -149,7 +149,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
           className="follow-header self-start px-4 pt-7 lg:sticky lg:top-[min(var(--header-offset),calc(100svh-var(--panel-h,0px)))] lg:px-10 lg:pb-8 lg:pt-8 xl:px-14"
         >
           {category || collection ? (
-            <nav aria-label="Breadcrumb" className="flex flex-wrap items-baseline gap-x-1.5 text-[0.8125rem] font-medium uppercase tracking-wide text-ink-muted">
+            <nav aria-label="Breadcrumb" className="flex flex-wrap items-baseline gap-x-1.5 text-fine font-medium uppercase tracking-wide text-ink-muted">
               {category ? (
                 <Link href={`/shop/${piece.category}`} className="transition-colors duration-300 hover:text-rose">
                   {category.label}
@@ -164,7 +164,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             </nav>
           ) : null}
           <div className="mt-3 flex items-start justify-between gap-4">
-            <h1 className="min-w-0 text-balance text-[2rem] font-medium leading-tight tracking-[-0.025em] text-ink">{piece.name}</h1>
+            <h1 className="min-w-0 text-balance text-h3 font-medium leading-tight tracking-[-0.025em] text-ink">{piece.name}</h1>
             <button
               type="button"
               onClick={() => toggleWishlist(piece.slug)}
@@ -175,12 +175,12 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
               <HeartIcon filled={saved} className="h-6 w-6" />
             </button>
           </div>
-          <p className="mt-2 text-[1.5rem] font-medium tabular-nums text-ink">{price(total)}</p>
-          {region.currency !== "INR" ? <p className="mt-1 text-[0.875rem] text-ink-muted">You will be billed in Indian rupees.</p> : null}
+          <p className="mt-2 text-h4 font-medium tabular-nums text-ink">{price(total)}</p>
+          {region.currency !== "INR" ? <p className="mt-1 text-meta text-ink-muted">You will be billed in Indian rupees.</p> : null}
           <AvailabilityLabel status={piece.status} />
 
           {paragraphs.length ? (
-            <div className="mt-5 grid gap-4 text-[1rem] font-normal leading-relaxed text-ink">
+            <div className="mt-5 grid gap-4 text-body font-normal leading-relaxed text-ink">
               {paragraphs.map((paragraph, index) => (
                 <p key={index}>{paragraph}</p>
               ))}
@@ -188,7 +188,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
           ) : null}
 
           {piece.status ? (
-            <p className="mt-8 flex items-start gap-2.5 text-[1rem] font-medium leading-snug text-ink">
+            <p className="mt-8 flex items-start gap-2.5 text-body font-medium leading-snug text-ink">
               <ClockIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
               <span>
                 {ready
@@ -238,7 +238,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
               ) : null}
             </div>
             {size === "Custom" ? (
-              <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-muted">
+              <p className="mt-3 text-ui leading-relaxed text-ink-muted">
                 Enquire about custom sizing to arrange a video measurement appointment.
               </p>
             ) : null}
@@ -249,7 +249,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
               <legend className={`mb-2.5 ${LEGEND}`}>Add to the look</legend>
               <div className="grid gap-1.5">
                 {piece.addOns.map((a) => (
-                  <label key={a.id} className="flex min-h-12 cursor-pointer items-center gap-3 bg-champagne/45 px-4 text-[1rem] transition-colors duration-300 hover:bg-champagne">
+                  <label key={a.id} className="flex min-h-12 cursor-pointer items-center gap-3 bg-champagne/45 px-4 text-body transition-colors duration-300 hover:bg-champagne">
                     <input
                       type="checkbox"
                       checked={addOns.includes(a.id)}

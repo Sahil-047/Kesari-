@@ -88,6 +88,9 @@ export type ApiOrderItem = {
   slug?: string;
   name: string;
   image?: string;
+  /** Chosen in the shop's bag. */
+  size?: string;
+  option?: string;
   priceInr: number;
   quantity: number;
 };

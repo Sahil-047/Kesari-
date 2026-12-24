@@ -182,7 +182,7 @@ export default function Header() {
                       onFocus={(e) => e.currentTarget.matches(":focus-visible") && show(s)}
                       aria-expanded={s.columns ? open?.label === s.label : undefined}
                       aria-haspopup={s.columns ? "true" : undefined}
-                      className={`relative inline-flex min-h-11 items-center text-[0.875rem] transition-colors 2xl:text-[0.9375rem] hover:text-rose ${
+                      className={`relative inline-flex min-h-11 items-center text-ui transition-colors hover:text-rose ${
                         lit(s) ? "text-burgundy" : "text-ink"
                       }`}
                     >
@@ -209,7 +209,7 @@ export default function Header() {
           <div className="flex items-center justify-end gap-1 lg:gap-2" onPointerEnter={(e) => hoverShow(e, null)}>
             <Link
               href="/appointments"
-              className="mr-2 hidden min-h-11 items-center text-[0.875rem] text-burgundy 2xl:text-[0.9375rem] hover:text-rose lg:inline-flex"
+              className="mr-2 hidden min-h-11 items-center text-ui text-burgundy hover:text-rose lg:inline-flex"
             >
               Book Appointment
             </Link>
@@ -270,7 +270,7 @@ export default function Header() {
                       <li key={l.href + l.label}>
                         <Link
                           href={l.href}
-                          className="inline-flex min-h-9 items-center text-[1.0625rem] text-ink transition-[color,transform] duration-300 ease-out hover:translate-x-1 hover:text-rose"
+                          className="inline-flex min-h-9 items-center text-body text-ink transition-[color,transform] duration-300 ease-out hover:translate-x-1 hover:text-rose"
                         >
                           {l.label}
                         </Link>
@@ -285,7 +285,7 @@ export default function Header() {
                     <Photo src={panel.feature.image} alt="" sizes="25vw" label={panel.feature.title} />
                   </div>
                   <p className="eyebrow mt-3">{panel.feature.eyebrow}</p>
-                  <p className="text-[1.0625rem] text-burgundy group-hover:text-rose">{panel.feature.title}</p>
+                  <p className="text-body text-burgundy group-hover:text-rose">{panel.feature.title}</p>
                 </Link>
               ) : null}
             </div>

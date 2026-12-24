@@ -67,7 +67,7 @@ export default function MenuDrawer({ onClose }: { onClose: () => void }) {
               <li key={s.label} className="border-b border-hairline">
                 {s.columns && s.label !== "Weddings" && s.label !== "World of Kesari" ? (
                   <details className="acc">
-                    <summary className="text-[1.25rem] text-burgundy">{s.label}</summary>
+                    <summary className="text-lead text-burgundy">{s.label}</summary>
                     <div className="space-y-5 pb-5">
                       {s.columns.map((col) => (
                         <div key={col.title}>
@@ -78,7 +78,7 @@ export default function MenuDrawer({ onClose }: { onClose: () => void }) {
                                 <Link
                                   href={l.href}
                                   onClick={onClose}
-                                  className="flex min-h-11 items-center text-[0.98rem] text-ink hover:text-rose"
+                                  className="flex min-h-11 items-center text-body text-ink hover:text-rose"
                                 >
                                   {l.label}
                                 </Link>
@@ -93,7 +93,7 @@ export default function MenuDrawer({ onClose }: { onClose: () => void }) {
                   <Link
                     href={s.href}
                     onClick={onClose}
-                    className="flex min-h-[3.25rem] items-center text-[1.25rem] text-burgundy hover:text-rose"
+                    className="flex min-h-[3.25rem] items-center text-lead text-burgundy hover:text-rose"
                   >
                     {s.label}
                   </Link>
@@ -108,7 +108,7 @@ export default function MenuDrawer({ onClose }: { onClose: () => void }) {
             Book Appointment
           </Link>
           <div className="flex items-center justify-between">
-            <Link href="/wishlist" onClick={onClose} className="-ml-1 inline-flex min-h-11 items-center gap-2 px-1 text-[0.75rem] text-ink-muted transition-colors hover:text-rose">
+            <Link href="/wishlist" onClick={onClose} className="-ml-1 inline-flex min-h-11 items-center gap-2 px-1 text-fine text-ink-muted transition-colors hover:text-rose">
               <HeartIcon className="h-5 w-5 text-burgundy" />
               Your wishlist
             </Link>

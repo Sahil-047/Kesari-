@@ -18,7 +18,7 @@ import {
   TeamOutlined,
 } from "@ant-design/icons";
 import logoDark from "@/assets/brand/kesari-logo.png";
-import { api } from "@/lib/api/client";
+import { api, API_WRITE_EVENT } from "@/lib/api/client";
 import {
   Avatar,
   Badge,
@@ -108,23 +108,38 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     setMobileOpen(false);
   }, [pathname]);
 
+  // Counts refresh on every screen change, when the tab comes back into view and after
+  // any change to orders or enquiries, so new requests show up without a reload.
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
+    let latest = 0;
     const count = (path: string, status: string) =>
       api
         .list(path, { status, limit: 1 })
         .then((r) => r.meta.total)
-        .catch(() => 0);
-    Promise.all([count("/admin/enquiries", "new"), count("/admin/orders", "pending")]).then(
-      ([enquiries, orders]) => {
-        if (!cancelled) setBadges({ enquiries, orders });
-      },
-    );
+        .catch(() => null);
+    const refresh = () => {
+      const run = ++latest;
+      void Promise.all([count("/admin/enquiries", "new"), count("/admin/orders", "pending")]).then(([enquiries, orders]) => {
+        if (cancelled || run !== latest) return;
+        setBadges((b) => ({ enquiries: enquiries ?? b.enquiries, orders: orders ?? b.orders }));
+      });
+    };
+    const onWrite = (e: Event) => {
+      const path = String((e as CustomEvent<string>).detail ?? "");
+      if (/\/(orders|enquiries)\b/.test(path)) refresh();
+    };
+    const onVisible = () => document.visibilityState === "visible" && refresh();
+    refresh();
+    window.addEventListener(API_WRITE_EVENT, onWrite);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
+      window.removeEventListener(API_WRITE_EVENT, onWrite);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [user]);
+  }, [user, pathname]);
 
   const menuCollapsed = isMobile ? false : collapsed;
 

@@ -15,7 +15,7 @@ function Contents() {
         {policySections.map(({ id, title }, index) => (
           <li key={id}>
             <a href={`#${id}`} className="flex min-h-12 items-baseline gap-4 py-3 leading-snug hover:text-burgundy">
-              <span aria-hidden className="text-sm tabular-nums text-gold-deep">0{index + 1}</span>
+              <span aria-hidden className="text-meta tabular-nums text-gold-deep">0{index + 1}</span>
               {title}
             </a>
           </li>
@@ -30,7 +30,7 @@ export default function PoliciesPage() {
     <div className="container-x max-w-6xl pb-20 lg:pb-28">
       <header id="policies" className="scroll-mt-28 py-10 text-center lg:py-16">
         <p className="eyebrow">Kesari by Bhumika Patel</p>
-        <h1 className="display mt-3 text-[2.6rem] lg:text-[3.6rem]">Website Policies</h1>
+        <h1 className="display mt-3 text-title ">Website Policies</h1>
         <p className="lede mx-auto mt-3 max-w-xl">
           A guide to caring for your ensemble and understanding our shipping, exchange, fitting and international order policies.
         </p>
@@ -41,17 +41,17 @@ export default function PoliciesPage() {
           <Contents />
         </aside>
         <details className="acc border-t border-gold/40 lg:hidden">
-          <summary className="text-lg font-semibold text-burgundy">On this page</summary>
+          <summary className="text-lead font-semibold text-burgundy">On this page</summary>
           <Contents />
         </details>
         <div className="min-w-0">
           {policySections.map(({ id, title }, index) => (
             <section key={id} id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28 border-t border-gold/40 py-8 lg:py-10">
-              <h2 id={`${id}-title`} className="display text-[2rem] lg:text-[2.4rem]">{index + 1}. {title}</h2>
-              <div className="text-[1.0625rem] leading-relaxed text-ink-muted">
+              <h2 id={`${id}-title`} className="display text-h3 ">{index + 1}. {title}</h2>
+              <div className="text-body leading-relaxed text-ink-muted">
                 {policies[id].map((block, i) => {
                   if (typeof block === "string") return <p key={i} className="mt-4">{block}</p>;
-                  if ("heading" in block) return <h3 key={i} className="mt-7 text-xl font-semibold text-ink">{block.heading}</h3>;
+                  if ("heading" in block) return <h3 key={i} className="mt-7 text-lead font-semibold text-ink">{block.heading}</h3>;
                   return (
                     <ul key={i} className="mt-3 list-disc space-y-2 pl-5 marker:text-gold-deep">
                       {block.list.map((text) => <li key={text} className="pl-1">{text}</li>)}

@@ -9,6 +9,7 @@ import { errorHandler, notFound } from "./middleware/errorHandler.js";
 import { requestContext } from "./middleware/requestContext.js";
 import router from "./routes/index.js";
 import { imgRouter } from "./routes/media/index.js";
+import { SESSION_TOKEN_HEADER } from "./util/helper/jwt.js";
 
 /** Builds the Express app. Free of side effects so it can be tested. */
 export function createApp() {
@@ -24,7 +25,9 @@ export function createApp() {
 
   // Media proxy URLs are loaded as <img>/<video> from the storefront origin.
   app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
-  app.use(cors({ origin: config.commonConfig.corsOrigins, credentials: true }));
+  app.use(
+    cors({ origin: config.commonConfig.corsOrigins, credentials: true, exposedHeaders: [SESSION_TOKEN_HEADER] }),
+  );
   app.use(express.json({ limit: "1mb" }));
 
   app.get("/health", (_req, res) => {
