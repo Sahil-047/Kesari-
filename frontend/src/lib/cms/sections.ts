@@ -67,6 +67,8 @@ export type SectionDef = {
   single?: boolean;
   /** Always on its page, in its place: it is never added, moved or hidden, only its words change. */
   fixed?: boolean;
+  /** Settings of the blocks a newly added section begins with. */
+  starts?: Record<string, unknown>[];
 };
 
 export type Block = { id: string; type: string; settings: Record<string, unknown> };
@@ -137,6 +139,8 @@ const film = (name: string, label: string, extra?: Extra): FieldDef => ({ name, 
 const product: FieldDef = { name: "product", label: "Product", type: "product" };
 const MORE = { more: true } as const;
 const STORE_PAGES: PageSlug[] = ["home", "weddings"];
+/** What the home page may have but a wedding page has no use for. */
+const HOME: PageSlug[] = ["home"];
 /** Product listings with one fixed section: the video above the pieces. */
 const VIDEO_PAGES: PageSlug[] = ["shop", "new-arrivals"];
 
@@ -183,11 +187,116 @@ export const SECTIONS: SectionDef[] = [
       text("instagram", "Instagram link", { check: contactChecks.instagram }),
     ],
   },
+  /* Weddings: made for two, so each of these starts with the bride's side and the groom's. */
+  {
+    type: "wedding-opening",
+    label: "Bride and groom",
+    description: "The bride on one half of the screen, the groom on the other",
+    pages: ["weddings"],
+    fields: [text("title", "Heading below the photos"), area("body", "Text")],
+    block: {
+      type: "side",
+      label: "Side",
+      fields: [
+        text("side", "Name on the photo"),
+        image("image", "Photo"),
+        film("video", "Video", MORE),
+        text("buttonLabel", "Button text"),
+        link("buttonHref", "Button goes to"),
+      ],
+    },
+    maxBlocks: 2,
+    starts: [
+      { side: "The bride", buttonHref: "/shop/womenswear" },
+      { side: "The groom", buttonHref: "/shop/menswear" },
+    ],
+  },
+  {
+    type: "wedding-ceremony",
+    label: "Ceremony",
+    description: "One day of the wedding, with her outfit beside his",
+    pages: ["weddings"],
+    fields: [
+      text("title", "Name of the ceremony"),
+      text("eyebrow", "Small line above"),
+      area("body", "Text"),
+      {
+        name: "layout",
+        label: "Where the words go",
+        type: "select",
+        options: [
+          { value: "between", label: "Between the photos" },
+          { value: "above", label: "Above the photos" },
+        ],
+        initial: "between",
+      },
+      {
+        name: "tone",
+        label: "Colour behind the words",
+        type: "select",
+        options: [
+          { value: "champagne", label: "Champagne" },
+          { value: "burgundy", label: "Burgundy" },
+          { value: "plain", label: "None" },
+        ],
+        initial: "champagne",
+      },
+    ],
+    block: {
+      type: "outfit",
+      label: "Outfit",
+      fields: [
+        text("side", "Who wears it"),
+        product,
+        image("image", "Photo", { from: "image" }),
+        text("name", "Name on the photo", { from: "name" }),
+        link("href", "Photo goes to", { from: "link" }),
+      ],
+    },
+    maxBlocks: 4,
+    starts: [{ side: "The bride" }, { side: "The groom" }],
+  },
+  {
+    type: "wedding-outfits",
+    label: "Wedding outfits",
+    description: "Her outfits and his, with buttons to see one side",
+    pages: ["weddings"],
+    fields: [
+      text("title", "Heading"),
+      text("eyebrow", "Small line above heading"),
+      { name: "bride", label: "Her outfits", type: "products", initial: [] },
+      { name: "groom", label: "His outfits", type: "products", initial: [] },
+      text("allLabel", "Button for everything", { initial: "All" }),
+      text("brideLabel", "Button for her outfits", { initial: "The bride" }),
+      text("groomLabel", "Button for his outfits", { initial: "The groom" }),
+      text("linkLabel", "Button below the outfits", MORE),
+      link("linkHref", "That button goes to", MORE),
+    ],
+  },
+  {
+    type: "wedding-consultation",
+    label: "Book for both",
+    description: "The couple’s photo, a button for each of them and the steps",
+    pages: ["weddings"],
+    single: true,
+    fields: [
+      text("title", "Heading"),
+      text("eyebrow", "Small line above heading"),
+      area("body", "Text"),
+      image("image", "Photo"),
+      text("brideLabel", "Her button", { initial: "Book for the bride" }),
+      link("brideHref", "Her button goes to", { initial: "/appointments?occasion=Bridal", ...MORE }),
+      text("groomLabel", "His button", { initial: "Book for the groom" }),
+      link("groomHref", "His button goes to", { initial: "/appointments?occasion=Groom", ...MORE }),
+    ],
+    block: { type: "step", label: "Step", fields: [text("title", "Step"), text("line", "What happens")] },
+    maxBlocks: 6,
+  },
   {
     type: "hero",
     label: "Main banner",
     description: "Photo and video side by side, with a heading and button",
-    pages: STORE_PAGES,
+    pages: HOME,
     fields: [
       product,
       image("image", "Photo", { from: "image" }),
@@ -223,7 +332,7 @@ export const SECTIONS: SectionDef[] = [
     type: "categories",
     label: "Shop by category",
     description: "Lehengas, sarees and your other categories",
-    pages: STORE_PAGES,
+    pages: HOME,
     fields: [text("title", "Heading"), text("eyebrow", "Small line above heading")],
     block: {
       type: "tile",
@@ -251,7 +360,7 @@ export const SECTIONS: SectionDef[] = [
     type: "product-rail",
     label: "Product showcase",
     description: "Outfits you choose, new arrivals or a category",
-    pages: STORE_PAGES,
+    pages: HOME,
     fields: [
       { name: "source", label: "What to show", type: "select", options: SOURCE_OPTIONS, initial: "chosen" },
       { name: "products", label: "Products", type: "products", initial: [], showIf: { field: "source", in: ["chosen"] } },
@@ -267,7 +376,7 @@ export const SECTIONS: SectionDef[] = [
     type: "bridal-journey",
     label: "Bridal highlight",
     description: "Bridal photo beside a heading, with steps if you want",
-    pages: STORE_PAGES,
+    pages: HOME,
     fields: [
       product,
       image("image", "Photo", { from: "image" }),
@@ -319,7 +428,7 @@ export const SECTIONS: SectionDef[] = [
     type: "world",
     label: "Designer’s story",
     description: "The designer’s photo, quote and story",
-    pages: STORE_PAGES,
+    pages: HOME,
     fields: [
       image("portrait", "Designer’s photo"),
       text("quote", "Quote"),
@@ -335,7 +444,7 @@ export const SECTIONS: SectionDef[] = [
     type: "craftsmanship",
     label: "Our handwork",
     description: "Close-ups of your embroidery and handwork",
-    pages: STORE_PAGES,
+    pages: HOME,
     fields: [text("title", "Heading"), text("eyebrow", "Small line above heading"), area("intro", "Text")],
     block: { type: "close-up", label: "Close-up", fields: [image("image", "Photo"), text("name", "Name"), area("line", "Text")] },
     maxBlocks: 8,
@@ -344,7 +453,7 @@ export const SECTIONS: SectionDef[] = [
     type: "cta",
     label: "Message with button",
     description: "A short message and one button, no photo",
-    pages: ["home"],
+    pages: HOME,
     fields: [text("title", "Heading"), text("eyebrow", "Small line above heading"), area("body", "Text"), text("buttonLabel", "Button text"), link("buttonHref", "Button goes to")],
   },
   {
@@ -437,7 +546,7 @@ export const PAGES: { slug: PageSlug; title: string; path: string | null; descri
   { slug: "home", title: "Home", path: "/", description: "The first page customers see" },
   { slug: "shop", title: "Shop", path: "/shop", description: "The video above all your products" },
   { slug: "new-arrivals", title: "New arrivals", path: "/whats-new", description: "The video above your newest products" },
-  { slug: "weddings", title: "Weddings", path: "/weddings", description: "Bridal outfits and appointments" },
+  { slug: "weddings", title: "Weddings", path: "/weddings", description: "The bride, the groom and every ceremony" },
   { slug: "world-of-kesari", title: "World of Kesari", path: "/world-of-kesari", description: "The words on your story page" },
   { slug: "site", title: "Contact and top message", path: null, description: "Shown on every page of the site" },
 ];
@@ -474,23 +583,34 @@ export function worldSections(saved: Section[]): Section[] {
   );
 }
 
-/**
- * What the editor opens for a page nobody has saved. Shop, New arrivals and
- * World of Kesari have fixed sections, so they are already there to fill in.
- */
-export const startingPage = (slug: PageSlug): PageContent =>
-  VIDEO_PAGES.includes(slug) ? VIDEO_START : slug === "world-of-kesari" ? { sections: worldSections([]) } : EMPTY_PAGE;
+/** A photo of the library by its camera number ("dsc05125"), or null when the library has none. */
+export type FindPhoto = (frame: string) => MediaValue;
 
 /**
- * A saved page as the editor shows it. World of Kesari always has its four
- * texts. Weddings always has its video at the top, ready to fill in, and no
- * longer has a "Message with button".
+ * The page as it is before anybody works on it, for the site and the editor
+ * alike. Shop, New arrivals and World of Kesari have fixed sections, so they
+ * are already there to fill in; Weddings has a whole first design to change.
  */
-export function editablePage(slug: PageSlug, draft: PageContent | null): PageContent | null {
+export const startingPage = (slug: PageSlug, photo: FindPhoto = () => null): PageContent =>
+  VIDEO_PAGES.includes(slug)
+    ? VIDEO_START
+    : slug === "world-of-kesari"
+      ? { sections: worldSections([]) }
+      : slug === "weddings"
+        ? { sections: weddingStart(photo) }
+        : EMPTY_PAGE;
+
+/**
+ * A saved page as the site and the editor show it. World of Kesari always has
+ * its four texts. A Weddings page with nothing on it shows its first design
+ * (`start`), and it no longer has a "Message with button".
+ */
+export function editablePage(slug: PageSlug, draft: PageContent | null, start: PageContent): PageContent | null {
   if (draft && slug === "world-of-kesari") return { ...draft, sections: worldSections(draft.sections) };
   if (!draft || slug !== "weddings") return draft;
   const sections = draft.sections.filter((s) => s.type !== "cta");
-  return { ...draft, sections: sections.some((s) => s.type === "video-banner") ? sections : [...VIDEO_START.sections, ...sections] };
+  const empty = sections.every((s) => s.type === "video-banner" && !mediaUrl(s.settings, "video") && !mediaUrl(s.settings, "image"));
+  return { ...draft, sections: empty ? start.sections : sections };
 }
 
 /** A fresh section with empty settings, for "Add section". */
@@ -498,7 +618,8 @@ export function newSection(type: string): Section {
   const id = `${type}-${Math.random().toString(36).slice(2, 8)}`;
   const def = SECTION_BY_TYPE.get(type);
   const settings = Object.fromEntries((def?.fields ?? []).map((f) => [f.name, f.initial !== undefined ? f.initial : f.type === "number" ? 0 : f.type === "boolean" ? false : f.type === "image" || f.type === "video" ? null : ""]));
-  return { id, type, enabled: true, settings, blocks: [] };
+  const section: Section = { id, type, enabled: true, settings, blocks: [] };
+  return { ...section, blocks: (def?.starts ?? []).map((s) => newBlock(section, s)) };
 }
 
 export function newBlock(section: Section, settings: Record<string, unknown> = {}): Block {
@@ -513,6 +634,76 @@ export function copySection(section: Section): Section {
 }
 
 const VIDEO_START: PageContent = { sections: [{ id: "video-banner", type: "video-banner", enabled: true, settings: { video: null, image: null, focus: "middle" }, blocks: [] }] };
+
+/** The Weddings page's first design: the couple, three ceremonies, the outfits of both, and the consultation. */
+function weddingStart(photo: FindPhoto): Section[] {
+  const section = (id: string, type: string, settings: Record<string, unknown>, blocks: Record<string, unknown>[] = []): Section => ({
+    id,
+    type,
+    enabled: true,
+    settings,
+    blocks: blocks.map((b, i) => ({ id: `${id}-${i + 1}`, type: SECTION_BY_TYPE.get(type)?.block?.type ?? "block", settings: b })),
+  });
+  /** A photo framed on the people in it, so a half screen and a phone both keep them whole. */
+  const framed = (frame: string, crop: Crop): MediaValue => {
+    const found = photo(frame);
+    return found && { ...found, crop };
+  };
+  return [
+    section(
+      "wedding-opening",
+      "wedding-opening",
+      { title: "For both sides of the wedding", body: "Lehengas and sarees for her, sherwanis and kurta sets for him, for every day of the celebration." },
+      [
+        { side: "The bride", image: framed("dsc05125", { x: 22, y: 0, width: 62, height: 100, ratio: 0.93 }), video: null, buttonLabel: "See lehengas", buttonHref: "/shop/womenswear/lehenga" },
+        { side: "The groom", image: framed("dsc05269", { x: 27, y: 0, width: 62, height: 100, ratio: 0.93 }), video: null, buttonLabel: "See sherwanis", buttonHref: "/shop/menswear/sherwani" },
+      ],
+    ),
+    section("ceremony-haldi", "wedding-ceremony", { eyebrow: "", title: "Haldi & Mehendi", body: "Bright orange for her, soft pink for him. Colours for daylight and an open courtyard.", layout: "between", tone: "champagne" }, [
+      { side: "The bride", product: "the-rajsi-lehenga", image: photo("dsc05465"), name: "", href: "" },
+      { side: "The groom", product: "gulal-bundi-set", image: null, name: "", href: "" },
+    ]),
+    section("ceremony-sangeet", "wedding-ceremony", { eyebrow: "", title: "Sangeet", body: "A net skirt and jacket for her, an embroidered kurta for him. Light enough to dance in.", layout: "between", tone: "plain" }, [
+      { side: "The bride", product: "devyani-set", image: photo("dsc07493"), name: "", href: "" },
+      { side: "The groom", product: "", image: photo("dsc07568"), name: "Kurtas", href: "/shop/menswear/kurta" },
+    ]),
+    section("ceremony-wedding", "wedding-ceremony", { eyebrow: "", title: "The wedding", body: "Deep red and gold for her, ivory silk for him.", layout: "above", tone: "burgundy" }, [
+      { side: "The bride", product: "maharani-lehenga", image: framed("dsc05148", { x: 0, y: 26, width: 88, height: 74, ratio: 0.793 }), name: "", href: "" },
+      { side: "The groom", product: "parvat-sherwani", image: framed("dsc05361", { x: 0, y: 18, width: 100, height: 82, ratio: 0.813 }), name: "", href: "" },
+    ]),
+    section("wedding-outfits", "wedding-outfits", {
+      eyebrow: "",
+      title: "Wedding outfits",
+      bride: ["maharani-lehenga", "the-rajsi-lehenga", "devyani-set", "radhika-saree", "yamuna-saree", "vasudha-saree"],
+      groom: ["parvat-sherwani", "gulal-bundi-set"],
+      allLabel: "All",
+      brideLabel: "The bride",
+      groomLabel: "The groom",
+      linkLabel: "",
+      linkHref: "",
+    }),
+    section(
+      "wedding-consultation",
+      "wedding-consultation",
+      {
+        image: framed("dsc05373", { x: 12, y: 0, width: 88, height: 73, ratio: 1.808 }),
+        eyebrow: "",
+        title: "Plan it together",
+        body: "One video call with the atelier for the two of you, or one each.",
+        brideLabel: "Book for the bride",
+        brideHref: "/appointments?occasion=Bridal",
+        groomLabel: "Book for the groom",
+        groomHref: "/appointments?occasion=Groom",
+      },
+      [
+        { title: "Choose", line: "Save the outfits you like, for each day and each of you." },
+        { title: "Meet", line: "Talk through colour, craft and silhouette over video." },
+        { title: "Customise", line: "Measurements for both, and embroidery placed for you." },
+        { title: "Receive", line: "Finished by hand in Ahmedabad and delivered to you." },
+      ],
+    ),
+  ];
+}
 
 /** Reads a string setting with a fallback. */
 export const str = (s: Record<string, unknown>, key: string, fallback = "") => (typeof s[key] === "string" ? (s[key] as string) : fallback);

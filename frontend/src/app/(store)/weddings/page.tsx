@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
-import Weddings from "@/components/store/sections/Weddings";
-import { mediaUrl } from "@/lib/cms/sections";
+import Sections from "@/components/store/sections/Sections";
+import { editablePage, startingPage } from "@/lib/cms/sections";
+import { photoFinder } from "@/lib/store/catalogue";
 import { getCatalogue, getPage } from "@/lib/store/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getPage("weddings");
-  return { title: seo?.title || "Weddings | Kesari by Bhumika Patel", description: seo?.description };
+  return {
+    title: seo?.title || "Weddings | Kesari by Bhumika Patel",
+    description: seo?.description || "Wedding outfits for the bride and the groom, from haldi and mehendi to the wedding day. Book a Private Consultation.",
+  };
 }
 
-/** Composed in the Studio (Pages → Weddings). Until it has its own video, the home page banner's wedding film plays at the top. */
+/** Composed in the Studio (Pages → Weddings). Until something is on it there, it shows its first design. */
 export default async function WeddingsPage() {
-  const [cat, page, home] = await Promise.all([getCatalogue(), getPage("weddings"), getPage("home")]);
-  const banner = home.sections.find((s) => s.type === "hero" && s.enabled);
-  const film = banner && cat.photo(mediaUrl(banner.settings, "video"));
-  return <Weddings page={page} cat={cat} film={film || undefined} />;
+  const [cat, saved] = await Promise.all([getCatalogue(), getPage("weddings")]);
+  const start = startingPage("weddings", photoFinder(cat.frames));
+  return <Sections page={editablePage("weddings", saved, start) ?? start} cat={cat} />;
 }

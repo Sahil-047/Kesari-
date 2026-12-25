@@ -15,6 +15,7 @@ import { asContent, pictureOf, type EditorView } from "@/lib/admin/pages";
 import { friendlyError } from "@/lib/admin/errors";
 import { useLeaveGuard } from "@/lib/admin/useLeaveGuard";
 import { api } from "@/lib/api/client";
+import { photoFinder, type ApiCatalogue } from "@/lib/store/catalogue";
 import { copySection, editablePage, newSection, pageProblem, PAGES, resolveSection, SECTION_BY_TYPE, SECTIONS, startingPage, str, type PageContent, type PageSlug, type Section } from "@/lib/cms/sections";
 
 /**
@@ -34,20 +35,25 @@ export default function PageEditor() {
   const [pane, setPane] = useState<"edit" | "preview">("edit");
   const [busy, setBusy] = useState<"save" | "publish" | "discard" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The page as it is before anybody saves it. */
+  const [start, setStart] = useState<PageContent>(() => startingPage(slug));
 
   useEffect(() => {
-    api
-      .get<EditorView>(`/admin/pages/${slug}`)
-      .then((v) => {
-        const draft = editablePage(slug, asContent(v.draft));
+    // Weddings begins with photos from the library; the other pages begin without any.
+    const library = slug === "weddings" ? api.get<ApiCatalogue>("/storefront/catalogue", undefined, false) : null;
+    Promise.all([api.get<EditorView>(`/admin/pages/${slug}`), library])
+      .then(([v, catalogue]) => {
+        const first = startingPage(slug, photoFinder(catalogue?.frames));
+        const draft = editablePage(slug, asContent(v.draft), first);
+        setStart(first);
         setView(v);
         setSaved(draft);
-        setPage(draft ?? startingPage(slug));
+        setPage(draft ?? first);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load the page"));
   }, [slug]);
 
-  const dirty = useMemo(() => JSON.stringify(saved ?? startingPage(slug)) !== JSON.stringify(page ?? startingPage(slug)), [saved, page, slug]);
+  const dirty = useMemo(() => JSON.stringify(saved ?? start) !== JSON.stringify(page ?? start), [saved, page, start]);
 
   // Closing the tab or following a link with unsaved work asks first.
   useLeaveGuard(dirty);
@@ -118,12 +124,12 @@ export default function PageEditor() {
   const discard = async () => {
     setBusy("discard");
     try {
-      if (!view.publishedAt) return setPage(saved ?? startingPage(slug));
+      if (!view.publishedAt) return setPage(saved ?? start);
       const v = await api.post<EditorView>(`/admin/pages/${slug}/discard`);
       setView(v);
-      const draft = editablePage(slug, asContent(v.draft));
+      const draft = editablePage(slug, asContent(v.draft), start);
       setSaved(draft);
-      setPage(draft ?? startingPage(slug));
+      setPage(draft ?? start);
       message.success("Changes discarded");
     } catch (e) {
       message.error(e instanceof Error ? e.message : "Could not discard");
@@ -185,7 +191,8 @@ export default function PageEditor() {
           const d = SECTION_BY_TYPE.get(s.type);
           const shown = resolveSection(s, find);
           const label = d?.label ?? s.type;
-          const picture = pictureOf(shown) ?? masters?.products.find((p) => p.slug === (s.settings.products as string[] | undefined)?.[0])?.photos[0];
+          const chosen = [s.settings.products, s.settings.bride, s.settings.groom].flatMap((v) => (Array.isArray(v) ? v : []));
+          const picture = pictureOf(shown) ?? masters?.products.find((p) => p.slug === chosen[0])?.photos[0];
           return (
             <li key={s.id} className="pb-section" data-hidden={!s.enabled || undefined} data-fixed={d?.fixed} {...(d?.fixed ? {} : drag(i))}>
               {!d?.fixed && <HolderOutlined className="pb-grip" aria-hidden />}

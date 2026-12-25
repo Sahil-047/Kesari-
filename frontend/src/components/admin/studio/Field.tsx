@@ -249,6 +249,8 @@ const SITE_PAGES = [
   { value: "/weddings", label: "Weddings" },
   { value: "/world-of-kesari", label: "World of Kesari" },
   { value: "/appointments", label: "Book an appointment" },
+  { value: "/appointments?occasion=Bridal", label: "Book an appointment, for the bride" },
+  { value: "/appointments?occasion=Groom", label: "Book an appointment, for the groom" },
   { value: "/client-care", label: "Client care" },
   { value: "/policies", label: "Website Policies" },
 ];

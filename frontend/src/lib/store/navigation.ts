@@ -76,10 +76,12 @@ export function resolveNav(cat: Cat): NavSection[] {
       href: "/weddings",
       columns: [
         {
-          title: "The bridal journey",
+          title: "For the wedding",
           links: [
+            { label: "Bride and groom", href: "/weddings" },
             { label: "How it works", href: "/weddings#journey" },
-            { label: "Book a Private Consultation", href: "/appointments?occasion=Bridal" },
+            { label: "Book for the bride", href: "/appointments?occasion=Bridal" },
+            { label: "Book for the groom", href: "/appointments?occasion=Groom" },
           ],
         },
         ...col("Collections", collections),

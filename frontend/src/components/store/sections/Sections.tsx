@@ -16,6 +16,7 @@ import {
 } from "./editorial";
 import Lookbook from "./Lookbook";
 import VideoBanner from "./VideoBanner";
+import { WeddingCeremony, WeddingConsultation, WeddingOpening, WeddingOutfits } from "./Weddings";
 
 const RENDERERS: Record<string, ComponentType<SectionProps>> = {
   hero: Hero,
@@ -36,6 +37,10 @@ const RENDERERS: Record<string, ComponentType<SectionProps>> = {
   cta: Cta,
   lookbook: ({ s }) => <Lookbook s={s} />,
   appointments: () => <AppointmentBooking />,
+  "wedding-opening": WeddingOpening,
+  "wedding-ceremony": WeddingCeremony,
+  "wedding-outfits": WeddingOutfits,
+  "wedding-consultation": WeddingConsultation,
 };
 
 /** Every server-disk path (/images, /videos) in a section becomes its library copy, or "" if the library has none. */

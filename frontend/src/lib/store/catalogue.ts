@@ -141,6 +141,9 @@ export function resolvePhoto(address: string | undefined, frames?: Record<string
   return (f && frames[f]) || "";
 }
 
+/** Finds a library photo by its camera number ("dsc05125"), for a page's first design. */
+export const photoFinder = (frames?: Record<string, string>) => (frame: string) => (frames?.[frame] ? { url: frames[frame], kind: "image" as const } : null);
+
 /* ------------------------------------------------------- API → storefront */
 
 type ApiMedia = Media | null;

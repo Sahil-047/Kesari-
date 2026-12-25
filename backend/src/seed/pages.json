@@ -315,89 +315,9 @@
  "weddings": {
   "seo": {
    "title": "Weddings | Kesari by Bhumika Patel",
-   "description": "The Kesari bridal journey: discover, consult, customise, deliver. Book a Private Consultation."
+   "description": "Wedding outfits for the bride and the groom, from haldi and mehendi to the wedding day. Book a Private Consultation."
   },
-  "sections": [
-   {
-    "id": "bridal-journey-12",
-    "type": "bridal-journey",
-    "enabled": true,
-    "settings": {
-     "eyebrow": "Bridal experience",
-     "title": "The bridal sitting",
-     "intro": "Every Kesari bride is dressed through four unhurried conversations with the atelier.",
-     "image": {
-      "url": "/images/Wedding/DSC05215.jpg",
-      "kind": "image"
-     },
-     "primaryLabel": "Book a Private Consultation",
-     "primaryHref": "/appointments?occasion=Bridal",
-     "secondaryLabel": "View bridal pieces",
-     "secondaryHref": "/shop?occasion=Bridal"
-    },
-    "blocks": [
-     {
-      "id": "step-12-0",
-      "type": "step",
-      "settings": {
-       "title": "Discover",
-       "line": "Browse the bridal collections, in the atelier or over video."
-      }
-     },
-     {
-      "id": "step-12-1",
-      "type": "step",
-      "settings": {
-       "title": "Consult",
-       "line": "A sitting with the design team on colour, craft and silhouette."
-      }
-     },
-     {
-      "id": "step-12-2",
-      "type": "step",
-      "settings": {
-       "title": "Customise",
-       "line": "Measurements, fittings and embroidery placed for you."
-      }
-     },
-     {
-      "id": "step-12-3",
-      "type": "step",
-      "settings": {
-       "title": "Deliver",
-       "line": "Finished by hand in Ahmedabad and delivered for the day."
-      }
-     }
-    ]
-   },
-   {
-    "id": "product-rail-13",
-    "type": "product-rail",
-    "enabled": true,
-    "settings": {
-     "eyebrow": "For the bride and groom",
-     "title": "Bridal pieces",
-     "source": "bridal",
-     "count": 12,
-     "linkLabel": "View bridal pieces",
-     "linkHref": "/shop?occasion=Bridal"
-    },
-    "blocks": []
-   },
-   {
-    "id": "cta-14",
-    "type": "cta",
-    "enabled": true,
-    "settings": {
-     "eyebrow": "Begin",
-     "title": "Book a Private Consultation",
-     "body": "In the Ahmedabad atelier, at a trunk show, or over video wherever you are.",
-     "buttonLabel": "Book a Private Consultation",
-     "buttonHref": "/appointments?occasion=Bridal"
-    },
-    "blocks": []
-   }
-  ]
+  "sections": []
  },
  "world-of-kesari": {
   "seo": {

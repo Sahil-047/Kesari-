@@ -6,7 +6,7 @@ import { mediaUrl, str, type Section } from "@/lib/cms/sections";
 import { splitCrop } from "@/lib/crop";
 import { shopPath, type Catalogue, type Piece } from "@/lib/store/catalogue";
 import { SHOP } from "@/lib/store/shopFont";
-import { BODY, Heading, SOLID, TALL, TITLE } from "./look";
+import { BODY, DIM, Heading, LIGHT, SOLID, TALL, TITLE } from "./look";
 
 /**
  * Storefront sections rendered from CMS settings, all in the shop's manner:
@@ -31,7 +31,7 @@ function Centred({ s, first, fallback }: { s: Section; first: boolean; fallback:
   );
 }
 
-function Film({ src, poster, focus }: { src: string; poster?: string; focus: string }) {
+export function Film({ src, poster, focus }: { src: string; poster?: string; focus: string }) {
   return (
     <video
       className="absolute inset-0 h-full w-full object-cover motion-reduce:hidden"
@@ -104,10 +104,7 @@ export function Hero({ s, first }: SectionProps) {
   );
 }
 
-/** The shade belongs to the words: it is as tall as they are, and fades out above them, so any photograph keeps them readable. */
-const SHADE =
-  "pt-28 lg:pt-40 [--fade:7rem] lg:[--fade:10rem] [text-shadow:0_1px_1rem_rgba(42,33,30,0.45)] bg-[linear-gradient(to_top,rgba(42,33,30,0.86),rgba(42,33,30,0.56)_calc(100%_-_var(--fade)),rgba(42,33,30,0.2)_calc(100%_-_var(--fade)*0.45),transparent)]";
-const LIGHT = "[text-shadow:none] inline-flex min-h-12 min-w-36 items-center justify-center bg-ivory px-8 text-ui font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory";
+const SHADE = `pt-28 lg:pt-40 [--fade:7rem] lg:[--fade:10rem] ${DIM}`;
 
 /*
  * 4 · Shop by category: tall photographs edge to edge; the one under the pointer opens wider.
@@ -250,10 +247,8 @@ export function BridalJourney({ s, first }: SectionProps) {
   const eyebrow = str(st, "eyebrow");
   const intro = str(st, "intro");
   const image = mediaUrl(st, "image");
-  const steps = s.blocks.filter((b) => str(b.settings, "title").trim());
   const primary = str(st, "primaryLabel");
   const secondary = str(st, "secondaryLabel");
-  const cols = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4", "lg:grid-cols-3", "lg:grid-cols-3"][steps.length];
   return (
     <section id="journey" aria-labelledby={`${s.id}-t`} className={`${SHOP} scroll-mt-[var(--header-h)] px-1.5 ${PAD}`}>
       <div className="relative grid min-h-[34rem] items-end overflow-hidden bg-burgundy sm:min-h-[40rem] lg:h-[calc(100svh-var(--header-h)-1.5rem)] lg:max-h-[62rem]">
@@ -286,20 +281,28 @@ export function BridalJourney({ s, first }: SectionProps) {
           ) : null}
         </div>
       </div>
-      {steps.length ? (
-        <ol className={`mt-1.5 grid gap-1.5 sm:grid-cols-2 ${cols}`}>
-          {steps.map((b, i) => (
-            <li key={b.id} className="bg-champagne/45 px-5 pb-8 pt-6 lg:px-7 lg:pb-10 lg:pt-8">
-              <span className="block text-title font-medium leading-none tabular-nums tracking-[-0.04em] text-burgundy/35 ">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <h3 className="mt-6 text-h4 font-medium leading-tight tracking-[-0.02em] text-ink ">{str(b.settings, "title")}</h3>
-              {str(b.settings, "line") ? <p className="mt-2 max-w-[28rem] text-body leading-relaxed text-ink-muted">{str(b.settings, "line")}</p> : null}
-            </li>
-          ))}
-        </ol>
-      ) : null}
+      <Steps blocks={s.blocks} />
     </section>
+  );
+}
+
+/** The numbered steps in a row on a soft band, under a photograph. */
+export function Steps({ blocks }: { blocks: Section["blocks"] }) {
+  const steps = blocks.filter((b) => str(b.settings, "title").trim());
+  if (!steps.length) return null;
+  const cols = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4", "lg:grid-cols-3", "lg:grid-cols-3"][steps.length];
+  return (
+    <ol className={`mt-1.5 grid gap-1.5 sm:grid-cols-2 ${cols}`}>
+      {steps.map((b, i) => (
+        <li key={b.id} className="bg-champagne/45 px-5 pb-8 pt-6 lg:px-7 lg:pb-10 lg:pt-8">
+          <span className="block text-title font-medium leading-none tabular-nums tracking-[-0.04em] text-burgundy/35 ">
+            {String(i + 1).padStart(2, "0")}
+          </span>
+          <h3 className="mt-6 text-h4 font-medium leading-tight tracking-[-0.02em] text-ink ">{str(b.settings, "title")}</h3>
+          {str(b.settings, "line") ? <p className="mt-2 max-w-[28rem] text-body leading-relaxed text-ink-muted">{str(b.settings, "line")}</p> : null}
+        </li>
+      ))}
+    </ol>
   );
 }
 

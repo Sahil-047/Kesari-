@@ -300,10 +300,17 @@ function LookbookFrames({ section, max, onChange }: BlocksProps) {
   );
 }
 
-/** Plain repeated rows: journey steps, announcement messages. */
+/** Plain repeated rows: journey steps, announcement messages, the outfits of a ceremony. */
 function Rows({ section, max, onChange }: BlocksProps) {
+  const masters = useMasters();
   const def = SECTION_BY_TYPE.get(section.type)!.block!;
   const blocks = section.blocks;
+  /** Another product brings its own photo and link; words already typed stay. */
+  const chooseProduct = (id: string, slug: string) => {
+    const pictured = Boolean(masters?.products.find((p) => p.slug === slug)?.photos.length);
+    const follow = slug ? def.fields.filter((f) => f.from === "link" || (f.from === "image" && pictured)) : [];
+    onChange(patchBlock(blocks, id, { product: slug, ...Object.fromEntries(follow.map((f) => [f.name, f.type === "link" ? "" : null])) }));
+  };
   const word = def.label.toLowerCase();
   return (
     <div className="pb-fields">
@@ -319,7 +326,7 @@ function Rows({ section, max, onChange }: BlocksProps) {
               <Button size="small" type="text" icon={<DeleteOutlined />} onClick={() => onChange(blocks.filter((x) => x.id !== b.id))} aria-label={`Remove ${word} ${i + 1}`} />
             </span>
           </div>
-          <Fields fields={def.fields} settings={b.settings} onPatch={(p) => onChange(patchBlock(blocks, b.id, p))} />
+          <Fields fields={def.fields} settings={b.settings} onPatch={(p) => onChange(patchBlock(blocks, b.id, p))} onProduct={(slug) => chooseProduct(b.id, slug)} />
         </div>
       ))}
       {blocks.length < max && (
