@@ -404,57 +404,6 @@
    "title": "World of Kesari | Kesari by Bhumika Patel",
    "description": "The designer, the atelier and the house of Kesari by Bhumika Patel, Ahmedabad."
   },
-  "sections": [
-   {
-    "id": "world-15",
-    "type": "world",
-    "enabled": true,
-    "settings": {
-     "eyebrow": "World of Kesari",
-     "quote": "Same traditions. New stories.",
-     "body": "The work is slow on purpose, with resham, zardozi, ari, cutdana and pitta tiki, so that a garment can be read like a room that has been lived in for a hundred years, and still cut for the body that will walk into this one.",
-     "attribution": "Kesari by Bhumika Patel",
-     "portrait": {
-      "url": "/images/bhumika-patel.jpg",
-      "kind": "image"
-     },
-     "atelier": {
-      "url": "/images/world-of-kesari-poster.jpg",
-      "kind": "image"
-     },
-     "layout": "page"
-    },
-    "blocks": []
-   },
-   {
-    "id": "image-with-text-16",
-    "type": "image-with-text",
-    "enabled": true,
-    "settings": {
-     "tone": "dark",
-     "image": {
-      "url": "/images/world-of-kesari-poster.jpg",
-      "kind": "image"
-     },
-     "eyebrow": "The atelier",
-     "title": "Finished by hand in Ahmedabad",
-     "body": "Every piece is cut, embroidered and finished in the house atelier. Sittings are by appointment, in person or over video.",
-     "buttonLabel": "Book a Private Consultation",
-     "buttonHref": "/appointments"
-    },
-    "blocks": []
-   },
-   {
-    "id": "craftsmanship-17",
-    "type": "craftsmanship",
-    "enabled": true,
-    "settings": {
-     "eyebrow": "Craftsmanship",
-     "title": "Craft in close-up",
-     "intro": "Five hand techniques, worked in the Ahmedabad atelier. The craft is the decoration."
-    },
-    "blocks": []
-   }
-  ]
+  "sections": []
  }
 }

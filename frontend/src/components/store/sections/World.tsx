@@ -1,74 +1,98 @@
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import { mediaUrl, str, type PageContent, type Section } from "@/lib/cms/sections";
-import type { Catalogue } from "@/lib/store/catalogue";
+import type { ReactNode } from "react";
+import border from "@/assets/world/border.jpg";
+import couple from "@/assets/world/couple.jpg";
+import courtyard from "@/assets/world/courtyard.jpg";
+import drape from "@/assets/world/drape.jpg";
+import paisley from "@/assets/world/paisley.jpg";
+import petals from "@/assets/world/petals.jpg";
+import sprigs from "@/assets/world/sprigs.jpg";
+import veil from "@/assets/world/veil.jpg";
+import { str, worldSections, type PageContent } from "@/lib/cms/sections";
 import { SHOP } from "@/lib/store/shopFont";
-import { QUIET } from "./look";
-import Sections from "./Sections";
-import VideoBanner from "./VideoBanner";
+import { SOLID, TITLE } from "./look";
 
-const isFilm = (s: Section) => s.type === "video-banner";
+const PANEL = "flex flex-col items-center justify-center px-6 py-14 text-center lg:px-12 lg:py-16";
 
-/**
- * The World of Kesari page, in the manner of the shop: a wide opening picture,
- * the house's line in very large type with its story, then photographs beside text.
- * The story section holds two photographs (workshop, designer). The first
- * opens the page until a video is added; the second stands beside the first
- * "Photo with text" that has no photo of its own.
- */
-export default function World({ page, cat, marked }: { page: PageContent; cat: Catalogue; marked?: boolean }) {
-  const shown = page.sections.filter((s) => s.enabled);
-  const films = shown.filter((s) => isFilm(s) && (mediaUrl(s.settings, "video") || mediaUrl(s.settings, "image")));
-  const story = shown.find((s) => s.type === "world");
-  const photo = (key: string) => (story ? cat.photo(mediaUrl(story.settings, key)) : "");
-  const [opening, second] = [photo("atelier"), photo("portrait")].filter(Boolean);
-
-  const bare = shown.find((s) => s.type === "image-with-text" && !cat.photo(mediaUrl(s.settings, "image")));
-  const rest = shown
-    .filter((s) => !isFilm(s) && s !== story)
-    .map((s) => (s === bare && second ? { ...s, settings: { ...s.settings, image: second } } : s));
-
+/** One of the page's own photographs, filling its place in the mosaic. */
+function Still({ src, alt, sizes, className, position, first }: { src: StaticImageData; alt: string; sizes: string; className: string; position?: string; first?: boolean }) {
   return (
-    <>
-      {films.length ? (
-        <Sections page={{ sections: films }} cat={cat} marked={marked} />
-      ) : opening && story ? (
-        <div data-section={marked ? story.id : undefined}>
-          <VideoBanner image={opening} focus="top" />
-        </div>
-      ) : null}
-      {story ? (
-        <div data-section={marked ? story.id : undefined}>
-          <Story s={story} />
-        </div>
-      ) : null}
-      <Sections page={{ sections: rest }} cat={cat} marked={marked} titled={Boolean(story)} />
-    </>
+    <div className={`relative overflow-hidden bg-champagne ${className}`}>
+      <Image src={src} alt={alt} fill sizes={sizes} preload={first} className="object-cover" style={position ? { objectPosition: position } : undefined} />
+    </div>
   );
 }
 
-/** The house's line, as large as the page allows, and its story at the right. */
-function Story({ s }: { s: Section }) {
-  const st = s.settings;
-  const eyebrow = str(st, "eyebrow");
-  const by = str(st, "attribution");
-  const link = str(st, "linkLabel");
+/** A panel with a heading and a text; one left blank in the Studio is left out. */
+function Words({ title, body, className = "", children }: { title: string; body: string; className?: string; children?: ReactNode }) {
   return (
-    <section aria-labelledby={`${s.id}-t`} className={`${SHOP} grid gap-x-1.5 gap-y-9 px-4 py-14 lg:grid-cols-2 lg:items-end lg:px-5 lg:py-24`}>
-      <div>
-        {eyebrow ? <p className="text-ui text-ink-muted">{eyebrow}</p> : null}
-        <h1 id={`${s.id}-t`} className="mt-3 text-balance text-hero font-medium leading-[1] tracking-[-0.02em] text-burgundy">
-          {str(st, "quote")}
-        </h1>
-      </div>
-      <div className="lg:pb-2 lg:pl-16 xl:pl-24">
-        <p className="max-w-[34rem] text-pretty text-lead leading-relaxed text-ink">{str(st, "body")}</p>
-        {by ? <p className="mt-5 text-ui text-ink-muted">{by}</p> : null}
-        {link ? (
-          <Link href={str(st, "linkHref", "/shop")} className={`mt-3 ${QUIET}`}>
-            {link}
-          </Link>
-        ) : null}
-      </div>
-    </section>
+    <div className={`${PANEL} gap-6 ${className}`}>
+      {title ? <h2 className={`${TITLE} whitespace-pre-line text-balance`}>{title}</h2> : null}
+      {body ? <p className="max-w-[32rem] whitespace-pre-line text-balance text-lead leading-relaxed text-ink">{body}</p> : null}
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The World of Kesari page: one fixed mosaic of photographs and coloured panels.
+ * The photographs (src/assets/world) and their places never change and nothing
+ * moves; only the words in the panels come from the Studio. On a computer the
+ * photograph beside a long text grows with it, so no gap opens.
+ */
+export default function World({ page, marked }: { page: PageContent; marked?: boolean }) {
+  const panels = new Map(worldSections(page.sections).map((s) => [s.type, s]));
+  const t = (type: string, field: string) => str(panels.get(type)?.settings ?? {}, field).trim();
+  const mark = (type: string) => (marked ? panels.get(type)?.id : undefined);
+
+  return (
+    <div className={`${SHOP} grid gap-1.5 p-1.5`}>
+      <section
+        data-section={mark("world-opening")}
+        className="grid grid-cols-2 gap-1.5 lg:min-h-[max(36rem,calc(100svh-var(--announce-h)-var(--header-h)-0.75rem))] lg:grid-cols-[1fr_1.4fr_1fr]"
+      >
+        <Still src={veil} alt="A bride in a rose pink veil" sizes="(min-width: 1024px) 38vw, 50vw" first className="aspect-[3/4] lg:aspect-auto" />
+        <div className={`${PANEL} order-last col-span-2 min-h-[24rem] bg-burgundy text-ivory lg:order-none lg:col-span-1`}>
+          {t("world-opening", "eyebrow") ? <p className="mb-5 text-ui text-ivory/75">{t("world-opening", "eyebrow")}</p> : null}
+          <h1 className="whitespace-pre-line text-balance text-display font-medium lg:text-[clamp(3.25rem,5.5vw,7rem)] leading-[1.02] tracking-[-0.02em]">{t("world-opening", "title")}</h1>
+          {t("world-opening", "by") ? <p className="mt-9 text-lead text-ivory/75">{t("world-opening", "by")}</p> : null}
+        </div>
+        <Still src={drape} alt="An ivory saree with a sequinned blouse, seen from behind" sizes="(min-width: 1024px) 38vw, 50vw" first className="aspect-[3/4] lg:aspect-auto" />
+      </section>
+
+      <Still
+        src={courtyard}
+        alt="A burgundy anarkali at the fountain of a white courtyard"
+        sizes="(min-width: 1024px) 100vw, 190vw"
+        position="56% 60%"
+        className="aspect-[4/5] sm:aspect-[3/2] lg:aspect-video"
+      />
+
+      <section data-section={mark("world-story")} className="grid gap-1.5 lg:min-h-[38.5vw] lg:grid-cols-[5fr_7fr]">
+        <Words title={t("world-story", "title")} body={t("world-story", "body")} className="bg-champagne" />
+        <Still src={petals} alt="An orange lehenga among rose petals" sizes="(min-width: 1024px) 60vw, 150vw" position="45% 50%" className="aspect-square sm:aspect-[3/2] lg:aspect-auto" />
+      </section>
+
+      <section data-section={mark("world-craft")} className="grid gap-1.5 lg:min-h-[49.5vw] lg:grid-cols-2">
+        <Still src={paisley} alt="Gold paisley embroidery on violet silk, close up" sizes="(min-width: 1024px) 50vw, 100vw" className="aspect-square lg:aspect-auto" />
+        <div className="grid grid-cols-2 gap-1.5 lg:grid-rows-[1fr_auto]">
+          <Words title={t("world-craft", "title")} body={t("world-craft", "body")} className="col-span-2" />
+          <Still src={border} alt="A floral border on a dark green saree, close up" sizes="(min-width: 1024px) 25vw, 50vw" className="aspect-square" />
+          <Still src={sprigs} alt="Gold sprigs embroidered on a rose pink lehenga, close up" sizes="(min-width: 1024px) 25vw, 50vw" className="aspect-square" />
+        </div>
+      </section>
+
+      <section data-section={mark("world-closing")} className="grid gap-1.5 lg:min-h-[38.5vw] lg:grid-cols-[7fr_5fr]">
+        <Still src={couple} alt="A bride and groom on the steps of a white house" sizes="(min-width: 1024px) 60vw, 150vw" position="72% 50%" className="aspect-square sm:aspect-[3/2] lg:aspect-auto" />
+        <Words title={t("world-closing", "title")} body={t("world-closing", "body")} className="bg-champagne">
+          {t("world-closing", "buttonLabel") ? (
+            <Link href="/appointments" className={`${SOLID} mt-3`}>
+              {t("world-closing", "buttonLabel")}
+            </Link>
+          ) : null}
+        </Words>
+      </section>
+    </div>
   );
 }

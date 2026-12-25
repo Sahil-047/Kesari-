@@ -65,6 +65,8 @@ export type SectionDef = {
   pages: PageSlug[];
   /** At most one per page (e.g. the announcement bar). */
   single?: boolean;
+  /** Always on its page, in its place: it is never added, moved or hidden, only its words change. */
+  fixed?: boolean;
 };
 
 export type Block = { id: string; type: string; settings: Record<string, unknown> };
@@ -134,7 +136,7 @@ const image = (name: string, label: string, extra?: Extra): FieldDef => ({ name,
 const film = (name: string, label: string, extra?: Extra): FieldDef => ({ name, label, type: "video", ...extra });
 const product: FieldDef = { name: "product", label: "Product", type: "product" };
 const MORE = { more: true } as const;
-const STORE_PAGES: PageSlug[] = ["home", "weddings", "world-of-kesari"];
+const STORE_PAGES: PageSlug[] = ["home", "weddings"];
 /** Product listings with one fixed section: the video above the pieces. */
 const VIDEO_PAGES: PageSlug[] = ["shop", "new-arrivals"];
 
@@ -203,7 +205,7 @@ export const SECTIONS: SectionDef[] = [
     type: "video-banner",
     label: "Video banner",
     description: "A silent video across the top of the page",
-    pages: [...VIDEO_PAGES, "weddings", "world-of-kesari"],
+    pages: [...VIDEO_PAGES, "weddings"],
     single: true,
     fields: [
       film("video", "Video", { hint: "Wide, 16:9" }),
@@ -342,7 +344,7 @@ export const SECTIONS: SectionDef[] = [
     type: "cta",
     label: "Message with button",
     description: "A short message and one button, no photo",
-    pages: ["home", "world-of-kesari"],
+    pages: ["home"],
     fields: [text("title", "Heading"), text("eyebrow", "Small line above heading"), area("body", "Text"), text("buttonLabel", "Button text"), link("buttonHref", "Button goes to")],
   },
   {
@@ -352,6 +354,56 @@ export const SECTIONS: SectionDef[] = [
     pages: STORE_PAGES,
     single: true,
     fields: [],
+  },
+  /* The World of Kesari page: its photographs and layout are fixed (sections/World.tsx), so it has only words to set. */
+  {
+    type: "world-opening",
+    label: "Opening",
+    description: "The large words between the first two photos",
+    pages: ["world-of-kesari"],
+    fixed: true,
+    fields: [
+      text("eyebrow", "Small line above heading", { initial: "World of Kesari" }),
+      area("title", "Heading", { initial: "Timeless elegance is not simply worn" }),
+      text("by", "Designer’s name", { initial: "Bhumika Patel" }),
+    ],
+  },
+  {
+    type: "world-story",
+    label: "Your story",
+    description: "The words beside the rose petals",
+    pages: ["world-of-kesari"],
+    fixed: true,
+    fields: [
+      area("title", "Heading", { initial: "Same traditions. New stories." }),
+      area("body", "Text", {
+        initial:
+          "Every creation is an intimate dialogue between heritage and modernity. Rooted in Indian craftsmanship, our designs honour tradition while celebrating individuality through thoughtfully crafted silhouettes and exquisite textiles.",
+      }),
+    ],
+  },
+  {
+    type: "world-craft",
+    label: "Your handwork",
+    description: "The words beside the embroidery",
+    pages: ["world-of-kesari"],
+    fixed: true,
+    fields: [
+      area("title", "Heading", { initial: "Craft in close-up" }),
+      area("body", "Text", { initial: "Resham, zardozi, ari, cutdana and pitta tiki, worked by hand in our Ahmedabad atelier." }),
+    ],
+  },
+  {
+    type: "world-closing",
+    label: "Appointments",
+    description: "The last words, with the button to your calendar",
+    pages: ["world-of-kesari"],
+    fixed: true,
+    fields: [
+      area("title", "Heading", { initial: "Finished by hand in Ahmedabad" }),
+      area("body", "Text", { initial: "Every piece is cut, embroidered and finished in the house atelier." }),
+      text("buttonLabel", "Button text", { initial: "Book a Private Consultation" }),
+    ],
   },
 ];
 
@@ -386,7 +438,7 @@ export const PAGES: { slug: PageSlug; title: string; path: string | null; descri
   { slug: "shop", title: "Shop", path: "/shop", description: "The video above all your products" },
   { slug: "new-arrivals", title: "New arrivals", path: "/whats-new", description: "The video above your newest products" },
   { slug: "weddings", title: "Weddings", path: "/weddings", description: "Bridal outfits and appointments" },
-  { slug: "world-of-kesari", title: "World of Kesari", path: "/world-of-kesari", description: "The designer, the workshop and your handwork" },
+  { slug: "world-of-kesari", title: "World of Kesari", path: "/world-of-kesari", description: "The words on your story page" },
   { slug: "site", title: "Contact and top message", path: null, description: "Shown on every page of the site" },
 ];
 
@@ -400,18 +452,44 @@ export const PAGES: { slug: PageSlug; title: string; path: string | null; descri
 export const EMPTY_PAGE: PageContent = { sections: [] };
 
 /**
- * What the editor opens for a page nobody has saved. Shop and New arrivals
- * have one fixed section, so it is already there to fill in.
+ * World of Kesari's four texts, in their order on the page, from what was saved.
+ * A text nobody has saved yet starts with its first wording, or with the words
+ * of the older "Designer’s story" section this page had before.
  */
-export const startingPage = (slug: PageSlug): PageContent => (VIDEO_PAGES.includes(slug) ? VIDEO_START : EMPTY_PAGE);
+export function worldSections(saved: Section[]): Section[] {
+  const old = saved.find((s) => s.type === "world")?.settings ?? {};
+  const before: Record<string, Record<string, string>> = {
+    "world-opening": { eyebrow: str(old, "eyebrow"), title: str(old, "quote"), by: str(old, "attribution") },
+    "world-story": { body: str(old, "body") },
+  };
+  return SECTIONS.filter((d) => d.fixed).map(
+    ({ type, fields }) =>
+      saved.find((s) => s.type === type) ?? {
+        id: type,
+        type,
+        enabled: true,
+        settings: Object.fromEntries(fields.map((f) => [f.name, before[type]?.[f.name] || f.initial])),
+        blocks: [],
+      },
+  );
+}
 
 /**
- * A saved page as the editor shows it. Weddings and World of Kesari always have
- * their video at the top, ready to fill in. Weddings no longer has a "Message with button".
+ * What the editor opens for a page nobody has saved. Shop, New arrivals and
+ * World of Kesari have fixed sections, so they are already there to fill in.
+ */
+export const startingPage = (slug: PageSlug): PageContent =>
+  VIDEO_PAGES.includes(slug) ? VIDEO_START : slug === "world-of-kesari" ? { sections: worldSections([]) } : EMPTY_PAGE;
+
+/**
+ * A saved page as the editor shows it. World of Kesari always has its four
+ * texts. Weddings always has its video at the top, ready to fill in, and no
+ * longer has a "Message with button".
  */
 export function editablePage(slug: PageSlug, draft: PageContent | null): PageContent | null {
-  if (!draft || (slug !== "weddings" && slug !== "world-of-kesari")) return draft;
-  const sections = slug === "weddings" ? draft.sections.filter((s) => s.type !== "cta") : draft.sections;
+  if (draft && slug === "world-of-kesari") return { ...draft, sections: worldSections(draft.sections) };
+  if (!draft || slug !== "weddings") return draft;
+  const sections = draft.sections.filter((s) => s.type !== "cta");
   return { ...draft, sections: sections.some((s) => s.type === "video-banner") ? sections : [...VIDEO_START.sections, ...sections] };
 }
 

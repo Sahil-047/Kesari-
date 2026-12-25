@@ -1647,6 +1647,9 @@ html:has(.studio) body {
 .pb-section[data-hidden] .pb-section-main {
   opacity: 0.6;
 }
+.pb-section[data-fixed] .pb-section-main {
+  padding: 10px 6px 10px 12px;
+}
 .pb-section [class*="studio-thumb"] {
   border-radius: 6px;
 }

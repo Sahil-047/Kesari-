@@ -49,8 +49,8 @@ export default function PagePreview({ slug, page, cat, selected, onSelect }: { s
         </>
       ) : slug === "weddings" && page.sections.some((s) => s.enabled) ? (
         <Weddings page={page} cat={cat} marked />
-      ) : slug === "world-of-kesari" && page.sections.some((s) => s.enabled) ? (
-        <World page={page} cat={cat} marked />
+      ) : slug === "world-of-kesari" ? (
+        <World page={page} marked />
       ) : page.sections.some((s) => s.enabled) ? <Sections page={page} cat={cat} marked /> : <p className="page-preview-empty">Add a section to start the page</p>}
     </main>
   );

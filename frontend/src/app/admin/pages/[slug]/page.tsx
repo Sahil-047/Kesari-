@@ -69,7 +69,7 @@ export default function PageEditor() {
 
   const sections = page.sections;
   const current = sections.find((s) => s.id === selected);
-  const addable = SECTIONS.filter((d) => d.pages.includes(slug) && !(d.single && sections.some((s) => s.type === d.type)));
+  const addable = SECTIONS.filter((d) => d.pages.includes(slug) && !d.fixed && !(d.single && sections.some((s) => s.type === d.type)));
   const find = (productSlug: string) => sourceOf(masters?.products.find((p) => p.slug === productSlug));
   const hasPreview = meta.path !== null;
 
@@ -187,19 +187,21 @@ export default function PageEditor() {
           const label = d?.label ?? s.type;
           const picture = pictureOf(shown) ?? masters?.products.find((p) => p.slug === (s.settings.products as string[] | undefined)?.[0])?.photos[0];
           return (
-            <li key={s.id} className="pb-section" data-hidden={!s.enabled || undefined} {...drag(i)}>
-              <HolderOutlined className="pb-grip" aria-hidden />
+            <li key={s.id} className="pb-section" data-hidden={!s.enabled || undefined} data-fixed={d?.fixed} {...(d?.fixed ? {} : drag(i))}>
+              {!d?.fixed && <HolderOutlined className="pb-grip" aria-hidden />}
               <button type="button" className="pb-section-main" onClick={() => setSelected(s.id)}>
-                <Thumb media={picture} size={44} />
+                {!d?.fixed && <Thumb media={picture} size={44} />}
                 <span>
                   <strong>{label}</strong>
                   <small>{[!s.enabled && "Hidden", str(shown.settings, "title") || str(shown.settings, "quote") || d?.description].filter(Boolean).join(" · ")}</small>
                 </span>
                 <RightOutlined aria-hidden />
               </button>
-              <Dropdown trigger={["click"]} menu={menu(s, i)}>
-                <Button type="text" icon={<EllipsisOutlined />} aria-label={`More actions for ${label}`} />
-              </Dropdown>
+              {!d?.fixed && (
+                <Dropdown trigger={["click"]} menu={menu(s, i)}>
+                  <Button type="text" icon={<EllipsisOutlined />} aria-label={`More actions for ${label}`} />
+                </Dropdown>
+              )}
             </li>
           );
         })}
@@ -263,12 +265,14 @@ export default function PageEditor() {
       <>
         {back(
           SECTION_BY_TYPE.get(current.type)?.label ?? current.type,
-          <Space size={0}>
-            <Button type="text" icon={current.enabled ? <EyeOutlined /> : <EyeInvisibleOutlined />} onClick={() => toggle(current)} aria-label={current.enabled ? "Hide on the site" : "Show on the site"} title={current.enabled ? "Shown on the site" : "Hidden on the site"} />
-            <Dropdown trigger={["click"]} menu={menu(current, sections.indexOf(current))}>
-              <Button type="text" icon={<EllipsisOutlined />} aria-label="More actions" />
-            </Dropdown>
-          </Space>,
+          !SECTION_BY_TYPE.get(current.type)?.fixed && (
+            <Space size={0}>
+              <Button type="text" icon={current.enabled ? <EyeOutlined /> : <EyeInvisibleOutlined />} onClick={() => toggle(current)} aria-label={current.enabled ? "Hide on the site" : "Show on the site"} title={current.enabled ? "Shown on the site" : "Hidden on the site"} />
+              <Dropdown trigger={["click"]} menu={menu(current, sections.indexOf(current))}>
+                <Button type="text" icon={<EllipsisOutlined />} aria-label="More actions" />
+              </Dropdown>
+            </Space>
+          ),
         )}
         {/* Remount per section so open pickers and "More options" never carry over. */}
         <SectionForm key={current.id} section={current} onChange={(fn) => patch(current.id, fn)} />
