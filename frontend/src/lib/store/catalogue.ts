@@ -364,8 +364,8 @@ export type Catalogue = ReturnType<typeof createCatalogue>;
 
 /* -------------------------------------------------------------- reference */
 
-/** Pieces a listing shows at a time: two full turns of its four-then-three rows. */
-export const LISTING_PAGE = 14;
+/** Pieces a listing shows at first, and adds with each "Load more": four rows of four. */
+export const LISTING_PAGE = 16;
 
 export const garmentLabel = (value: string) => value.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 

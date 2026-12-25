@@ -264,7 +264,7 @@ function Listing({
           {shown < results.length ? (
             <div className="mt-16 text-center">
               <button type="button" onClick={() => setShown((n) => n + PAGE)} className={SOLID}>
-                Show more
+                Load more
               </button>
             </div>
           ) : null}

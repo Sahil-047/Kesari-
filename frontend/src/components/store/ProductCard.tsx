@@ -12,15 +12,12 @@ export default function ProductCard({
   aspect = "aspect-[2/3] lg:aspect-[3/4]",
   sizes = "(min-width: 1024px) 25vw, 50vw",
   priority,
-  pair = false,
   onNavigate,
 }: {
   piece: Piece;
   aspect?: string;
   sizes?: string;
   priority?: boolean;
-  /** Alone on its row: the second photograph stands beside the first on desktop. */
-  pair?: boolean;
   onNavigate?: () => void;
 }) {
   const { price, isSaved, toggleWishlist } = useStore();
@@ -30,24 +27,17 @@ export default function ProductCard({
 
   return (
     <article className="group relative">
-      <div className={pair ? "grid gap-1.5 lg:grid-cols-2" : ""}>
-        <div className={`relative overflow-hidden bg-champagne ${aspect}`}>
-          <Photo
-            src={piece.images[0]}
-            alt=""
-            sizes={sizes}
-            priority={priority}
-            label={piece.name}
-            className="transition-transform duration-700 ease-out can-hover:group-hover:scale-[1.025]"
-          />
-          {second && !pair ? (
-            <div className="absolute inset-0 hidden opacity-0 transition-opacity duration-700 ease-out can-hover:block can-hover:group-hover:opacity-100">
-              <Photo src={second} alt="" sizes={sizes} />
-            </div>
-          ) : null}
-        </div>
-        {second && pair ? (
-          <div className={`relative overflow-hidden bg-champagne max-lg:hidden ${aspect}`}>
+      <div className={`relative overflow-hidden bg-champagne ${aspect}`}>
+        <Photo
+          src={piece.images[0]}
+          alt=""
+          sizes={sizes}
+          priority={priority}
+          label={piece.name}
+          className="transition-transform duration-700 ease-out can-hover:group-hover:scale-[1.025]"
+        />
+        {second ? (
+          <div className="absolute inset-0 hidden opacity-0 transition-opacity duration-700 ease-out can-hover:block can-hover:group-hover:opacity-100">
             <Photo src={second} alt="" sizes={sizes} />
           </div>
         ) : null}
