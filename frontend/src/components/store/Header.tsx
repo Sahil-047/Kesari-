@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "@/context/StoreContext";
 import { useCatalogue } from "@/context/CatalogueContext";
 import { resolveNav, type NavSection } from "@/lib/store/navigation";
@@ -15,13 +15,24 @@ import SearchPanel from "./SearchPanel";
 import { BagIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon } from "./icons";
 
 /**
+ * Tells the header which page is open. On its own, inside Suspense: the address
+ * of a category or product page is not known while Next.js prepares it, and
+ * reading it in the header itself made those pages fail (500) after every refresh.
+ */
+function CurrentPath({ onChange }: { onChange: (path: string) => void }) {
+  const path = usePathname();
+  useEffect(() => onChange(path), [path, onChange]);
+  return null;
+}
+
+/**
  * 2 · Navigation and mega menu.
  * Desktop: menu left, logo centre; search, wishlist, bag, country right;
  * a full-width hover panel with three link columns and one editorial image.
  * Mobile: menu · logo · bag, with a slide-in drawer.
  */
 export default function Header() {
-  const pathname = usePathname();
+  const [pathname, setPathname] = useState("");
   const { bagCount, wishlist } = useStore();
   const cat = useCatalogue();
   const nav = useMemo(() => resolveNav(cat), [cat]);
@@ -137,6 +148,9 @@ export default function Header() {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <CurrentPath onChange={setPathname} />
+      </Suspense>
       <header
         ref={headerRef}
         data-hidden={hidden || undefined}

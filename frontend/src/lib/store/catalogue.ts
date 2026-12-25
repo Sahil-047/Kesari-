@@ -277,13 +277,16 @@ export function createCatalogue(data: CatalogueData) {
 
   /**
    * The row of categories shown on the Shop page and on every category page,
-   * with the open one marked. Inside a branch (a category with subcategories)
-   * it lists that branch; "All" then leads to the whole branch.
+   * with the open one marked. A womenswear category lists womenswear only and a
+   * menswear one menswear only; the Shop page (all pieces) lists every category.
+   * Inside a branch (a category with subcategories) it lists that branch; "All"
+   * then leads to the whole branch.
    */
   const shopNav = (slug?: string): ShopLink[] => {
     const open = data.categories.find((c) => c.slug === slug);
     const top = open?.parent ?? (open && children(open.slug).length ? open.slug : undefined);
-    const list = top ? children(top) : topCategories.filter((c) => inCategory(c.slug).length > 0 || c.slug === slug);
+    const department = topCategories.filter((c) => !open || c.gender === open.gender);
+    const list = top ? children(top) : department.filter((c) => inCategory(c.slug).length > 0 || c.slug === slug);
     return [
       { href: top ? `/shop/${top}` : "/shop", label: "All", current: top ? slug === top : !slug },
       ...list.map((c) => ({ href: `/shop/${c.slug}`, label: c.label, current: c.slug === slug })),
