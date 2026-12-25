@@ -1,9 +1,10 @@
 "use client";
 
-import Image from "next/image";
+import Image, { type ImageLoader } from "next/image";
 import { useState } from "react";
 import CropFrame from "@/components/CropFrame";
 import { splitCrop } from "@/lib/crop";
+import { fitProxy, onProxy, proxied } from "@/lib/photoSizes";
 
 type Props = {
   src?: string;
@@ -23,6 +24,13 @@ type Props = {
 /** Every width in a `sizes` list, larger: a cropped photo is drawn bigger than its frame. */
 const enlarge = (sizes: string, by: number) =>
   sizes.replace(/([\d.]+)(vw|rem|px)(?=\s*(?:,|$))/g, (_, n: string, unit: string) => `${Math.ceil(Number(n) * by)}${unit}`);
+
+/** Library photos come straight from the API in the size the screen needs. */
+const fromApi: ImageLoader = ({ src, width }) => proxied(src, fitProxy(width));
+/** An API on this computer is out of reach for a phone on the same Wi-Fi, so there Next still passes the photo on. */
+const THIS_COMPUTER = /^https?:\/\/(localhost|127\.0\.0\.1)[:/]/;
+const source = (file: string) =>
+  !onProxy(file) ? { src: file } : THIS_COMPUTER.test(file) ? { src: proxied(file, 2048) } : { src: file, loader: fromApi };
 
 /**
  * A photograph that fills its (relative) parent. When the file is missing
@@ -54,13 +62,13 @@ export default function Photo({ src, alt, sizes, priority, className = "", posit
   if (crop) {
     return (
       <CropFrame crop={crop} fit={fit} className={`bg-champagne ${className}`}>
-        <Image src={file} alt={alt} fill sizes={enlarge(sizes, 100 / crop.width)} priority={priority} onError={onError} className="object-cover" />
+        <Image {...source(file)} alt={alt} fill sizes={enlarge(sizes, 100 / crop.width)} priority={priority} onError={onError} className="object-cover" />
       </CropFrame>
     );
   }
   return (
     <Image
-      src={file}
+      {...source(file)}
       alt={alt}
       fill
       sizes={sizes}

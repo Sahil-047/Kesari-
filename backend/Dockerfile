@@ -30,6 +30,8 @@ WORKDIR /app
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json ./
+# Small copies of the library photos; docker-compose keeps them between updates.
+RUN mkdir -p photo-copies && chown node:node photo-copies
 
 USER node
 EXPOSE 4000

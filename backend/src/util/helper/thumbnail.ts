@@ -15,7 +15,7 @@ import { objectCache } from "./objectCache.js";
  */
 
 /** Widths the proxy makes; anything else is rounded up to the next one. */
-export const THUMB_WIDTHS = [64, 128, 256, 384, 640, 828, 1080, 1600] as const;
+export const THUMB_WIDTHS = [64, 128, 256, 384, 640, 828, 1080, 1600, 2048, 3840] as const;
 
 export function thumbWidth(raw: unknown): number | undefined {
   const n = Number(raw);
@@ -35,6 +35,22 @@ function once(id: string, work: () => Promise<Buffer>) {
   const p = work().finally(() => inFlight.delete(id));
   inFlight.set(id, p);
   return p;
+}
+
+/** Originals are large: only a few are opened at a time, the rest wait their turn. */
+const AT_ONCE = 3;
+let open = 0;
+const waiting: (() => void)[] = [];
+async function inTurn<T>(work: () => Promise<T>) {
+  if (open < AT_ONCE) open++;
+  else await new Promise<void>((go) => waiting.push(go));
+  try {
+    return await work();
+  } finally {
+    const next = waiting.shift();
+    if (next) next(); // hands over its place
+    else open--;
+  }
 }
 
 export async function makeThumb(source: Buffer, width: number) {
@@ -58,8 +74,7 @@ export async function getThumb(key: string, width: number, loadOriginal: () => P
     const file = fileFor(key, width);
     let body: Buffer | undefined = await readFile(file).catch(() => undefined);
     if (!body) {
-      const original = await once(`${key}@original`, loadOriginal);
-      const made = await makeThumb(original, width);
+      const made = await inTurn(async () => makeThumb(await once(`${key}@original`, loadOriginal), width));
       body = made;
       await mkdir(DISK, { recursive: true })
         .then(() => writeFile(file, made))

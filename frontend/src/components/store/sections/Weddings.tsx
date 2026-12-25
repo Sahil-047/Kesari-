@@ -42,14 +42,14 @@ export function WeddingOpening({ s, first }: SectionProps) {
       )}
       {sides.length ? (
         <div
-          className={`grid gap-1.5 p-1.5 max-lg:auto-rows-fr max-lg:h-[calc(100svh-var(--announce-h)-var(--header-h))] max-lg:min-h-[38rem] lg:h-[calc(100svh-var(--announce-h)-var(--header-h))] lg:min-h-[36rem] ${sides.length > 1 ? "lg:grid-cols-2" : ""}`}
+          className={`grid auto-rows-fr gap-1.5 p-1.5 h-[calc(100svh-var(--announce-h)-var(--header-h))] min-h-[38rem] sm:min-h-[36rem] sm:max-lg:max-h-[100vw] ${sides.length > 1 ? "sm:grid-cols-2" : ""}`}
         >
           {sides.map((b) => (
             <div key={b.id} className="group relative overflow-hidden bg-champagne">
               <Photo
                 src={b.image}
                 alt=""
-                sizes={sides.length > 1 ? "(min-width: 1024px) 60vw, 100vw" : "100vw"}
+                sizes={sides.length > 1 ? "(min-width: 640px) 60vw, 100vw" : "100vw"}
                 position="50% 30%"
                 priority={first}
                 className={b.href ? ZOOM : ""}

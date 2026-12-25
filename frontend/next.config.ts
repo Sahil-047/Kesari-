@@ -73,8 +73,6 @@ const nextConfig: NextConfig = {
     dangerouslyAllowLocalIP: apiHost === "localhost" || apiHost === "127.0.0.1",
     remotePatterns: imgRemotePatterns(),
   },
-  // Originals are up to 30 MB. With several asked for at once, the default 7 seconds left some photos blank.
-  experimental: { imgOptTimeoutInSeconds: 45 },
   // Old storefront URLs → the redesigned routes.
   async redirects() {
     return [
