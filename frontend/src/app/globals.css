@@ -55,6 +55,7 @@
   --text-h3: clamp(1.75rem, 1.398rem + 1.502vw, 2.75rem); /* 28-44: headings inside a section */
   --text-title: clamp(2.375rem, 1.891rem + 2.066vw, 3.75rem); /* 38-60: section titles */
   --text-display: clamp(2.75rem, 1.958rem + 3.380vw, 5rem); /* 44-80: large statements */
+  --text-banner: clamp(2.25rem, 1.6rem + 3.3vw, 5.5rem); /* 36-88: the title over the opening photograph */
   --text-hero: clamp(3.25rem, 1.314rem + 8.263vw, 8.75rem); /* 52-140: the opening title */
 }
 

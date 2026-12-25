@@ -77,15 +77,14 @@ export function Hero({ s, first }: SectionProps) {
           {video ? <Film src={video} poster={image || undefined} focus="50% 55%" /> : null}
         </div>
       </div>
-      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgba(42,33,30,0.78),rgba(42,33,30,0.42)_36%,transparent_72%)]" />
-      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-10 text-center text-ivory lg:pb-12">
-        {eyebrow ? <p className="text-lead ">{eyebrow}</p> : null}
-        <H id={`${s.id}-t`} className="mt-2 text-balance text-hero font-medium leading-[0.98] tracking-[-0.02em]">
+      <div className={`${SHADE} absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-10 text-center text-ivory lg:pb-14`}>
+        {eyebrow ? <p className="mb-2 text-lead leading-snug lg:mb-3">{eyebrow}</p> : null}
+        <H id={`${s.id}-t`} className="max-w-[16em] text-balance text-banner font-medium leading-[1.05] tracking-[-0.02em]">
           {str(st, "title")}
         </H>
-        {line ? <p className="mt-4 max-w-[32rem] text-body leading-relaxed">{line}</p> : null}
+        {line ? <p className="mt-3 max-w-[32rem] text-balance text-lead leading-snug lg:mt-4">{line}</p> : null}
         {primary || secondary ? (
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-1.5">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:mt-8">
             {primary ? (
               <Link href={str(st, "primaryHref", "/shop")} className={LIGHT}>
                 {primary}
@@ -103,7 +102,10 @@ export function Hero({ s, first }: SectionProps) {
   );
 }
 
-const LIGHT = "inline-flex min-h-12 min-w-36 items-center justify-center bg-ivory px-8 text-ui font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory";
+/** The shade belongs to the words: it is as tall as they are, and fades out above them, so any photograph keeps them readable. */
+const SHADE =
+  "pt-28 lg:pt-40 [--fade:7rem] lg:[--fade:10rem] [text-shadow:0_1px_1rem_rgba(42,33,30,0.45)] bg-[linear-gradient(to_top,rgba(42,33,30,0.86),rgba(42,33,30,0.56)_calc(100%_-_var(--fade)),rgba(42,33,30,0.2)_calc(100%_-_var(--fade)*0.45),transparent)]";
+const LIGHT = "[text-shadow:none] inline-flex min-h-12 min-w-36 items-center justify-center bg-ivory px-8 text-ui font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory";
 
 /* 4 · Shop by category: tall photographs edge to edge; the one under the pointer opens wider. */
 export function Categories({ s, cat, first }: SectionProps) {
