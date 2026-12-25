@@ -7,7 +7,7 @@ import { ClockIcon, HeartIcon, WhatsAppIcon } from "@/components/store/icons";
 import { useStore } from "@/context/StoreContext";
 import { useCatalogue, useSite } from "@/context/CatalogueContext";
 import { toast } from "@/lib/store/toast";
-import { parseProductDetail } from "@/lib/productDetails";
+import { sortDetails } from "@/lib/productDetails";
 import { SHOP } from "@/lib/store/shopFont";
 import { MADE_TO_ORDER_WEEKS, formatMoney } from "@/lib/store/region";
 import { whatsappLink } from "@/lib/store/site";
@@ -26,45 +26,53 @@ const pick = (on: boolean) =>
     on ? "bg-burgundy text-ivory" : "bg-champagne/45 hover:bg-champagne"
   }`;
 
-function Fold({ title, children }: { title: string; children: ReactNode }) {
+function Fold({ title, children, lines = false }: { title: string; children: ReactNode; lines?: boolean }) {
   return (
     <details className="acc bg-champagne/45">
       <summary className="px-4 text-body text-ink lg:px-5">{title}</summary>
-      <div className="grid gap-2 px-4 pb-5 text-body leading-relaxed text-ink-muted lg:px-5">{children}</div>
+      <div className={`grid px-4 text-body leading-relaxed text-ink-muted lg:px-5 ${lines ? "pb-2" : "gap-2 pb-5"}`}>{children}</div>
     </details>
   );
 }
 
+/** One line of the details: its name at the left, what it is beside it. */
+function DetailLine({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-x-5 border-t border-hairline py-3">
+      <dt className="break-words text-ui leading-snug text-ink-muted">{label}</dt>
+      <dd className="grid gap-1 break-words font-medium leading-snug text-ink">{children}</dd>
+    </div>
+  );
+}
+
+/** The Studio's free text, sorted into named lines, then loose notes, then care. */
 function ProductDetailsAccordion({ details }: { details: string[] }) {
-  const entries = [...new Set(details.map((detail) => detail.trim()).filter(Boolean))].map((detail) => ({ detail, ...parseProductDetail(detail) }));
-  if (!entries.length) {
+  const { groups, notes, care } = sortDetails(details);
+  if (!groups.length && !notes.length && !care.length) {
     return <Fold title="Product details"><p>Please contact our team for product details.</p></Fold>;
   }
-
-  const isCare = (label: string) => /^care(?: instructions?)?$/i.test(label);
-  const specifications = entries.filter(({ label }) => !isCare(label));
-  const care = entries.filter(({ label }) => isCare(label));
-
   return (
-    <Fold title="Product details">
-      <div className="grid gap-4 rounded-lg border border-hairline bg-ivory p-4 text-ui leading-relaxed text-ink">
-        {specifications.length ? (
-          <dl className="grid gap-2.5">
-            {specifications.map(({ detail, label, value }) => (
-              <div key={detail} className={label ? "grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] items-baseline gap-4" : ""}>
-                <dt className={label ? "break-words text-ink-muted" : "sr-only"}>{label || "Detail"}</dt>
-                <dd className={label ? "break-words text-right font-medium" : "break-words"}>{value}</dd>
-              </div>
+    <Fold title="Product details" lines>
+      {groups.map((group, i) => (
+        <div key={i} className={i ? "mt-3" : ""}>
+          {group.title ? <h2 className="pb-2 text-ui font-semibold text-burgundy">{group.title}</h2> : null}
+          <dl>
+            {group.rows.map((row) => (
+              <DetailLine key={`${row.label}:${row.value}`} label={row.label}>{row.value}</DetailLine>
             ))}
           </dl>
-        ) : null}
-        {care.length ? (
-          <div className={`grid gap-2 ${specifications.length ? "border-t border-hairline pt-4" : ""}`}>
-            <h2 className="text-fine font-medium uppercase tracking-wide">Care instructions</h2>
-            {care.map(({ detail, value }) => <p key={detail}>{value}</p>)}
-          </div>
-        ) : null}
-      </div>
+        </div>
+      ))}
+      {notes.length ? (
+        <ul className="grid list-disc gap-1.5 border-t border-hairline py-3 pl-4 leading-snug text-ink marker:text-gold">
+          {notes.map((note) => <li key={note} className="break-words pl-1">{note}</li>)}
+        </ul>
+      ) : null}
+      {care.length ? (
+        <dl>
+          <DetailLine label="Care">{care.map((line) => <span key={line}>{line}</span>)}</DetailLine>
+        </dl>
+      ) : null}
     </Fold>
   );
 }

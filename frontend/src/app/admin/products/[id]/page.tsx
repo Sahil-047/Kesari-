@@ -12,12 +12,11 @@ import { categoryOptions, categoryTree, invalidateMasters, useMasters, type Admi
 import { friendlyError } from "@/lib/admin/errors";
 import { useLeaveGuard } from "@/lib/admin/useLeaveGuard";
 import { api } from "@/lib/api/client";
-import { formatProductDetail, parseProductDetail, type ProductDetailRow } from "@/lib/productDetails";
+import { DETAILS_MAX_BLOCKS, detailsToList, detailsToText, sortDetails } from "@/lib/productDetails";
 
-type Values = Omit<AdminProduct, "id" | "updatedAt" | "category" | "details"> & { category: string; details: ProductDetailRow[] };
+type Values = Omit<AdminProduct, "id" | "updatedAt" | "category" | "details"> & { category: string; details: string };
 
 const SIZES = ["XS", "S", "M", "L", "XL"];
-const blankDetail = (): ProductDetailRow => ({ label: "", value: "" });
 const EMPTY: Values = {
   name: "",
   slug: "",
@@ -29,7 +28,7 @@ const EMPTY: Values = {
   priceInr: 0,
   description: "",
   craftsmanship: "",
-  details: [blankDetail()],
+  details: "",
   media: [],
   tags: [],
   crafts: [],
@@ -56,7 +55,7 @@ const FIELD_LABELS: Record<string, string> = {
   priceInr: "Price",
   description: "Description",
   craftsmanship: "Craftsmanship",
-  details: "Details",
+  details: "Product details",
   media: "Photos and videos",
   tags: "Tags",
   priceOptions: "Price options",
@@ -76,7 +75,7 @@ function fromProduct(p: AdminProduct): Values {
     code: p.code ?? "",
     tags: p.tags ?? [],
     craftsmanship: p.craftsmanship ?? "",
-    details: p.details?.length ? p.details.map(parseProductDetail) : [blankDetail()],
+    details: detailsToText(p.details ?? []),
   };
 }
 
@@ -86,7 +85,7 @@ function toPayload(v: Values) {
     code: v.code || undefined,
     slug: v.slug || undefined,
     colour: v.colour || null,
-    details: v.details.map(formatProductDetail).filter(Boolean),
+    details: detailsToList(v.details),
     priceOptions: v.priceOptions.filter((o) => o.label),
     addOns: v.addOns.filter((a) => a.name),
   };
@@ -186,31 +185,41 @@ function PriceRows<T extends { priceInr: number }>({
   );
 }
 
-function DetailRows({ rows, onChange }: { rows: ProductDetailRow[]; onChange: (rows: ProductDetailRow[]) => void }) {
-  const update = (i: number, row: ProductDetailRow) => onChange(rows.map((current, j) => (j === i ? row : current)));
+/** The pasted details as the product page will sort them. */
+function DetailsPreview({ text }: { text: string }) {
+  const { groups, notes, care } = useMemo(() => sortDetails(text), [text]);
+  if (!groups.length && !notes.length && !care.length) return null;
   return (
-    <div className="pe-rows">
-      {rows.map((row, i) => (
-        <div key={i} className="pe-detail-row">
-          <Input
-            placeholder="Fabric"
-            value={row.label}
-            onChange={(e) => update(i, { ...row, label: e.target.value })}
-            aria-label={`Detail key ${i + 1}`}
-          />
-          <Input.TextArea
-            placeholder="Pure raw silk"
-            value={row.value}
-            autoSize={{ minRows: 1, maxRows: 6 }}
-            onChange={(e) => update(i, { ...row, value: e.target.value })}
-            aria-label={`Detail value ${i + 1}`}
-          />
-          <Button type="text" icon={<CloseOutlined />} onClick={() => onChange(rows.filter((_, j) => j !== i))} aria-label={`Remove detail ${i + 1}`} />
+    <div className="pe-details-preview" role="group" aria-label="How the details show on the product page">
+      <span className="pe-note">On the product page</span>
+      {groups.map((g, i) => (
+        <div key={i}>
+          {g.title && <strong>{g.title}</strong>}
+          <dl>
+            {g.rows.map((r, j) => (
+              <div key={j}>
+                <dt>{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       ))}
-      <Button type="dashed" icon={<PlusOutlined />} onClick={() => onChange([...rows, blankDetail()])} disabled={rows.length >= 50} className="pe-add">
-        Add detail
-      </Button>
+      {notes.length > 0 && (
+        <ul>
+          {notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+      {care.length > 0 && (
+        <dl>
+          <div>
+            <dt>Care</dt>
+            <dd>{care.join(" · ")}</dd>
+          </div>
+        </dl>
+      )}
     </div>
   );
 }
@@ -354,13 +363,7 @@ export default function ProductEditorPage() {
   const active = v.status === "active";
   const canSave = Boolean(v.name.trim());
   const tagsTooLong = v.tags.some((tag) => tag.length > PRODUCT_TAG_MAX_LENGTH);
-  const detailError = v.details.some((row) => row.label.includes(":"))
-    ? "Detail keys cannot contain a colon."
-    : v.details.some((row) => row.label.trim() && !row.value.trim())
-      ? "Enter a value for each named detail."
-      : v.details.some((row) => formatProductDetail(row).length > 500)
-        ? "Each detail must be 500 characters or fewer."
-        : null;
+  const detailError = detailsToList(v.details).length > DETAILS_MAX_BLOCKS ? "This is too long. Remove some of the empty lines or text." : null;
 
   return (
     <>
@@ -400,8 +403,15 @@ export default function ProductEditorPage() {
               <FormField label="Description" htmlFor="pe-description">
                 <Input.TextArea id="pe-description" value={v.description} autoSize={{ minRows: 4, maxRows: 14 }} onChange={(e) => set("description", e.target.value)} />
               </FormField>
-              <FormField label="Details" note="Use Care for care instructions">
-                <DetailRows rows={v.details} onChange={(rows) => set("details", rows)} />
+              <FormField label="Product details" htmlFor="pe-details" note="Paste anything; it is sorted for you">
+                <Input.TextArea
+                  id="pe-details"
+                  value={v.details}
+                  placeholder={"Fabric: Raw silk\nTrousers: Silk\nDry clean only"}
+                  autoSize={{ minRows: 4, maxRows: 14 }}
+                  onChange={(e) => set("details", e.target.value)}
+                />
+                <DetailsPreview text={v.details} />
                 {detailError && <Typography.Text type="danger">{detailError}</Typography.Text>}
               </FormField>
               <FormField label="Craftsmanship" htmlFor="pe-craftsmanship">

@@ -64,7 +64,7 @@ export function Hero({ s, first }: SectionProps) {
   return (
     <section
       aria-labelledby={`${s.id}-t`}
-      className={`${SHOP} relative mb-20 h-[80svh] min-h-[30rem] overflow-hidden bg-champagne lg:mb-28 lg:h-[calc(100svh-var(--announce-h)-var(--header-h))] lg:min-h-[36rem]`}
+      className={`${SHOP} relative mb-10 h-[80svh] min-h-[30rem] overflow-hidden bg-champagne lg:mb-14 lg:h-[calc(100svh-var(--announce-h)-var(--header-h))] lg:min-h-[36rem]`}
     >
       <div className={`absolute inset-0 grid ${both ? "lg:grid-cols-2" : ""}`}>
         {both ? (

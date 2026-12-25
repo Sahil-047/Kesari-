@@ -1107,19 +1107,36 @@ html:has(.studio) body {
 .pe-row-price {
   width: 100%;
 }
-.pe-detail-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 32px;
+/* Pasted product details, as the product page sorts them */
+.pe-details-preview {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  align-items: start;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--studio-subtle);
+  overflow-wrap: anywhere;
 }
-.pe-detail-row > .ant-input,
-.pe-detail-row > textarea {
-  min-width: 0;
+.pe-details-preview dl,
+.pe-details-preview ul {
+  margin: 0;
 }
-.pe-detail-row .ant-input::placeholder {
-  color: var(--studio-disabled);
-  opacity: 1;
+.pe-details-preview ul {
+  padding-left: 18px;
+  list-style: disc;
+}
+.pe-details-preview dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px;
+  padding: 3px 0;
+}
+.pe-details-preview dt {
+  color: var(--studio-muted);
+}
+.pe-details-preview dd {
+  margin: 0;
 }
 .pe-add {
   align-self: flex-start;
@@ -1196,12 +1213,6 @@ html:has(.studio) body {
     grid-template-columns: minmax(0, 1fr) 32px;
   }
   .pe-row > .ant-input {
-    grid-column: 1 / -1;
-  }
-  .pe-detail-row {
-    grid-template-columns: minmax(0, 1fr) 32px;
-  }
-  .pe-detail-row > .ant-input:first-child {
     grid-column: 1 / -1;
   }
   .pe-sizes {
