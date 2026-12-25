@@ -1,22 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { useCatalogue, useSite } from "@/context/CatalogueContext";
 import { footerColumns } from "@/lib/store/navigation";
 import { findProblems, pointOut, rules } from "@/lib/store/forms";
 import { NAV_TYPE } from "@/lib/store/shopFont";
 import { whatsappLink } from "@/lib/store/site";
-import CountrySelect from "./CountrySelect";
 
-const LINK = "inline-flex min-h-10 items-center text-ui text-ivory/80 transition-colors duration-300 hover:text-ivory lg:min-h-9";
+const LINK = "inline-flex min-h-10 items-center py-1.5 text-ui leading-snug text-ivory/80 transition-colors duration-300 hover:text-ivory lg:min-h-9 lg:py-1";
+
+/** Each group's place: two either side of the letter on a computer. On a phone Shop and Contact take the full width, in two columns. */
+const PLACE = [
+  "max-md:col-span-2 xl:col-start-1",
+  "xl:col-start-2",
+  "xl:col-start-4 xl:text-right",
+  "max-md:col-span-2 xl:col-start-5 xl:whitespace-nowrap xl:text-right",
+];
 
 /**
- * 12 · Newsletter and footer: one email row, the links in plain columns, and
- * the house's name across the bottom.
+ * 12 · Newsletter and footer, balanced like the header: links on both sides, the
+ * letter in the middle, and the house's name centred below between the small print.
  */
 export default function Footer() {
-  const columns = footerColumns(useCatalogue());
   const { contact } = useSite();
   const whatsapp = whatsappLink(contact.whatsapp, "Hello Kesari");
   // Ways to reach the house, as set in the Studio.
@@ -26,6 +32,7 @@ export default function Footer() {
     ...(contact.email ? [{ label: contact.email, href: `mailto:${contact.email}` }] : []),
     ...(contact.instagram ? [{ label: "Instagram", href: contact.instagram }] : []),
   ];
+  const columns = footerColumns(useCatalogue()).map((c) => (c.title === "Contact" ? { ...c, links: [...c.links, ...direct] } : c));
   const [sent, setSent] = useState(false);
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -36,20 +43,21 @@ export default function Footer() {
     setSent(true);
   };
 
+  // No bottom padding on the footer itself: globals.css sets it, to clear the product page's fixed bar on a phone.
   return (
-    <footer className={`${NAV_TYPE} overflow-hidden bg-burgundy px-4 pt-16 text-ivory lg:px-5 lg:pt-16`}>
-      <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] xl:gap-10">
-        <section aria-labelledby="newsletter-title" className="min-w-0">
-          <h2 id="newsletter-title" className="text-h3 font-medium leading-[1.1] tracking-[-0.02em] ">
+    <footer className={`${NAV_TYPE} overflow-hidden bg-burgundy px-4 pt-14 text-ivory lg:px-5 lg:pt-20`}>
+      <div className="grid grid-cols-2 gap-x-5 gap-y-9 md:grid-cols-4 md:gap-y-16 xl:grid-cols-[13.5rem_minmax(0,1fr)_29rem_minmax(0,1fr)_13.5rem] xl:gap-x-6">
+        <section aria-labelledby="newsletter-title" className="col-span-full mx-auto w-full max-w-[29rem] text-center max-md:mb-3 xl:col-span-1 xl:col-start-3 xl:row-start-1">
+          <h2 id="newsletter-title" className="text-title font-medium leading-[1.05] tracking-[-0.02em]">
             The Kesari letter
           </h2>
-          <p className="mt-3 max-w-[26rem] text-pretty text-body leading-relaxed text-ivory/75">New collections, sittings and stories from the atelier.</p>
+          <p className="mt-3 text-balance text-lead leading-snug text-ivory/75">New collections, sittings and stories from the atelier.</p>
           {sent ? (
-            <p role="status" className="mt-7 flex min-h-12 items-center text-body">
+            <p role="status" className="mt-7 flex min-h-12 items-center justify-center text-body">
               Thank you. The next letter will find you.
             </p>
           ) : (
-            <form noValidate onSubmit={onSubmit} className="mt-7 flex max-w-[30rem]">
+            <form noValidate onSubmit={onSubmit} className="mt-7 flex text-left">
               <input
                 type="email"
                 name="email"
@@ -67,48 +75,49 @@ export default function Footer() {
           )}
         </section>
 
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
-          {columns.map((c) => (
-            <div key={c.title} className="min-w-0">
-              <p className="mb-2 text-ui text-ivory/70">
-                {c.title}
-              </p>
-              <ul>
+        <nav aria-label="Footer" className="contents">
+          {columns.map((c, i) => (
+            <div key={c.title} className={`min-w-0 xl:row-start-1 ${PLACE[i]}`}>
+              <p className="mb-2 text-ui text-ivory/65">{c.title}</p>
+              <ul className={PLACE[i].startsWith("max-md:col-span-2") ? "max-md:grid max-md:grid-cols-2 max-md:gap-x-5" : ""}>
                 {c.links.map((l) => (
-                  <li key={l.href + l.label}>
-                    <Link href={l.href} className={LINK}>
-                      {l.label}
-                    </Link>
+                  <li key={l.href + l.label} className={`min-w-0 ${l.href.startsWith("mailto:") ? "max-md:col-span-2" : ""}`}>
+                    {l.href.startsWith("/") ? (
+                      <Link href={l.href} className={LINK}>
+                        {l.label}
+                      </Link>
+                    ) : (
+                      <a href={l.href} {...(l.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})} className={`${LINK} whitespace-normal [overflow-wrap:anywhere]`}>
+                        {/* A long email breaks before the "@", not inside a word. */}
+                        <span>
+                          {l.label.split(/(?=@)/).map((part) => (
+                            <Fragment key={part}>
+                              {part}
+                              <wbr />
+                            </Fragment>
+                          ))}
+                        </span>
+                      </a>
+                    )}
                   </li>
                 ))}
-                {c.title === "Contact"
-                  ? direct.map((d) => (
-                      <li key={d.href}>
-                        <a href={d.href} {...(d.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})} className={`${LINK} break-all`}>
-                          {d.label}
-                        </a>
-                      </li>
-                    ))
-                  : null}
               </ul>
             </div>
           ))}
         </nav>
       </div>
 
-      <div className="mt-14 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 text-meta text-ivory/75 lg:mt-14">
-        <div className="flex items-center gap-2">
-          <span>Ship to</span>
-          <CountrySelect className="text-ivory" />
-        </div>
-        <p>© Kesari by Bhumika Patel, Ahmedabad</p>
+      <div className="mt-14 grid grid-cols-[auto_1fr] items-end gap-x-5 gap-y-6 pb-6 text-meta text-ivory/75 lg:mt-16 lg:grid-cols-[1fr_auto_1fr] lg:pb-8">
+        {/* The house's name at a fixed size for each screen: phone, tablet, computer, wide computer. */}
+        <p
+          aria-hidden
+          className="select-none whitespace-nowrap pr-[0.055em] text-center text-[8rem] font-normal leading-[0.76] tracking-[-0.055em] text-ivory max-lg:col-span-2 max-[359px]:text-[7rem] md:text-[13rem] lg:col-start-2 lg:row-start-1 xl:text-[17rem] 2xl:text-[21rem]"
+        >
+          Kesari
+        </p>
+        <p className="leading-snug lg:col-start-1 lg:row-start-1">© Kesari by Bhumika Patel</p>
+        <p className="text-right leading-snug lg:col-start-3 lg:row-start-1">Ahmedabad</p>
       </div>
-
-      {/* The house's name at a fixed size for each screen: phone, tablet, computer, wide computer. */}
-      <p aria-hidden className="-ml-[0.084em] mt-5 select-none whitespace-nowrap text-[8.5rem] font-normal leading-[0.76] tracking-[-0.055em] text-rose/45 md:text-[13rem] lg:text-[17rem] 2xl:text-[21rem]">
-        Kesari
-      </p>
-      <div aria-hidden className="h-5 lg:h-8" />
     </footer>
   );
 }

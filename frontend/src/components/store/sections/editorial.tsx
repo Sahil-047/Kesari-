@@ -109,7 +109,10 @@ const SHADE =
   "pt-28 lg:pt-40 [--fade:7rem] lg:[--fade:10rem] [text-shadow:0_1px_1rem_rgba(42,33,30,0.45)] bg-[linear-gradient(to_top,rgba(42,33,30,0.86),rgba(42,33,30,0.56)_calc(100%_-_var(--fade)),rgba(42,33,30,0.2)_calc(100%_-_var(--fade)*0.45),transparent)]";
 const LIGHT = "[text-shadow:none] inline-flex min-h-12 min-w-36 items-center justify-center bg-ivory px-8 text-ui font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory";
 
-/* 4 · Shop by category: tall photographs edge to edge; the one under the pointer opens wider. */
+/*
+ * 4 · Shop by category: tall photographs edge to edge; the one under the pointer opens wider.
+ * Phones and tablets see every category in one screen: a block of pairs, then threes.
+ */
 export function Categories({ s, cat, first }: SectionProps) {
   // Tiles chosen in the Studio (category + image from Files); otherwise every top-level category.
   const chosen = s.blocks
@@ -122,23 +125,30 @@ export function Categories({ s, cat, first }: SectionProps) {
   // Every count stays in one row on a computer. The tile under the mouse widens; with more
   // tiles it widens further, so it always opens to about a third of the row (1.55 for four).
   const grow = Math.max(1.55, 0.52 * (tiles.length - 1));
+  // Pairs first, then threes, so any count, odd or even, fills the block to its last corner.
+  const rows = Math.ceil(tiles.length / 3);
+  const paired = 2 * (3 * rows - tiles.length);
+  const span = (i: number) => (tiles.length === 1 ? "col-span-6" : i < paired ? "col-span-3" : "col-span-2");
   return (
     <section className={`${SHOP} ${PAD}`} aria-labelledby={`${s.id}-t`}>
       <Centred s={s} first={first} fallback="Shop by category" />
-      <ul className="grid grid-cols-2 gap-x-1.5 gap-y-7 px-1.5 lg:flex" style={{ "--grow": grow } as CSSProperties}>
+      <ul
+        className="grid auto-rows-[clamp(9.5rem,calc((100svh-var(--header-h)-9.5rem)/var(--rows)),74vw)] grid-cols-6 gap-1.5 px-1.5 lg:flex"
+        style={{ "--grow": grow, "--rows": rows } as CSSProperties}
+      >
         {tiles.map((c, i) => (
           <li
             key={c.slug}
-            className={`min-w-0 lg:flex-1 lg:transition-[flex-grow] lg:duration-700 lg:ease-out motion-reduce:lg:transition-none lg:can-hover:hover:grow-[var(--grow)] ${
-              i === tiles.length - 1 && i % 2 === 0 ? "max-lg:col-span-2" : ""
-            }`}
+            className={`${span(i)} min-w-0 lg:flex-1 lg:transition-[flex-grow] lg:duration-700 lg:ease-out motion-reduce:lg:transition-none lg:can-hover:hover:grow-[var(--grow)]`}
           >
-            <Link href={shopPath(c.gender, c.slug)} className="group block">
-              <div className="relative aspect-[2/3] overflow-hidden bg-champagne lg:aspect-auto lg:h-[calc(100svh-var(--header-h)-13rem)] lg:max-h-[48rem] lg:min-h-[28rem]">
+            <Link href={shopPath(c.gender, c.slug)} className="group relative block h-full">
+              <div className="relative h-full overflow-hidden bg-champagne lg:h-[calc(100svh-var(--header-h)-13rem)] lg:max-h-[48rem] lg:min-h-[28rem]">
                 {/* Wide enough for a tall crop of a landscape photograph. */}
-                <Photo src={c.image || cover(c.slug)} alt="" sizes="(min-width: 1024px) 62vw, 120vw" label={c.label} />
+                <Photo src={c.image || cover(c.slug)} alt="" sizes="(min-width: 1024px) 62vw, 120vw" position="50% 30%" />
               </div>
-              <h3 className="truncate px-2.5 pt-3 text-center text-h4 font-medium tracking-[-0.01em] text-ink transition-colors duration-300 group-hover:text-burgundy">{c.label}</h3>
+              <h3 className="text-center font-medium tracking-[-0.01em] transition-colors duration-300 max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:bg-gradient-to-t max-lg:from-ink/85 max-lg:via-ink/55 max-lg:to-transparent max-lg:px-1 max-lg:pb-2.5 max-lg:pt-9 max-lg:text-body max-lg:leading-tight md:max-lg:text-h4 max-lg:text-ivory max-lg:[overflow-wrap:anywhere] lg:truncate lg:px-2.5 lg:pt-3 lg:text-h4 lg:text-ink lg:group-hover:text-burgundy">
+                {c.label}
+              </h3>
             </Link>
           </li>
         ))}

@@ -8,7 +8,7 @@ import { ChevronIcon } from "./icons";
 /** Room the open list needs, in px: it flips up or left when the page runs out of it. */
 const LIST = { width: 256, height: 260 };
 
-/** Country / currency picker: the header, the phone menu, the footer and the delivery estimate. */
+/** Country / currency picker: the header, the phone menu and the delivery estimate. */
 export default function CountrySelect({ className = "" }: { className?: string }) {
   const { region, setRegion } = useStore();
   const [open, setOpen] = useState<{ up: boolean; left: boolean } | null>(null);

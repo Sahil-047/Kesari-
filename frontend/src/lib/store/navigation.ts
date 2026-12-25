@@ -97,7 +97,7 @@ export function resolveNav(cat: Cat): NavSection[] {
   ];
 }
 
-/** Footer columns; the Shop column lists the live top-level categories. */
+/** Footer groups, two for each side of the letter; Shop lists the live top-level categories. */
 export function footerColumns(cat: Pick<Catalogue, "topCategories">): NavColumn[] {
   return [
     ...col("Shop", [...cat.topCategories.map(categoryLink), { label: "What's New", href: "/whats-new" }]),
@@ -110,17 +110,19 @@ export function footerColumns(cat: Pick<Catalogue, "topCategories">): NavColumn[
       ],
     },
     {
-      title: "Client care",
+      title: "Help",
       links: [
         { label: "FAQs", href: "/faq" },
         { label: "Size guide", href: "/client-care#sizing" },
-        { label: "Book a Private Consultation", href: "/appointments" },
         { label: "Policies", href: "/policies" },
       ],
     },
     {
       title: "Contact",
-      links: [{ label: "Client Care", href: "/client-care" }],
+      links: [
+        { label: "Book a Private Consultation", href: "/appointments" },
+        { label: "Client Care", href: "/client-care" },
+      ],
     },
   ];
 }
