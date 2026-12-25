@@ -9,6 +9,12 @@ import { getCatalogue } from "@/lib/store/data";
 
 type Props = { params: Promise<{ department: string; category: string }> };
 
+/**
+ * The first visit after a Studio save waits for the finished page. Without this, Next.js answers a click
+ * with the loading placeholder alone, never sends the rest, and the page crashes in the browser.
+ */
+export const ensureStatic = "navigation";
+
 export async function generateStaticParams() {
   const { categories } = await getCatalogue();
   const list = categories.map((c) => ({ department: DEPARTMENTS[c.gender].path as string, category: c.slug }));
