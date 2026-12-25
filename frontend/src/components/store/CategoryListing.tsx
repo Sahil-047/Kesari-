@@ -147,6 +147,10 @@ function Listing({
     [pieces, query],
   );
 
+  // From an empty list, "See all pieces" opens the row's own "All" (womenswear stays womenswear), or the shop if that is this page.
+  const all = nav?.[0];
+  const wider = all && (!all.current || params.size) ? all.href : "/shop";
+
   // Categories sit in the bar itself, unless the bar already holds links.
   const tabs = !lockCategory && !nav?.length;
   const facets: { id: Facet; title: string }[] = [
@@ -273,7 +277,7 @@ function Listing({
               Clear filters
             </button>
           ) : (
-            <Link href="/shop" className={`${SOLID} mt-6`}>
+            <Link href={wider} className={`${SOLID} mt-6`}>
               See all pieces
             </Link>
           )}

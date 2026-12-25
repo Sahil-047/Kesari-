@@ -142,9 +142,12 @@ export default function Header() {
   // Keyboard users tabbing into the hidden bar get it back.
   const reveal = () => setTucked(false);
 
-  const isActive = (href: string) => href !== "/" && pathname.startsWith(href.split("?")[0]);
+  // The closest section wins: /shop/womenswear/lehenga lights Womenswear, not Shop as well.
+  const here = nav
+    .filter((s) => pathname === s.href || pathname.startsWith(`${s.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
   // One section is lit at a time: the open menu, else the current page.
-  const lit = (s: NavSection) => (open ? open.label === s.label : isActive(s.href));
+  const lit = (s: NavSection) => (open ? open.label === s.label : here?.label === s.label);
 
   return (
     <>

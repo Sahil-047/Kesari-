@@ -27,8 +27,8 @@ Open [http://localhost:3000](http://localhost:3000).
 | `/whats-new` | Season releases |
 | `/crafts` | Craft techniques |
 | `/crafts/[slug]` | Craft detail |
-| `/womenswear` | Womenswear collections |
-| `/menswear` | Heritage menswear |
+| `/shop/womenswear`, `/shop/womenswear/<category>` | Womenswear, and each of its categories |
+| `/shop/menswear`, `/shop/menswear/<category>` | Menswear, and each of its categories |
 | `/weddings` | The Bridal Room |
 | `/atelier` | Write to the house |
 | `/world-of-kesari` | A House of Stitch |

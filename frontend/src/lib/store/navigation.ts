@@ -1,4 +1,4 @@
-import type { Catalogue } from "./catalogue";
+import { shopPath, type Catalogue, type Category } from "./catalogue";
 
 /**
  * Navigation built from backend data. The menu's shape (sections, utility
@@ -20,6 +20,7 @@ type Cat = Pick<Catalogue, "topCategories" | "children" | "category" | "collecti
 
 const col = (title: string, links: NavLink[]): NavColumn[] => (links.length ? [{ title, links }] : []);
 const enc = encodeURIComponent;
+const categoryLink = (c: Category): NavLink => ({ label: c.label, href: shopPath(c.gender, c.slug) });
 
 export function resolveNav(cat: Cat): NavSection[] {
   const women = cat.topCategories.filter((c) => c.gender === "women");
@@ -42,7 +43,7 @@ export function resolveNav(cat: Cat): NavSection[] {
       label: "Shop",
       href: "/shop",
       columns: [
-        ...col("Categories", [...cat.topCategories.map((c) => ({ label: c.label, href: `/shop/${c.slug}` })), { label: "All pieces", href: "/shop" }]),
+        ...col("Categories", [...cat.topCategories.map(categoryLink), { label: "All pieces", href: "/shop" }]),
         ...col("Collections", collections),
       ],
       feature: collectionFeature(0, "Collection"),
@@ -50,10 +51,10 @@ export function resolveNav(cat: Cat): NavSection[] {
     { label: "What's New", href: "/whats-new" },
     {
       label: "Womenswear",
-      href: "/womenswear",
+      href: shopPath("women"),
       columns: [
-        ...col("Categories", [...women.map((c) => ({ label: c.label, href: `/shop/${c.slug}` })), { label: "All womenswear", href: "/womenswear" }]),
-        ...col("Occasion", occasions("/womenswear")),
+        ...col("Categories", [...women.map(categoryLink), { label: "All womenswear", href: shopPath("women") }]),
+        ...col("Occasion", occasions(shopPath("women"))),
         ...col("Collections", collections),
       ],
       feature: collectionFeature(cat.collections.length - 1, "Collection"),
@@ -62,10 +63,10 @@ export function resolveNav(cat: Cat): NavSection[] {
       ? [
           {
             label: "Menswear",
-            href: "/menswear",
+            href: shopPath("men"),
             columns: [
-              ...col("Categories", [...menCats.map((c) => ({ label: c.label, href: `/shop/${c.slug}` })), { label: "All menswear", href: "/menswear" }]),
-              ...col("Occasion", occasions("/menswear")),
+              ...col("Categories", [...menCats.map(categoryLink), { label: "All menswear", href: shopPath("men") }]),
+              ...col("Occasion", occasions(shopPath("men"))),
             ],
           },
         ]
@@ -99,7 +100,7 @@ export function resolveNav(cat: Cat): NavSection[] {
 /** Footer columns; the Shop column lists the live top-level categories. */
 export function footerColumns(cat: Pick<Catalogue, "topCategories">): NavColumn[] {
   return [
-    ...col("Shop", [...cat.topCategories.map((c) => ({ label: c.label, href: `/shop/${c.slug}` })), { label: "What's New", href: "/whats-new" }]),
+    ...col("Shop", [...cat.topCategories.map(categoryLink), { label: "What's New", href: "/whats-new" }]),
     {
       title: "House",
       links: [

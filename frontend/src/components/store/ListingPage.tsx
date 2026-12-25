@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { LISTING_PAGE, type Category, type Piece, type ShopLink } from "@/lib/store/catalogue";
+import { LISTING_PAGE, shopPath, type Category, type Piece, type ShopLink } from "@/lib/store/catalogue";
 import { SHOP } from "@/lib/store/shopFont";
 import CategoryListing, { ListingBarFallback } from "./CategoryListing";
 import ShopGrid from "./ShopGrid";
@@ -37,7 +37,7 @@ export default function ListingPage({
       {inBar ? null : (
         <header className="px-4 pt-8 lg:px-5 lg:pt-10">
           {parent ? (
-            <Link href={`/shop/${parent.slug}`} className={`${above} inline-flex min-h-11 items-center hover:text-rose`}>
+            <Link href={shopPath(parent.gender, parent.slug)} className={`${above} inline-flex min-h-11 items-center hover:text-rose`}>
               {parent.label}
             </Link>
           ) : lockCategory && eyebrow ? (

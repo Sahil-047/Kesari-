@@ -5,6 +5,7 @@ import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from
 import { Button, Flex, Input, InputNumber, Select, Switch, Typography } from "antd";
 import type { FieldDef } from "@/lib/cms/sections";
 import { useMasters, type MediaRef, type TermKind } from "@/lib/admin/catalogue";
+import { shopPath } from "@/lib/store/catalogue";
 import MediaField from "./MediaField";
 
 /**
@@ -243,8 +244,8 @@ function LooksField({ value, onChange, folder }: { value: Look[]; onChange: (v: 
 const SITE_PAGES = [
   { value: "/shop", label: "All pieces" },
   { value: "/whats-new", label: "What's New" },
-  { value: "/womenswear", label: "Womenswear" },
-  { value: "/menswear", label: "Menswear" },
+  { value: shopPath("women"), label: "Womenswear" },
+  { value: shopPath("men"), label: "Menswear" },
   { value: "/weddings", label: "Weddings" },
   { value: "/world-of-kesari", label: "World of Kesari" },
   { value: "/appointments", label: "Book an appointment" },
@@ -258,6 +259,9 @@ const SITE_PAGES = [
  */
 export function LinkPicker({ value, onChange, placeholder = "Choose a product" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   const masters = useMasters();
+  // Links saved before categories moved under their department (/shop/lehenga, /womenswear) still show their name.
+  const moved = masters?.categories.find((c) => value === `/shop/${c.slug}`);
+  const link = moved ? shopPath(moved.department, moved.slug) : value === "/womenswear" || value === "/menswear" ? `/shop${value}` : value;
   const options = [
     {
       label: "Products",
@@ -270,7 +274,7 @@ export function LinkPicker({ value, onChange, placeholder = "Choose a product" }
       options: (masters?.categories ?? [])
         .filter((c) => c.isActive)
         .map((c) => ({
-          value: `/shop/${c.slug}`,
+          value: shopPath(c.department, c.slug),
           label: c.parent ? `${masters?.categories.find((p) => p.id === c.parent)?.name ?? ""} › ${c.name}` : c.name,
         })),
     },
@@ -283,7 +287,7 @@ export function LinkPicker({ value, onChange, placeholder = "Choose a product" }
       optionFilterProp="label"
       loading={!masters}
       placeholder={placeholder}
-      value={value || undefined}
+      value={link || undefined}
       onChange={(v) => onChange(v ?? "")}
       options={options}
       style={{ width: "100%" }}

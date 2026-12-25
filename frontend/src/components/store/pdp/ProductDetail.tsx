@@ -12,7 +12,7 @@ import { SHOP } from "@/lib/store/shopFont";
 import { MADE_TO_ORDER_WEEKS, formatMoney } from "@/lib/store/region";
 import { whatsappLink } from "@/lib/store/site";
 import AvailabilityLabel from "../AvailabilityLabel";
-import type { Piece, Size } from "@/lib/store/catalogue";
+import { shopPath, type Piece, type Size } from "@/lib/store/catalogue";
 import DeliveryEstimate from "./DeliveryEstimate";
 import Gallery from "./Gallery";
 import SizeGuide from "./SizeGuide";
@@ -152,7 +152,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
           {category || collection ? (
             <nav aria-label="Breadcrumb" className="flex flex-wrap items-baseline gap-x-1.5 text-fine font-medium uppercase tracking-wide text-ink-muted">
               {category ? (
-                <Link href={`/shop/${piece.category}`} className="transition-colors duration-300 hover:text-rose">
+                <Link href={shopPath(category.gender, category.slug)} className="transition-colors duration-300 hover:text-rose">
                   {category.label}
                 </Link>
               ) : null}

@@ -85,9 +85,14 @@ const nextConfig: NextConfig = {
       // Categories renamed or folded into the five (Sarees, Lehengas, Dresses, Kurta Sets, Sherwani).
       { source: "/shop/dresses-sets", destination: "/shop/dresses", permanent: true },
       { source: "/shop/sherwanis", destination: "/shop/sherwani", permanent: true },
-      { source: "/shop/menswear", destination: "/menswear", permanent: true },
+      { source: "/womenswear", destination: "/shop/womenswear", permanent: false },
       { source: "/shop/:old(indo-western|bundi-sets|bandhgalas)", destination: "/shop/kurta-sets", permanent: true },
     ];
+  },
+  // The old /menswear address shows the same page instead of redirecting: /shop/menswear used to redirect
+  // here for good, and a browser that remembers it would go back and forth between the two for ever.
+  async rewrites() {
+    return [{ source: "/menswear", destination: "/shop/menswear" }];
   },
   turbopack: {
     rules: {

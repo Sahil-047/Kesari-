@@ -67,13 +67,28 @@ export type Category = {
   label: string;
   /** Parent category slug, when the category is a subcategory. */
   parent?: string;
-  gender: "women" | "men";
+  gender: Department;
   image: string;
   /** 16:9 film across the top of the category page. */
   video?: string;
   videoFocus?: string;
   note: string;
 };
+
+/** The two halves of the shop, as they read in an address and on the page. */
+export const DEPARTMENTS = {
+  women: { path: "womenswear", label: "Womenswear" },
+  men: { path: "menswear", label: "Menswear" },
+} as const;
+export type Department = keyof typeof DEPARTMENTS;
+
+/** A department's address, or a category's inside it: /shop/womenswear, /shop/womenswear/lehenga. */
+export const shopPath = (department: Department, category?: string) =>
+  `/shop/${DEPARTMENTS[department].path}${category ? `/${category}` : ""}`;
+
+/** The department an address names ("womenswear"), if it names one. */
+export const departmentAt = (path: string) =>
+  (Object.keys(DEPARTMENTS) as Department[]).find((d) => DEPARTMENTS[d].path === path);
 
 /** One label in the row above the pieces on a shop page. */
 export type ShopLink = { href: string; label: string; current?: boolean };
@@ -193,7 +208,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       slug: c.slug,
       label: c.name,
       ...(c.parent && { parent: c.parent }),
-      gender: c.department,
+      gender: c.department === "men" ? "men" : "women",
       image: photo(c.image?.url),
       video: photo(c.video?.url) || undefined,
       videoFocus: c.videoFocus,
@@ -276,20 +291,21 @@ export function createCatalogue(data: CatalogueData) {
   };
 
   /**
-   * The row of categories shown on the Shop page and on every category page,
-   * with the open one marked. A womenswear category lists womenswear only and a
-   * menswear one menswear only; the Shop page (all pieces) lists every category.
-   * Inside a branch (a category with subcategories) it lists that branch; "All"
-   * then leads to the whole branch.
+   * The row of categories above the pieces, with the open one marked. The Shop
+   * page lists every category. Inside a department the row stays in it: its own
+   * categories, and an "All" that opens the whole department, never the whole shop.
+   * Inside a branch (a category with subcategories) it lists that branch, and
+   * "All" opens the whole branch.
    */
-  const shopNav = (slug?: string): ShopLink[] => {
+  const shopNav = (department?: Department, slug?: string): ShopLink[] => {
     const open = data.categories.find((c) => c.slug === slug);
     const top = open?.parent ?? (open && children(open.slug).length ? open.slug : undefined);
-    const department = topCategories.filter((c) => !open || c.gender === open.gender);
-    const list = top ? children(top) : department.filter((c) => inCategory(c.slug).length > 0 || c.slug === slug);
+    const list = top
+      ? children(top)
+      : topCategories.filter((c) => (!department || c.gender === department) && (inCategory(c.slug).length > 0 || c.slug === slug));
     return [
-      { href: top ? `/shop/${top}` : "/shop", label: "All", current: top ? slug === top : !slug },
-      ...list.map((c) => ({ href: `/shop/${c.slug}`, label: c.label, current: c.slug === slug })),
+      { href: department ? shopPath(department, top) : "/shop", label: "All", current: slug === top },
+      ...list.map((c) => ({ href: shopPath(c.gender, c.slug), label: c.label, current: c.slug === slug })),
     ];
   };
 
@@ -303,6 +319,11 @@ export function createCatalogue(data: CatalogueData) {
     children,
     /** Pieces in a category, including its subcategories. */
     inCategory,
+    /** Every piece of womenswear or of menswear. */
+    inDepartment: (department: Department) => {
+      const slugs = new Set(data.categories.filter((c) => c.gender === department).map((c) => c.slug));
+      return data.pieces.filter((p) => slugs.has(p.category));
+    },
     piece: (slugOrCode: string) => {
       const key = slugOrCode.toLowerCase();
       return bySlug.get(key) ?? byCode.get(key);

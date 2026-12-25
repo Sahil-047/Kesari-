@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import Photo from "@/components/store/Photo";
 import ShopGrid from "@/components/store/ShopGrid";
 import { mediaUrl, str, type Section } from "@/lib/cms/sections";
-import type { Catalogue, Piece } from "@/lib/store/catalogue";
+import { shopPath, type Catalogue, type Piece } from "@/lib/store/catalogue";
 import { SHOP } from "@/lib/store/shopFont";
 import { BODY, Heading, SOLID, TALL, TITLE } from "./look";
 
@@ -131,7 +131,7 @@ export function Categories({ s, cat, first }: SectionProps) {
               i === tiles.length - 1 && i % 2 === 0 ? "max-lg:col-span-2" : ""
             }`}
           >
-            <Link href={`/shop/${c.slug}`} className="group block">
+            <Link href={shopPath(c.gender, c.slug)} className="group block">
               <div className="relative aspect-[2/3] overflow-hidden bg-champagne lg:aspect-auto lg:h-[calc(100svh-var(--header-h)-13rem)] lg:max-h-[48rem] lg:min-h-[28rem]">
                 {/* Wide enough for a tall crop of a landscape photograph. */}
                 <Photo src={c.image || cover(c.slug)} alt="" sizes="(min-width: 1024px) 62vw, 120vw" label={c.label} />
@@ -199,12 +199,13 @@ export function railPieces(s: Section, cat: Catalogue): Piece[] {
 }
 
 /** Where a grid's link leads when none is set: the list its products come from. */
-function railHref(s: Section) {
+function railHref(s: Section, cat: Catalogue) {
   const own = str(s.settings, "linkHref");
   if (own) return own;
   const source = str(s.settings, "source");
   if (source === "new") return "/whats-new";
-  return source === "category" && str(s.settings, "category") ? `/shop/${str(s.settings, "category")}` : "/shop";
+  const category = source === "category" ? cat.category(str(s.settings, "category")) : undefined;
+  return category ? shopPath(category.gender, category.slug) : "/shop";
 }
 
 /* 6 · Product showcase: the shop's own wall of pieces, hand-picked or from a list. */
@@ -218,7 +219,7 @@ export function ProductRail({ s, cat, first }: SectionProps) {
       <ShopGrid pieces={pieces} />
       {linkLabel ? (
         <p className="mt-10 text-center">
-          <Link href={railHref(s)} className={SOLID}>
+          <Link href={railHref(s, cat)} className={SOLID}>
             {linkLabel}
           </Link>
         </p>
