@@ -11,6 +11,8 @@ export interface IMediaRef {
   width?: number;
   height?: number;
   poster?: string;
+  /** The part of the photo to show, in percent; `ratio` is its width over its height. */
+  crop?: { x: number; y: number; width: number; height: number; ratio: number };
 }
 
 export interface ISeo {

@@ -14,7 +14,7 @@ const key = (id: Id) => (id ? String(id) : "");
 /** Only what the browser needs from a media reference. */
 const media = (m?: IMediaRef | null) =>
   m?.url
-    ? { url: m.url, kind: m.kind ?? "image", alt: m.alt ?? "", width: m.width, height: m.height, poster: m.poster }
+    ? { url: m.url, kind: m.kind ?? "image", alt: m.alt ?? "", width: m.width, height: m.height, poster: m.poster, crop: m.crop }
     : null;
 
 /**

@@ -127,7 +127,7 @@ function Viewer({ photos, name, at, onMove, onClose }: { photos: string[]; name:
         onClick={(e) => setZoom(zoom ? null : point(e))}
         onPointerMove={(e) => zoom && e.pointerType === "mouse" && setZoom(point(e))}
       >
-        <Photo src={photos[at]} alt={`${name}, view ${at + 1}`} sizes="200vw" className="!bg-transparent !object-contain" />
+        <Photo src={photos[at]} alt={`${name}, view ${at + 1}`} sizes="200vw" fit="contain" className="!bg-transparent" />
       </div>
       <button type="button" onClick={onClose} aria-label="Close" className={`absolute right-3 top-3 lg:right-5 lg:top-5 ${ROUND}`}>
         <CloseIcon />

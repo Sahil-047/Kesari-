@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
+import type { Crop } from "@/lib/crop";
 
 /** Types for the Studio's catalogue API (backend validator/catalogueSchema.ts). */
 
@@ -13,6 +14,8 @@ export type MediaRef = {
   width?: number;
   height?: number;
   poster?: string;
+  /** The part of the photo shown in this place; the file stays whole. */
+  crop?: Crop;
 };
 
 export type TermKind = "craft" | "occasion" | "colour" | "fabric";

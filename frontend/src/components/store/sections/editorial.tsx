@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import Photo from "@/components/store/Photo";
 import ShopGrid from "@/components/store/ShopGrid";
 import { mediaUrl, str, type Section } from "@/lib/cms/sections";
+import { splitCrop } from "@/lib/crop";
 import { shopPath, type Catalogue, type Piece } from "@/lib/store/catalogue";
 import { SHOP } from "@/lib/store/shopFont";
 import { BODY, Heading, SOLID, TALL, TITLE } from "./look";
@@ -74,7 +75,8 @@ export function Hero({ s, first }: SectionProps) {
         ) : null}
         <div className="relative overflow-hidden">
           <Photo src={image} alt="" sizes={both ? "(min-width: 1024px) 50vw, 100vw" : "100vw"} priority={first} position="50% 30%" />
-          {video ? <Film src={video} poster={image || undefined} focus="50% 55%" /> : null}
+          {/* A poster cannot be cropped; without one the cropped photo behind shows until the film plays. */}
+          {video ? <Film src={video} poster={image && !splitCrop(image).crop ? image : undefined} focus="50% 55%" /> : null}
         </div>
       </div>
       <div className={`${SHADE} absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-10 text-center text-ivory lg:pb-14`}>
@@ -136,7 +138,7 @@ export function Categories({ s, cat, first }: SectionProps) {
                 {/* Wide enough for a tall crop of a landscape photograph. */}
                 <Photo src={c.image || cover(c.slug)} alt="" sizes="(min-width: 1024px) 62vw, 120vw" label={c.label} />
               </div>
-              <h3 className="truncate px-2.5 pt-3 text-h4 font-medium tracking-[-0.01em] text-ink transition-colors duration-300 group-hover:text-burgundy ">{c.label}</h3>
+              <h3 className="truncate px-2.5 pt-3 text-center text-h4 font-medium tracking-[-0.01em] text-ink transition-colors duration-300 group-hover:text-burgundy">{c.label}</h3>
             </Link>
           </li>
         ))}

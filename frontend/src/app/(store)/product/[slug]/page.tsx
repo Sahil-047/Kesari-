@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import ShopGrid from "@/components/store/ShopGrid";
 import { TITLE } from "@/components/store/sections/look";
 import ProductDetail from "@/components/store/pdp/ProductDetail";
+import { splitCrop } from "@/lib/crop";
 import { getCatalogue, staticParams } from "@/lib/store/data";
 import { SHOP } from "@/lib/store/shopFont";
 
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? {
         title: piece.seo?.title || `${piece.name} | Kesari by Bhumika Patel`,
         description: piece.seo?.description || piece.description,
-        openGraph: piece.images[0] ? { images: [piece.images[0]] } : undefined,
+        openGraph: piece.images[0] ? { images: [splitCrop(piece.images[0]).src] } : undefined,
       }
     : { title: "Not found | Kesari" };
 }

@@ -6,6 +6,15 @@ import { assetUrl, objectId, slug, textList } from "./commonSchema.js";
 
 /* ------------------------------------------------------------- shared */
 
+/** The part of a photo to show, in percent. The file itself is never cropped. */
+const crop = yup.object({
+  x: yup.number().min(0).max(100).required(),
+  y: yup.number().min(0).max(100).required(),
+  width: yup.number().min(1).max(100).required(),
+  height: yup.number().min(1).max(100).required(),
+  ratio: yup.number().min(0.05).max(20).required(),
+});
+
 /** A library pick (or a seeded /images path). `null` clears it on PATCH. */
 export const mediaRef = () =>
   yup
@@ -17,6 +26,7 @@ export const mediaRef = () =>
       width: yup.number().integer().positive().optional(),
       height: yup.number().integer().positive().optional(),
       poster: assetUrl().optional(),
+      crop: crop.default(undefined).optional(),
     })
     .default(undefined)
     .nullable()

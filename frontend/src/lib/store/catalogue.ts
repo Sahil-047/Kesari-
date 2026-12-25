@@ -8,6 +8,8 @@
  * Client components:  const cat = useCatalogue();
  */
 
+import { splitCrop, withCrop, type Crop } from "@/lib/crop";
+
 /* ------------------------------------------------------------------ types */
 
 export type Status = "ready" | "made-to-order";
@@ -20,6 +22,7 @@ export type Media = {
   width?: number;
   height?: number;
   poster?: string;
+  crop?: Crop;
 };
 
 export type PriceOption = { id: string; label: string; price: number };
@@ -38,9 +41,9 @@ export type Piece = {
   description: string;
   craftsmanship?: string;
   details?: string[];
-  /** Image URLs in display order; the first is the cover. */
+  /** Image URLs in display order, each with its crop (lib/crop.ts); the first is the cover. */
   images: string[];
-  /** Those of `images` that are wider than tall. */
+  /** Those of `images` that show wider than tall. */
   wide?: string[];
   video?: Media;
   status: Status | null;
@@ -128,8 +131,10 @@ export type CatalogueData = {
  * camera frame, or not at all, so no environment ever requests a file it
  * does not have. Without a frame map (API offline, seed fallback) paths pass through.
  */
-export function resolvePhoto(url: string | undefined, frames?: Record<string, string>): string {
-  if (!url) return "";
+export function resolvePhoto(address: string | undefined, frames?: Record<string, string>): string {
+  if (!address) return "";
+  const { src: url, crop } = splitCrop(address);
+  if (crop) return withCrop(resolvePhoto(url, frames), crop);
   if (!frames || !/^\/(images|videos)\//.test(url)) return url;
   if (frames[url]) return frames[url];
   const f = url.toLowerCase().match(/(dsc\d{4,})\.(?:jpe?g|png|webp|avif)$/)?.[1];
@@ -207,6 +212,8 @@ const joinPrintedLines = (text: string) =>
 export function fromApi(api: ApiCatalogue): CatalogueData {
   const frames = api.frames ?? {};
   const photo = (url?: string) => resolvePhoto(url, frames);
+  const picture = (m?: ApiMedia) => withCrop(photo(m?.url), m?.crop);
+  const isWide = (m: Media) => (m.crop?.ratio ?? (m.width ?? 0) / (m.height || 1)) > 1;
   const name = (list: ApiTerm[]) => new Map(list.map((t) => [t.slug, t.name]));
   const occasion = name(api.terms.occasions);
   const fabric = name(api.terms.fabrics);
@@ -218,7 +225,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       label: c.name,
       ...(c.parent && { parent: c.parent }),
       gender: c.department === "men" ? "men" : "women",
-      image: photo(c.image?.url),
+      image: picture(c.image),
       video: photo(c.video?.url) || undefined,
       videoFocus: c.videoFocus,
       note: c.description,
@@ -228,7 +235,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       name: c.name,
       line: c.line ?? "",
       story: c.story ?? "",
-      image: photo(c.image?.url),
+      image: picture(c.image),
     })),
     occasions: api.terms.occasions.map((o) => o.name),
     collections: api.collections.map((c) => ({
@@ -237,11 +244,11 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       eyebrow: c.eyebrow,
       note: c.note,
       collectionNote: c.story,
-      hero: photo(c.hero?.url),
+      hero: picture(c.hero),
       heroVideo: photo(c.heroVideo?.url) || undefined,
       craft: c.craft ?? "",
       // A look keeps its place without a photo: it shows the product's name instead.
-      looks: c.looks.map((l) => ({ image: photo(l.image?.url), piece: l.product ?? "", caption: l.caption })),
+      looks: c.looks.map((l) => ({ image: picture(l.image), piece: l.product ?? "", caption: l.caption })),
       products: c.products,
     })),
     frames,
@@ -256,8 +263,8 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       description: joinPrintedLines(p.description),
       craftsmanship: joinPrintedLines(p.craftsmanship ?? ""),
       details: p.details,
-      images: p.media.filter((m) => m.kind === "image").map((m) => photo(m.url)).filter(Boolean),
-      wide: p.media.filter((m) => m.kind === "image" && (m.width ?? 0) > (m.height ?? 0)).map((m) => photo(m.url)).filter(Boolean),
+      images: p.media.filter((m) => m.kind === "image").map(picture).filter(Boolean),
+      wide: p.media.filter((m) => m.kind === "image" && isWide(m)).map(picture).filter(Boolean),
       video: p.media.find((m) => m.kind === "video" && photo(m.url)),
       status: p.availability,
       colour: p.colour ? colour.get(p.colour) : undefined,

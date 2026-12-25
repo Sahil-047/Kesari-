@@ -41,6 +41,19 @@ export const mediaRefSchema = new Schema(
     width: { type: Number, min: 1 },
     height: { type: Number, min: 1 },
     poster: { type: String, trim: true },
+    /** The part of the photo to show, in percent. Display only: the file itself is never cropped. */
+    crop: {
+      type: new Schema(
+        {
+          x: { type: Number, required: true },
+          y: { type: Number, required: true },
+          width: { type: Number, required: true },
+          height: { type: Number, required: true },
+          ratio: { type: Number, required: true },
+        },
+        { _id: false },
+      ),
+    },
   },
   { _id: false },
 );

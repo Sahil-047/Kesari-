@@ -10,10 +10,11 @@
  */
 
 import { contactChecks } from "@/lib/contact";
+import { withCrop, type Crop } from "@/lib/crop";
 
 export type PageSlug = "site" | "home" | "shop" | "new-arrivals" | "weddings" | "world-of-kesari";
 
-export type MediaValue = { url: string; kind?: "image" | "video"; alt?: string; media?: string } | null;
+export type MediaValue = { url: string; kind?: "image" | "video"; alt?: string; media?: string; crop?: Crop } | null;
 
 export type FieldType =
   | "text"
@@ -437,8 +438,8 @@ const VIDEO_START: PageContent = { sections: [{ id: "video-banner", type: "video
 
 /** Reads a string setting with a fallback. */
 export const str = (s: Record<string, unknown>, key: string, fallback = "") => (typeof s[key] === "string" ? (s[key] as string) : fallback);
-/** Reads a media setting's URL. */
+/** Reads a media setting's URL, with its crop. */
 export const mediaUrl = (s: Record<string, unknown>, key: string) => {
   const v = s[key] as MediaValue | string | undefined;
-  return typeof v === "string" ? v : (v?.url ?? "");
+  return typeof v === "string" ? v : withCrop(v?.url ?? "", v?.crop);
 };

@@ -3,10 +3,13 @@
 import { ArrowLeftOutlined, ArrowRightOutlined, CloseOutlined, FileImageOutlined, FolderOpenOutlined, PlayCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import { App, Button, Card, Checkbox, Empty, Flex, Input, Modal, Pagination, Segmented, Spin, Typography, Upload } from "antd";
 import { useEffect, useState } from "react";
+import CropFrame from "@/components/CropFrame";
 import { api, type PageMeta } from "@/lib/api/client";
 import { toRef, type LibraryMedia, type MediaRef } from "@/lib/admin/catalogue";
 import { IMAGE_ACCEPT, VIDEO_ACCEPT } from "@/lib/admin/uploadAccept";
 import { localPreview, rememberLocal, thumbSources, warmThumb } from "@/lib/admin/mediaSrc";
+import type { Crop } from "@/lib/crop";
+import CropModal from "./CropModal";
 
 type Kind = "image" | "video" | "any";
 
@@ -100,7 +103,7 @@ export async function uploadMedia(original: File, folder?: string): Promise<Libr
  * image optimizer (cached), straight from the browser after an upload, and fall
  * back to the original file, then to a quiet placeholder.
  */
-export function Thumb({ media, size = 96 }: { media?: { url: string; kind: string; poster?: string } | null; size?: number }) {
+export function Thumb({ media, size = 96 }: { media?: { url: string; kind: string; poster?: string; crop?: Crop } | null; size?: number }) {
   const url = media?.url ?? "";
   // Which source failed for which URL: "small" = optimizer, "full" = original file.
   const [failed, setFailed] = useState<{ url: string; level: "small" | "full" } | null>(null);
@@ -108,8 +111,10 @@ export function Thumb({ media, size = 96 }: { media?: { url: string; kind: strin
   const level = failed?.url === url ? failed.level : null;
   const broken = !url || level === "full";
   const isVideo = media?.kind === "video";
+  const crop = isVideo ? undefined : media?.crop;
   const local = isVideo ? undefined : localPreview(url);
-  const source = local ? { src: local } : level === "small" ? { src: url } : thumbSources(url, size);
+  // A cropped photo is drawn larger than the tile, so it needs a larger copy.
+  const source = local ? { src: local } : level === "small" ? { src: url } : thumbSources(url, crop ? (size * 100) / crop.width : size);
   const fail = () => setFailed({ url, level: level === null && !local && source.src !== url ? "small" : "full" });
 
   return (
@@ -126,6 +131,11 @@ export function Thumb({ media, size = 96 }: { media?: { url: string; kind: strin
           )}
           <PlayCircleOutlined className="studio-thumb-badge" />
         </>
+      ) : crop ? (
+        <CropFrame crop={crop} className="studio-thumb-crop">
+          {/* eslint-disable-next-line @next/next/no-img-element -- srcset to optimizer URLs, with fallbacks */}
+          <img key={source.src} {...source} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(url)} onError={fail} />
+        </CropFrame>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- srcset to optimizer URLs, with fallbacks
         <img key={source.src} {...source} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(url)} onError={fail} />
@@ -275,6 +285,7 @@ export default function MediaField({
   const { message } = App.useApp();
   const [busy, setBusy] = useState(0);
   const [library, setLibrary] = useState(false);
+  const [cropping, setCropping] = useState<number | null>(null);
   const list: MediaRef[] = multiple ? (Array.isArray(value) ? value : []) : value && !Array.isArray(value) ? [value] : [];
   const accept = kind === "image" ? IMAGE_ACCEPT : kind === "video" ? VIDEO_ACCEPT : `${IMAGE_ACCEPT},${VIDEO_ACCEPT}`;
 
@@ -316,13 +327,20 @@ export default function MediaField({
                 )}
                 <Button size="small" type="text" icon={<CloseOutlined />} onClick={() => commit(list.filter((_, j) => j !== i))} aria-label="Remove" />
               </Flex>
-              <Input
-                size="small"
-                variant="borderless"
-                placeholder="Alt text"
-                value={m.alt ?? ""}
-                onChange={(e) => commit(list.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)))}
-              />
+              <Flex align="center">
+                <Input
+                  size="small"
+                  variant="borderless"
+                  placeholder="Alt text"
+                  value={m.alt ?? ""}
+                  onChange={(e) => commit(list.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)))}
+                />
+                {m.kind !== "video" && (
+                  <Button size="small" type="link" onClick={() => setCropping(i)} aria-label={`Crop photo ${i + 1}`}>
+                    {m.crop ? "Cropped" : "Crop"}
+                  </Button>
+                )}
+              </Flex>
             </div>
           ))}
         </div>
@@ -376,6 +394,16 @@ export default function MediaField({
         <Button size="small" type="link" icon={<FolderOpenOutlined />} onClick={() => setLibrary(true)} style={{ paddingInline: 0 }}>
           Replace
         </Button>
+      )}
+      {cropping !== null && list[cropping] && (
+        <CropModal
+          media={list[cropping]}
+          onClose={() => setCropping(null)}
+          onSave={(crop) => {
+            commit(list.map((x, j) => (j === cropping ? { ...x, crop } : x)));
+            setCropping(null);
+          }}
+        />
       )}
       <LibraryModal
         open={library}

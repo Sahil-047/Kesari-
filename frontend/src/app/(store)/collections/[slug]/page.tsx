@@ -5,6 +5,7 @@ import CollectionCards from "@/components/store/CollectionCards";
 import ListingPage from "@/components/store/ListingPage";
 import PageLoader from "@/components/store/PageLoader";
 import VideoBanner from "@/components/store/sections/VideoBanner";
+import { splitCrop } from "@/lib/crop";
 import { listingCover } from "@/lib/store/catalogue";
 import { getCatalogue, staticParams } from "@/lib/store/data";
 import { SHOP } from "@/lib/store/shopFont";
@@ -24,7 +25,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = (await getCatalogue()).collection((await params).slug);
   return c
-    ? { title: `${c.name} | Kesari by Bhumika Patel`, description: c.note || undefined, openGraph: c.hero ? { images: [c.hero] } : undefined }
+    ? { title: `${c.name} | Kesari by Bhumika Patel`, description: c.note || undefined, openGraph: c.hero ? { images: [splitCrop(c.hero).src] } : undefined }
     : { title: "Not found | Kesari" };
 }
 

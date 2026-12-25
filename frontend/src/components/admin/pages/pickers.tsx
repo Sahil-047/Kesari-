@@ -4,6 +4,7 @@ import { CheckOutlined, CloseOutlined, FolderOpenOutlined, PictureOutlined, Plus
 import { Button, Empty, Input, Modal, Select, Skeleton } from "antd";
 import Link from "next/link";
 import { useState, type DragEvent, type ReactNode } from "react";
+import CropModal from "@/components/admin/studio/CropModal";
 import { LibraryModal, Thumb } from "@/components/admin/studio/MediaField";
 import { categoryOptions, toRef, useMasters, type MasterProduct, type MediaRef } from "@/lib/admin/catalogue";
 import { productPrice } from "@/lib/admin/format";
@@ -408,6 +409,7 @@ export function PhotoField({
   onChange: (media: MediaRef | null) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [cropping, setCropping] = useState(false);
   const own = value?.url ? value : null;
   const shown = own ?? auto;
   const word = kind === "video" ? "video" : "photo";
@@ -425,6 +427,11 @@ export function PhotoField({
               <Button size="small" icon={<SwapOutlined />} onClick={() => setOpen(true)}>
                 Change {word}
               </Button>
+              {kind === "image" && (
+                <Button size="small" onClick={() => setCropping(true)}>
+                  {shown.crop ? "Edit crop" : "Crop"}
+                </Button>
+              )}
               {own && (
                 <Button size="small" type="text" onClick={() => onChange(null)}>
                   {offered ? `Use the product’s ${word}` : "Remove"}
@@ -447,6 +454,16 @@ export function PhotoField({
             </button>
           ))}
         </div>
+      )}
+      {cropping && shown && (
+        <CropModal
+          media={shown}
+          onClose={() => setCropping(false)}
+          onSave={(crop) => {
+            setCropping(false);
+            onChange({ ...shown, crop });
+          }}
+        />
       )}
       <PhotoPicker
         open={open}
