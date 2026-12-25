@@ -492,7 +492,7 @@ export default function ProductEditorPage() {
                   </Checkbox>
                 </>
               ) : (
-                <p className="pe-empty">All sizes are available for enquiry only.</p>
+                <p className="pe-empty">Sizes are hidden on the product page. Customers can still enquire about this piece.</p>
               )}
             </Panel>
 

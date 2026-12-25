@@ -39,12 +39,12 @@ export default function DeliveryEstimate({ status }: { status: Status | null }) 
   };
 
   return (
-    <div className="bg-champagne/45 px-4 py-4 lg:px-5">
+    <div className="bg-champagne/45 px-4 pb-4 pt-1 lg:px-5">
       <div className="flex items-center justify-between gap-4">
-        <p className="text-body leading-snug text-ink">Delivery destination</p>
+        <p className="text-body font-medium leading-snug text-ink">Delivery destination</p>
         <CountrySelect />
       </div>
-      <p className="mt-1 text-ui leading-relaxed text-ink-muted">
+      <p className="text-ui leading-relaxed text-ink-muted">
         {status === null
           ? `Please contact our team to confirm delivery timing for ${region.country}.`
           : ready

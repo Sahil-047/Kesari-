@@ -194,6 +194,15 @@ export type ApiCatalogue = {
 
 const slugId = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+/**
+ * Text pasted from a PDF breaks at the end of every printed line, mid-sentence. Those lines (about a page wide)
+ * are joined again; empty lines, short lines and typed paragraphs keep their breaks.
+ */
+const joinPrintedLines = (text: string) =>
+  text
+    .replace(/[^\S\n]*\r?\n/g, "\n")
+    .replace(/^(.{40,100})\n(?=\S)/gm, (_, line: string) => (/\w-$/.test(line) ? line : `${line} `));
+
 /** Maps the API payload into the storefront shape (names for filters, slugs for links). */
 export function fromApi(api: ApiCatalogue): CatalogueData {
   const frames = api.frames ?? {};
@@ -244,8 +253,8 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       garmentType: p.garmentType,
       // Optional: without its own price a piece shows its first option's, else 0 ("Price on request").
       price: p.priceInr || p.priceOptions[0]?.priceInr || 0,
-      description: p.description,
-      craftsmanship: p.craftsmanship ?? "",
+      description: joinPrintedLines(p.description),
+      craftsmanship: joinPrintedLines(p.craftsmanship ?? ""),
       details: p.details,
       images: p.media.filter((m) => m.kind === "image").map((m) => photo(m.url)).filter(Boolean),
       wide: p.media.filter((m) => m.kind === "image" && (m.width ?? 0) > (m.height ?? 0)).map((m) => photo(m.url)).filter(Boolean),

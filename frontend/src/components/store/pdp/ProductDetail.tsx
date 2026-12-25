@@ -89,11 +89,9 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
   // Without a price the whole piece is on request: never show the add-ons alone as its price.
   const total = base && base + piece.addOns.filter((a) => addOns.includes(a.id)).reduce((n, a) => n + a.price, 0);
   const ready = piece.status === "ready";
-  const sizing = piece.sizing;
-  const custom = sizing?.allowCustom ?? true;
-  const canAdd = Boolean(
-    size && size !== "Custom" && sizing?.enabled && sizing.stock?.some((row) => row.size === size && row.quantity > 0),
-  );
+  // Sizes show only when the Studio offers them for this piece; a size with no stock stays, for enquiries.
+  const sizing = piece.sizing?.enabled ? piece.sizing : undefined;
+  const canAdd = Boolean(size && size !== "Custom" && sizing?.stock?.some((row) => row.size === size && row.quantity > 0));
   const enquiry = whatsappLink(
     contact.whatsapp,
     `Hello Kesari, I would like to enquire about ${piece.name}${size ? `, size ${size}` : ""}.`,
@@ -179,18 +177,9 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
           <p className="mt-2 text-h4 font-medium tabular-nums text-ink">{price(total)}</p>
           {total && region.currency !== "INR" ? <p className="mt-1 text-meta text-ink-muted">You will be billed in Indian rupees.</p> : null}
           <AvailabilityLabel status={piece.status} />
-
-          {paragraphs.length ? (
-            <div className="mt-5 grid gap-4 text-body font-normal leading-relaxed text-ink">
-              {paragraphs.map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
-              ))}
-            </div>
-          ) : null}
-
           {piece.status ? (
-            <p className="mt-8 flex items-start gap-2.5 text-body font-medium leading-snug text-ink">
-              <ClockIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
+            <p className="mt-2 flex items-start gap-2 text-ui leading-snug text-ink">
+              <ClockIcon className="mt-px h-[1.125rem] w-[1.125rem] shrink-0 text-ink-muted" />
               <span>
                 {ready
                   ? `Estimated transit: ${region.readyDays.join("–")} working days after dispatch`
@@ -199,9 +188,17 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             </p>
           ) : null}
 
+          {paragraphs.length ? (
+            <div className="mt-6 grid gap-3 border-t border-hairline pt-6 text-pretty text-body font-normal leading-relaxed text-ink">
+              {paragraphs.map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+            </div>
+          ) : null}
+
           {/* Price options (e.g. saree with blouse) */}
           {piece.priceOptions.length ? (
-            <fieldset className="mt-7">
+            <fieldset className="mt-6">
               <legend className={`mb-2.5 ${LEGEND}`}>Option</legend>
               <div className="flex flex-wrap gap-1.5">
                 {piece.priceOptions.map((o) => (
@@ -214,36 +211,37 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             </fieldset>
           ) : null}
 
-          <fieldset id="size-picker" className="mt-5 scroll-mt-32">
-            <legend className="sr-only">Size</legend>
-            <div className="flex items-center justify-between">
-              <span aria-hidden className={LEGEND}>
-                Size
-              </span>
-              <button type="button" onClick={() => setGuide(true)} className={QUIET}>
-                Size guide
-              </button>
-            </div>
-            <div className="grid grid-cols-5 gap-1.5">
-              {SIZES.map((s) => (
-                <label key={s} className={pick(size === s)}>
-                  <input type="radio" name="size" value={s} checked={size === s} onChange={() => choose(s)} className="sr-only" />
-                  {s}
-                </label>
-              ))}
-              {custom ? (
-                <label className={`col-span-5 ${pick(size === "Custom")}`}>
-                  <input type="radio" name="size" value="Custom" checked={size === "Custom"} onChange={() => choose("Custom")} className="sr-only" />
-                  Custom size
-                </label>
+          {sizing ? (
+            <fieldset id="size-picker" aria-labelledby="size-label" className="mt-4 scroll-mt-32">
+              <div className="flex items-center justify-between">
+                <span id="size-label" className={LEGEND}>
+                  Size
+                </span>
+                <button type="button" onClick={() => setGuide(true)} className={QUIET}>
+                  Size guide
+                </button>
+              </div>
+              <div className="grid grid-cols-5 gap-1.5">
+                {SIZES.map((s) => (
+                  <label key={s} className={pick(size === s)}>
+                    <input type="radio" name="size" value={s} checked={size === s} onChange={() => choose(s)} className="sr-only" />
+                    {s}
+                  </label>
+                ))}
+                {sizing.allowCustom ? (
+                  <label className={`col-span-5 ${pick(size === "Custom")}`}>
+                    <input type="radio" name="size" value="Custom" checked={size === "Custom"} onChange={() => choose("Custom")} className="sr-only" />
+                    Custom size
+                  </label>
+                ) : null}
+              </div>
+              {size === "Custom" ? (
+                <p className="mt-3 text-ui leading-relaxed text-ink-muted">
+                  Enquire about custom sizing to arrange a video measurement appointment.
+                </p>
               ) : null}
-            </div>
-            {size === "Custom" ? (
-              <p className="mt-3 text-ui leading-relaxed text-ink-muted">
-                Enquire about custom sizing to arrange a video measurement appointment.
-              </p>
-            ) : null}
-          </fieldset>
+            </fieldset>
+          ) : null}
 
           {piece.addOns.length ? (
             <fieldset className="mt-6">
@@ -312,7 +310,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             Book a Private Consultation
           </Link>
 
-          <div className="pdp-sticky grid gap-2.5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:bg-ivory max-lg:px-1.5 max-lg:pt-1.5 max-lg:pb-[max(0.375rem,env(safe-area-inset-bottom))] max-lg:shadow-[0_-8px_30px_-12px_rgba(42,33,30,0.25)] lg:mt-6">
+          <div className="pdp-sticky grid gap-2.5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:bg-ivory max-lg:px-1.5 max-lg:pt-1.5 max-lg:pb-[max(0.375rem,env(safe-area-inset-bottom))] max-lg:shadow-[0_-8px_30px_-12px_rgba(42,33,30,0.25)] lg:mt-2.5">
             {canAdd && (added ? (
               <Link href="/bag" className={SOLID}>Added. View bag</Link>
             ) : (
