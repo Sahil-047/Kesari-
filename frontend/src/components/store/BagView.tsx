@@ -30,6 +30,7 @@ export default function BagView() {
   const lines = bag.map((l, index) => ({ line: l, index, piece: cat.piece(l.slug) })).filter((x) => x.piece);
   const unit = (line: { price?: number }, piece: { price: number }) => line.price ?? piece.price;
   const total = lines.reduce((n, { line, piece }) => n + unit(line, piece!) * line.quantity, 0);
+  const onRequest = lines.some(({ line, piece }) => !unit(line, piece!));
 
   const [sending, setSending] = useState(false);
   const [problems, setProblems] = useState<Problems>({});
@@ -189,6 +190,7 @@ export default function BagView() {
             <h2 className="text-body text-ink">Estimated total</h2>
             <p className="text-h3 font-medium tabular-nums tracking-[-0.02em] text-burgundy">{price(total)}</p>
           </div>
+          {total && onRequest ? <p className="mt-1.5 text-ui text-ink">Plus the pieces priced on request.</p> : null}
           <p className="mt-1.5 text-ui leading-relaxed text-ink-muted">
             {region.currency !== "INR" ? "You will be billed in Indian rupees. " : ""}Domestic shipping is complimentary. Applicable international shipping charges are communicated before order confirmation, with applicable customs duties and taxes payable by the customer unless expressly stated otherwise.
           </p>

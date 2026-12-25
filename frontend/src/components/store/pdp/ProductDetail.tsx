@@ -9,7 +9,7 @@ import { useCatalogue, useSite } from "@/context/CatalogueContext";
 import { toast } from "@/lib/store/toast";
 import { parseProductDetail } from "@/lib/productDetails";
 import { SHOP } from "@/lib/store/shopFont";
-import { MADE_TO_ORDER_WEEKS } from "@/lib/store/region";
+import { MADE_TO_ORDER_WEEKS, formatMoney } from "@/lib/store/region";
 import { whatsappLink } from "@/lib/store/site";
 import AvailabilityLabel from "../AvailabilityLabel";
 import type { Piece, Size } from "@/lib/store/catalogue";
@@ -86,7 +86,8 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
   const [added, setAdded] = useState(false);
 
   const base = piece.priceOptions.find((o) => o.id === option)?.price ?? piece.price;
-  const total = base + piece.addOns.filter((a) => addOns.includes(a.id)).reduce((n, a) => n + a.price, 0);
+  // Without a price the whole piece is on request: never show the add-ons alone as its price.
+  const total = base && base + piece.addOns.filter((a) => addOns.includes(a.id)).reduce((n, a) => n + a.price, 0);
   const ready = piece.status === "ready";
   const sizing = piece.sizing;
   const custom = sizing?.allowCustom ?? true;
@@ -176,7 +177,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             </button>
           </div>
           <p className="mt-2 text-h4 font-medium tabular-nums text-ink">{price(total)}</p>
-          {region.currency !== "INR" ? <p className="mt-1 text-meta text-ink-muted">You will be billed in Indian rupees.</p> : null}
+          {total && region.currency !== "INR" ? <p className="mt-1 text-meta text-ink-muted">You will be billed in Indian rupees.</p> : null}
           <AvailabilityLabel status={piece.status} />
 
           {paragraphs.length ? (
@@ -256,7 +257,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
                       onChange={() => (setAddOns((v) => (v.includes(a.id) ? v.filter((x) => x !== a.id) : [...v, a.id])), setAdded(false))}
                       className="h-4 w-4 accent-[var(--burgundy)]"
                     />
-                    {a.name} <span className="ml-auto tabular-nums text-ink-muted">{price(a.price)}</span>
+                    {a.name} <span className="ml-auto tabular-nums text-ink-muted">{formatMoney(a.price, region)}</span>
                   </label>
                 ))}
               </div>

@@ -7,6 +7,9 @@ export function inr(amount: number, { compact = false }: { compact?: boolean } =
   return `₹${Math.round(amount).toLocaleString("en-IN")}`;
 }
 
+/** A product's price; it is optional, and 0 means none was set. */
+export const productPrice = (amount: number | undefined) => (amount ? inr(amount) : "No price");
+
 export function shortDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }

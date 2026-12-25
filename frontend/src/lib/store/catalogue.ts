@@ -227,7 +227,8 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       name: p.name,
       category: p.category,
       garmentType: p.garmentType,
-      price: p.priceInr,
+      // Optional: without its own price a piece shows its first option's, else 0 ("Price on request").
+      price: p.priceInr || p.priceOptions[0]?.priceInr || 0,
       description: p.description,
       craftsmanship: p.craftsmanship ?? "",
       details: p.details,

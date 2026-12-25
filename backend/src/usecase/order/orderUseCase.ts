@@ -118,6 +118,8 @@ class OrderUseCase {
         if (!addOn) throw new CustomError(`"${name}" is not offered for ${product.name}`);
         return addOn;
       });
+      // No price set: the line stays at 0 (not just its add-ons) until the house quotes it.
+      const base = (chosen?.priceInr ?? product.priceInr) || 0;
       return {
         product: String(product.id),
         slug,
@@ -125,7 +127,7 @@ class OrderUseCase {
         image: product.media.find((m) => m.kind === "image")?.url,
         size,
         option: [chosen?.label, ...extras.map((a) => a.name)].filter(Boolean).join(" + ") || undefined,
-        priceInr: (chosen?.priceInr ?? product.priceInr) + extras.reduce((n, a) => n + a.priceInr, 0),
+        priceInr: base && base + extras.reduce((n, a) => n + a.priceInr, 0),
         quantity,
       };
     });

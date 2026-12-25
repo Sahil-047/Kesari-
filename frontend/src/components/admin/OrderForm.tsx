@@ -5,6 +5,7 @@ import { api, ApiRequestError } from "@/lib/api/client";
 import type { ApiOrder, ApiOrderItem, ApiProduct } from "@/lib/api/types";
 import {
   inr,
+  productPrice,
   ORDER_STATUS_LABEL,
   optionsOf,
   PAYMENT_LABEL,
@@ -290,7 +291,7 @@ export default function OrderForm({
                           // A deleted product reads as a custom item, not a raw id.
                           value={products.some((p) => p.id === item.product) ? item.product : undefined}
                           onChange={(v) => pickProduct(i, v)}
-                          options={products.map((p) => ({ value: p.id, label: `${p.name} · ${inr(p.priceInr)}` }))}
+                          options={products.map((p) => ({ value: p.id, label: `${p.name} · ${productPrice(p.priceInr)}` }))}
                         />
                       </Form.Item>
                       <Input placeholder="Item name" value={item.name} onChange={(e) => setLine(i, { name: e.target.value })} />

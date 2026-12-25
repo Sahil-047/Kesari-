@@ -33,6 +33,7 @@ export type BagLine = {
 type Ctx = {
   region: Region;
   setRegion: (code: RegionCode) => void;
+  /** A piece's price in the chosen currency; "Price on request" when none is set (0). */
   price: (inr: number) => string;
   /** False until the saved bag and wishlist have been read. */
   ready: boolean;
@@ -90,7 +91,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [ready, regionCode, bag, wishlist]);
 
   const region = regionFor(regionCode);
-  const price = useCallback((inr: number) => formatMoney(inr, region), [region]);
+  const price = useCallback((inr: number) => (inr > 0 ? formatMoney(inr, region) : "Price on request"), [region]);
 
   const addToBag = useCallback((line: Omit<BagLine, "quantity">) => {
     setBag((prev) => {

@@ -146,6 +146,7 @@ export const productSchemas = pair(
     garmentType: yup.string().trim().max(80),
     status: yup.string().oneOf(Object.values(ProductStatusEnum)),
     availability: yup.string().oneOf(Object.values(AvailabilityEnum)).nullable(),
+    /** Optional: 0 or left out means the shop shows "Price on request". */
     priceInr: yup.number().integer().min(0),
     description: yup.string().max(4000),
     craftsmanship: yup.string().max(4000),
@@ -167,7 +168,7 @@ export const productSchemas = pair(
     sortOrder: yup.number().integer(),
     seo: seo(),
   },
-  ["name", "category", "priceInr"],
+  ["name", "category"],
 );
 
 const cursor = () => yup.string().trim().matches(/^[A-Za-z0-9_-]{1,200}$/, "Invalid cursor").optional();

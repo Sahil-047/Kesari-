@@ -353,9 +353,6 @@ export default function ProductEditorPage() {
   const live = !isNew && initial.status === "active";
   const active = v.status === "active";
   const canSave = Boolean(v.name.trim());
-  // Mirrors the API: a product on the site needs a price, or the shop shows ₹0 and takes ₹0 orders.
-  const noPrice = active && !(v.priceInr > 0);
-  const noOptionPrice = active && v.priceOptions.some((o) => !(o.priceInr > 0));
   const tagsTooLong = v.tags.some((tag) => tag.length > PRODUCT_TAG_MAX_LENGTH);
   const detailError = v.details.some((row) => row.label.includes(":"))
     ? "Detail keys cannot contain a colon."
@@ -423,9 +420,8 @@ export default function ProductEditorPage() {
             </Panel>
 
             <Panel title="Price">
-              <FormField label="Price" htmlFor="pe-price">
-                <InputNumber id="pe-price" min={0} precision={0} prefix="₹" value={v.priceInr} onChange={(n) => set("priceInr", n ?? 0)} className="pe-price" status={noPrice ? "error" : undefined} />
-                {noPrice && <Typography.Text type="danger">Set a price before making this product active.</Typography.Text>}
+              <FormField label="Price" htmlFor="pe-price" note="Optional">
+                <InputNumber id="pe-price" min={0} precision={0} prefix="₹" value={v.priceInr || null} onChange={(n) => set("priceInr", n ?? 0)} className="pe-price" />
               </FormField>
               <FormField label="Price options" note="The first is the default">
                 <PriceRows
@@ -438,7 +434,6 @@ export default function ProductEditorPage() {
                   addLabel="Add price option"
                   removeLabel="Remove option"
                 />
-                {noOptionPrice && <Typography.Text type="danger">Give every price option a price before making this product active.</Typography.Text>}
               </FormField>
               <FormField label="Add-ons">
                 <PriceRows
@@ -564,12 +559,12 @@ export default function ProductEditorPage() {
             {/* Save sits under Organisation, in the side column (sticky with it on desktop). */}
             {(dirty || isNew) && (
               <div className="pe-savebar" role="region" aria-label="Save changes">
-                <span className="pe-savebar-text">{!canSave ? "Add a title to save" : noPrice || noOptionPrice ? "Add a price to make it active" : isNew ? "New product, not saved yet" : "Unsaved changes"}</span>
+                <span className="pe-savebar-text">{!canSave ? "Add a title to save" : isNew ? "New product, not saved yet" : "Unsaved changes"}</span>
                 <div className="pe-savebar-actions">
                   <Button className="studio-discard" onClick={() => (isNew ? router.push("/admin/products") : setV(initial))} disabled={saving}>
                     Discard
                   </Button>
-                  <Button className="studio-save" type="primary" loading={saving} onClick={save} disabled={!canSave || noPrice || noOptionPrice || tagsTooLong || Boolean(detailError)}>
+                  <Button className="studio-save" type="primary" loading={saving} onClick={save} disabled={!canSave || tagsTooLong || Boolean(detailError)}>
                     Save
                   </Button>
                 </div>

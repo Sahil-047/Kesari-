@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import FilterBar, { type FilterGroup, type FilterOption, type FilterToken } from "@/components/admin/FilterBar";
 import { categoryTree, STATUS_LABEL, useMasters, type ProductStatus } from "@/lib/admin/catalogue";
-import { inr } from "@/lib/admin/format";
+import { inr, productPrice } from "@/lib/admin/format";
 import { api } from "@/lib/api/client";
 import { Thumb } from "./MediaField";
 
@@ -184,7 +184,7 @@ export default function ProductSearch({ filters, onChange, revision }: { filters
               .map((p) => ({
                 key: p.id,
                 label: p.name,
-                note: p.status === "active" ? inr(p.priceInr) : STATUS_LABEL[p.status],
+                note: p.status === "active" ? productPrice(p.priceInr) : STATUS_LABEL[p.status],
                 media: <Thumb media={p.photos[0]} size={32} />,
                 onPick: () => router.push(`/admin/products/${p.id}`),
               })),

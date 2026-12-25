@@ -50,7 +50,8 @@ const productSchema = new Schema<IProduct>(
       enum: Object.values(AvailabilityEnum),
       default: AvailabilityEnum.MADE_TO_ORDER,
     },
-    priceInr: { type: Number, required: true, min: 0 },
+    // 0 = no price set: the shop shows "Price on request".
+    priceInr: { type: Number, default: 0, min: 0 },
     description: { type: String, default: "", maxlength: 4000 },
     craftsmanship: { type: String, default: "", maxlength: 4000 },
     details: { type: [String], default: [] },

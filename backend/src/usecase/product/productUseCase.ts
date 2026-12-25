@@ -46,16 +46,6 @@ export function stockShortage({ name, sizing }: Stocked, size: string, quantity:
   return null;
 }
 
-type Priced = { name?: string; status?: string; priceInr?: number; priceOptions?: { priceInr: number }[] };
-
-/** Why this product cannot be on the site yet, or null. Without a price the shop shows ₹0 and takes ₹0 orders. */
-function missingPrice({ status, priceInr, priceOptions }: Priced) {
-  if (status !== ProductStatusEnum.ACTIVE) return null;
-  if (!(Number(priceInr) > 0)) return "Set a price before making this product active";
-  if (priceOptions?.some((o) => !(Number(o.priceInr) > 0))) return "Give every price option a price before making this product active";
-  return null;
-}
-
 /** Products: always created under a category from the master list. */
 class ProductUseCase {
   private async getOrThrow(id: string) {
@@ -141,8 +131,6 @@ class ProductUseCase {
 
   async create(input: ProductInput) {
     await this.assertCategory(input.category);
-    const unpriced = missingPrice(input);
-    if (unpriced) throw new CustomError(unpriced);
     const slug = await resolveSlug(ProductModel, { explicit: input.slug, source: input.name ?? "" });
     const created = await ProductModel.create({ ...input, slug, tags: [...new Set(input.tags)] });
     revalidateStorefront(CacheTag.CATALOGUE);
@@ -153,12 +141,6 @@ class ProductUseCase {
     const product = await this.getOrThrow(id);
     assertUnchanged(baseVersion, product.updatedAt, "product");
     await this.assertCategory(input.category);
-    const unpriced = missingPrice({
-      status: input.status ?? product.status,
-      priceInr: input.priceInr ?? product.priceInr,
-      priceOptions: input.priceOptions ?? product.priceOptions,
-    });
-    if (unpriced) throw new CustomError(unpriced);
     if (input.slug && input.slug !== product.slug) {
       input.slug = await resolveSlug(ProductModel, { explicit: input.slug, source: product.name, excludeId: id });
     }
@@ -190,15 +172,6 @@ class ProductUseCase {
   }
 
   async bulkStatus({ ids, status }: BulkStatusInput) {
-    if (status === ProductStatusEnum.ACTIVE) {
-      const selected = await ProductModel.find({ _id: inList(ids) }).select("name status priceInr priceOptions").lean().exec();
-      const unpriced = selected.filter((p) => missingPrice({ ...p, status })).map((p) => p.name);
-      if (unpriced.length) {
-        const shown = unpriced.slice(0, 3).join(", ") + (unpriced.length > 3 ? ` and ${unpriced.length - 3} more` : "");
-        const many = unpriced.length > 1;
-        throw new CustomError(`${shown} ${many ? "have" : "has"} no price. Set a price before making ${many ? "them" : "it"} active.`);
-      }
-    }
     const result = await ProductModel.updateMany({ _id: inList(ids) }, { $set: { status } }).exec();
     revalidateStorefront(CacheTag.CATALOGUE);
     return { updated: result.modifiedCount };

@@ -60,7 +60,7 @@ function valuesOf(p: Piece, facet: Facet): string[] {
     case "availability":
       return p.status ? [p.status] : [];
     case "price":
-      return PRICE_BANDS.filter((b) => p.price >= b.min && p.price < b.max).map((b) => b.id);
+      return PRICE_BANDS.filter((b) => p.price > 0 && p.price >= b.min && p.price < b.max).map((b) => b.id);
   }
 }
 
@@ -174,7 +174,8 @@ function Listing({
       ),
     );
     const sorted = [...list];
-    if (sort === "price-asc") sorted.sort((a, b) => a.price - b.price);
+    // Pieces priced on request come last either way.
+    if (sort === "price-asc") sorted.sort((a, b) => (a.price || Infinity) - (b.price || Infinity) || 0);
     if (sort === "price-desc") sorted.sort((a, b) => b.price - a.price);
     if (sort === "new") sorted.sort((a, b) => Number(b.isNew) - Number(a.isNew));
     return sorted;

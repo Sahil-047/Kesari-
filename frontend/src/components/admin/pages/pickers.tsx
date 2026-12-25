@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState, type DragEvent, type ReactNode } from "react";
 import { LibraryModal, Thumb } from "@/components/admin/studio/MediaField";
 import { categoryOptions, toRef, useMasters, type MasterProduct, type MediaRef } from "@/lib/admin/catalogue";
-import { inr } from "@/lib/admin/format";
+import { productPrice } from "@/lib/admin/format";
 
 /* ---------------------------------------------------------------- shared */
 
@@ -124,7 +124,7 @@ function ProductGrid({ multiple, selected, onPick }: { multiple?: boolean; selec
                   <Thumb media={p.photos[0]} size={150} />
                   {at >= 0 && <span className="pb-check">{multiple ? at + 1 : <CheckOutlined />}</span>}
                   <strong>{p.name}</strong>
-                  <span>{hidden ? "Not active" : inr(p.priceInr)}</span>
+                  <span>{hidden ? "Not active" : productPrice(p.priceInr)}</span>
                 </button>
               );
             })}
@@ -150,7 +150,7 @@ export function ProductField({ value, onChange }: { value: string; onChange: (sl
   const p = masters?.products.find((x) => x.slug === value);
   const missing = Boolean(value && masters && !p);
   const inactive = Boolean(p && p.status !== "active");
-  const note = missing ? "Choose another one" : inactive ? "Not active, so it won’t show on the site" : p ? inr(p.priceInr) : "";
+  const note = missing ? "Choose another one" : inactive ? "Not active, so it won’t show on the site" : p ? productPrice(p.priceInr) : "";
   return (
     <>
       {value ? (
