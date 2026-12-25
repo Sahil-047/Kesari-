@@ -337,6 +337,53 @@ mongosh kesari --eval 'db.users.find({}, {email:1, role:1, isActive:1}).toArray(
 
 ---
 
+## Dev site (`dev.kesaribybhumikapatel.in`)
+
+While the main site is off, the same folder (`/var/www/Kesari-`) runs on the dev address. Same containers, same ports, same production database and S3 bucket; only `DOMAIN` and the nginx site change. Everything done on it is real: orders take real stock and publishing changes live content.
+
+**1. DNS:** add an **A** record `dev` → the server's IP.
+
+**2. Get the latest code**
+
+```bash
+cd /var/www/Kesari-
+git fetch origin && git checkout kesari-site && git reset --hard origin/kesari-site
+```
+
+**3. Change the address** in `/var/www/Kesari-/.env` (leave `MONGODB_URI`, `JWT_SECRET` and `AWS_*` as they are; `REVALIDATE_SECRET` must be set):
+
+```env
+DOMAIN=dev.kesaribybhumikapatel.in
+```
+
+**4. Rebuild** (the address is baked into the frontend):
+
+```bash
+docker compose up -d --build
+docker compose ps
+curl -s http://127.0.0.1:4000/health     # {"status":"ok","db":"up"}
+```
+
+**5. nginx and HTTPS:** turn the main address off and the dev address on.
+
+```bash
+sudo mv /etc/nginx/sites-enabled/kesari /etc/nginx/kesari.off
+sudo cp deploy/nginx.dev.conf.example /etc/nginx/sites-available/kesari-dev
+sudo ln -sf /etc/nginx/sites-available/kesari-dev /etc/nginx/sites-enabled/kesari-dev
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d dev.kesaribybhumikapatel.in
+```
+
+**Going back to the main address:** set `DOMAIN=kesaribybhumikapatel.in`, run `docker compose up -d --build`, then:
+
+```bash
+sudo rm /etc/nginx/sites-enabled/kesari-dev
+sudo mv /etc/nginx/kesari.off /etc/nginx/sites-enabled/kesari
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+---
+
 ## Everyday update (after you push to GitHub)
 
 On your machine: commit + push to **`kesari-site`**.
