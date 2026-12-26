@@ -333,7 +333,11 @@ export const SECTIONS: SectionDef[] = [
     label: "Shop by category",
     description: "Lehengas, sarees and your other categories",
     pages: HOME,
-    fields: [text("title", "Heading"), text("eyebrow", "Small line above heading")],
+    fields: [
+      text("title", "Heading"),
+      text("eyebrow", "Small line above heading"),
+      { name: "onlyPicked", label: "Show only the categories added here", type: "boolean" },
+    ],
     block: {
       type: "tile",
       label: "Category",

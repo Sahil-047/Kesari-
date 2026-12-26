@@ -107,43 +107,54 @@ export function Hero({ s, first }: SectionProps) {
 const SHADE = `pt-28 lg:pt-40 [--fade:7rem] lg:[--fade:10rem] ${DIM}`;
 
 /*
- * 4 · Shop by category: tall photographs edge to edge; the one under the pointer opens wider.
- * Phones and tablets see every category in one screen: a block of pairs, then threes.
+ * 4 · Shop by category: equal photographs with the name under each, as on any shop.
+ * Computers: up to seven in one row. Tablets: three or four across. Phones: three or four across,
+ * so every category is on one screen.
+ * A last line that is not full stands in the middle.
  */
 export function Categories({ s, cat, first }: SectionProps) {
-  // Tiles chosen in the Studio (category + image from Files); otherwise every top-level category.
-  const chosen = s.blocks
+  // Tiles picked in the Studio (category + image from Files) come first, then the categories not picked there.
+  const picked = s.blocks
     .map((b) => ({ c: cat.category(str(b.settings, "category")), image: mediaUrl(b.settings, "image") }))
-    .filter((t): t is { c: NonNullable<typeof t.c>; image: string } => Boolean(t.c));
-  const tiles = chosen.length ? chosen.map((t) => ({ ...t.c, image: t.image || t.c.image })) : cat.topCategories;
-  if (!tiles.length) return null;
+    .filter((t): t is { c: NonNullable<typeof t.c>; image: string } => Boolean(t.c))
+    .map((t) => ({ ...t.c, image: t.image || t.c.image }));
+  const rest = picked.length && s.settings.onlyPicked === true ? [] : cat.topCategories.filter((c) => !picked.some((p) => p.slug === c.slug));
+  const tiles = [...picked, ...rest];
+  const count = tiles.length;
+  if (!count) return null;
   // A category without its own photo borrows the cover of its first product.
   const cover = (slug: string) => cat.inCategory(slug).find((p) => p.images[0])?.images[0] ?? "";
-  // Every count stays in one row on a computer. The tile under the mouse widens; with more
-  // tiles it widens further, so it always opens to about a third of the row (1.55 for four).
-  const grow = Math.max(1.55, 0.52 * (tiles.length - 1));
-  // Pairs first, then threes, so any count, odd or even, fills the block to its last corner.
-  const rows = Math.ceil(tiles.length / 3);
-  const paired = 2 * (3 * rows - tiles.length);
-  const span = (i: number) => (tiles.length === 1 ? "col-span-6" : i < paired ? "col-span-3" : "col-span-2");
+  const phone = [2, 2, 2, 3, 2, 3, 3, 4, 4, 3][count] ?? 4; // 3 + 3 for six, 4 + 3 for seven
+  const across = {
+    "--phone": phone,
+    "--tablet": count === 4 ? 4 : Math.max(3, phone),
+    "--computer": count <= 7 ? Math.max(4, count) : Math.ceil(count / Math.ceil(count / 7)),
+  };
   return (
     <section className={`${SHOP} ${PAD}`} aria-labelledby={`${s.id}-t`}>
       <Centred s={s} first={first} fallback="Shop by category" />
       <ul
-        className="grid auto-rows-[clamp(9.5rem,calc((100svh-var(--header-h)-9.5rem)/var(--rows)),74vw)] grid-cols-6 gap-1.5 px-1.5 lg:flex"
-        style={{ "--grow": grow, "--rows": rows } as CSSProperties}
+        className="flex flex-wrap justify-center gap-x-[var(--gap)] gap-y-4 px-3 [--across:var(--phone)] [--gap:0.5rem] md:gap-y-6 md:px-6 md:[--across:var(--tablet)] md:[--gap:1rem] lg:gap-y-8 xl:px-8 xl:[--across:var(--computer)]"
+        style={across as CSSProperties}
       >
-        {tiles.map((c, i) => (
-          <li
-            key={c.slug}
-            className={`${span(i)} min-w-0 lg:flex-1 lg:transition-[flex-grow] lg:duration-700 lg:ease-out motion-reduce:lg:transition-none lg:can-hover:hover:grow-[var(--grow)]`}
-          >
-            <Link href={shopPath(c.gender, c.slug)} className="group relative block h-full">
-              <div className="relative h-full overflow-hidden bg-champagne lg:h-[calc(100svh-var(--header-h)-13rem)] lg:max-h-[48rem] lg:min-h-[28rem]">
-                {/* Wide enough for a tall crop of a landscape photograph. */}
-                <Photo src={c.image || cover(c.slug)} alt="" sizes="(min-width: 1024px) 62vw, 120vw" position="50% 30%" />
+        {tiles.map((c) => (
+          // A hair narrower than its share, so rounding never pushes the last one to the next line.
+          <li key={c.slug} className="w-[calc((100%-(var(--across)-1)*var(--gap))/var(--across)-0.1px)]">
+            <Link href={shopPath(c.gender, c.slug)} className="group block">
+              <div className="relative aspect-[2/3] overflow-hidden bg-champagne">
+                <Photo
+                  src={c.image || cover(c.slug)}
+                  alt=""
+                  sizes="(min-width: 1280px) 40vw, (min-width: 768px) 60vw, 75vw"
+                  position="50% 30%"
+                  className="transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+                />
               </div>
-              <h3 className="text-center font-medium tracking-[-0.01em] transition-colors duration-300 max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:bg-gradient-to-t max-lg:from-ink/85 max-lg:via-ink/55 max-lg:to-transparent max-lg:px-1 max-lg:pb-2.5 max-lg:pt-9 max-lg:text-body max-lg:leading-tight md:max-lg:text-h4 max-lg:text-ivory max-lg:[overflow-wrap:anywhere] lg:truncate lg:px-2.5 lg:pt-3 lg:text-h4 lg:text-ink lg:group-hover:text-burgundy">
+              <h3
+                className={`pt-2 text-center font-medium leading-tight tracking-[-0.01em] text-ink transition-colors duration-300 group-hover:text-burgundy md:pt-3 md:text-lead lg:pt-4 lg:text-h4 ${
+                  phone > 3 ? "text-ui max-[359px]:text-fine" : "text-lead"
+                } ${across["--computer"] > 6 ? "xl:text-lead 2xl:text-h4" : ""}`}
+              >
                 {c.label}
               </h3>
             </Link>
