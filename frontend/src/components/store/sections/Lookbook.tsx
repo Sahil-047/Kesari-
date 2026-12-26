@@ -44,7 +44,7 @@ export default function Lookbook({ s }: { s: Section }) {
           {str(s.settings, "title", "Shop the look")}
         </h2>
       </div>
-      <ul className="grid grid-cols-2 gap-x-1.5 gap-y-8 px-1.5 lg:grid-cols-12 lg:gap-y-10">
+      <ul className="grid grid-cols-2 gap-y-8 lg:grid-cols-12 lg:gap-y-10">
         {frames.map((f, i) => {
           const { tile, width } = DESKTOP[rows[i]];
           const [span, aspect] = tile.split(" ");
@@ -82,7 +82,7 @@ export default function Lookbook({ s }: { s: Section }) {
               {f.piece ? (
                 <Link
                   href={`/product/${f.piece.slug}`}
-                  className="flex flex-wrap items-baseline justify-between gap-x-4 px-2.5 pt-3 text-ui leading-6 text-ink transition-colors duration-300 hover:text-burgundy lg:px-3.5"
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 px-3 pt-3 text-ui leading-6 text-ink transition-colors duration-300 hover:text-burgundy lg:px-3.5"
                 >
                   <span>{f.piece.name}</span>
                   <span className="tabular-nums">{price(f.piece.price)}</span>

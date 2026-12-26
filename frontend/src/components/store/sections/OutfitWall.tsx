@@ -21,7 +21,7 @@ export default function OutfitWall({ bride, groom, labels }: { bride: Piece[]; g
   return (
     <>
       {both ? (
-        <div className="flex flex-wrap items-center justify-center gap-1.5 px-4 pb-7 pt-3 lg:pb-9">
+        <div className="flex flex-wrap items-center justify-center px-4 pb-7 pt-3 lg:pb-9">
           {(["all", "bride", "groom"] as const).map((k) => (
             <button
               key={k}
@@ -40,7 +40,7 @@ export default function OutfitWall({ bride, groom, labels }: { bride: Piece[]; g
       ) : (
         <div className="h-6" />
       )}
-      <ShopGrid pieces={lists[open]} centred />
+      <ShopGrid pieces={lists[open]} centred edge />
     </>
   );
 }

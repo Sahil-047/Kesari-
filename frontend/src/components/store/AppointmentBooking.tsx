@@ -110,10 +110,10 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
   };
 
   return (
-    <section id="book" className={`${SHOP} scroll-mt-24 px-1.5 pb-20 pt-10 lg:px-5 lg:pb-28 lg:pt-14`} aria-labelledby="book-title">
+    <section id="book" className={`${SHOP} scroll-mt-24 pb-20 pt-10 lg:px-5 lg:pb-28 lg:pt-14`} aria-labelledby="book-title">
       <div className="mx-auto max-w-[76rem]">
         {state === "sent" ? (
-          <div role="status" className="px-2.5 py-10 text-center">
+          <div role="status" className="px-4 py-10 text-center">
             <H id="book-title" className={TITLE}>
               Thank you
             </H>
@@ -123,7 +123,7 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
           </div>
         ) : (
           <>
-            <div className="px-2.5 text-center">
+            <div className="px-4 text-center">
               <H id="book-title" className={TITLE}>
                 Book a Private Consultation
               </H>
@@ -131,7 +131,7 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
             </div>
 
             <form noValidate onSubmit={onSubmit} onInput={(e) => clear((e.target as HTMLInputElement).name)} className="mt-10 lg:mt-12">
-              <div className="grid gap-1.5 lg:grid-cols-[1.25fr_1fr]">
+              <div className="grid lg:grid-cols-[1.25fr_1fr]">
                 <div ref={days} className={PANEL}>
                   <Calendar now={now} value={day} onChange={setDay} />
                 </div>
@@ -146,7 +146,7 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
                 </div>
               </div>
 
-              <div className="mt-10 grid gap-x-1.5 gap-y-6 px-2.5 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4 lg:px-0">
+              <div className="mt-10 grid gap-x-4 gap-y-6 px-4 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4 lg:px-0">
                 <Field label="Full name" name="name" required maxLength={120} autoComplete="name" problem={problems.name} labelClass={LABEL} className={FIELD} />
                 <Field label="Email" name="email" type="email" required autoComplete="email" inputMode="email" problem={problems.email} labelClass={LABEL} className={FIELD} />
                 <Field label="Phone (optional)" name="phone" type="tel" autoComplete="tel" inputMode="tel" problem={problems.phone} labelClass={LABEL} className={FIELD} />
@@ -165,7 +165,7 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
                 <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
               </div>
 
-              <div className="mt-9 flex flex-col items-center gap-5 px-2.5 text-center">
+              <div className="mt-9 flex flex-col items-center gap-5 px-4 text-center">
                 <p className="min-h-7 text-lead text-burgundy">{chosen}</p>
                 <button type="submit" className={`${SOLID} w-full sm:w-auto sm:min-w-64`} disabled={state === "sending"}>
                   {state === "sending" ? "Sending…" : "Request this consultation"}

@@ -22,7 +22,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
   return (
     <>
       {image ? (
-        <div className="mx-auto max-w-[62rem] px-1.5 pt-1.5 lg:px-5 lg:pt-8">
+        <div className="mx-auto max-w-[62rem] lg:px-5 lg:pt-8">
           <div className="relative aspect-[3/2] overflow-hidden bg-champagne lg:aspect-[2/1]">
             <Photo src={image} alt="" sizes="(min-width: 1024px) 62rem, 100vw" priority position="50% 20%" />
           </div>

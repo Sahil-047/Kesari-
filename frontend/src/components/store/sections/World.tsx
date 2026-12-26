@@ -47,10 +47,10 @@ export default function World({ page, marked }: { page: PageContent; marked?: bo
   const mark = (type: string) => (marked ? panels.get(type)?.id : undefined);
 
   return (
-    <div className={`${SHOP} grid gap-1.5 p-1.5`}>
+    <div className={`${SHOP} grid`}>
       <section
         data-section={mark("world-opening")}
-        className="grid grid-cols-2 gap-1.5 lg:min-h-[max(36rem,calc(100svh-var(--announce-h)-var(--header-h)-0.75rem))] lg:grid-cols-[1fr_1.4fr_1fr]"
+        className="grid grid-cols-2 lg:min-h-[max(36rem,calc(100svh-var(--announce-h)-var(--header-h)))] lg:grid-cols-[1fr_1.4fr_1fr]"
       >
         <Still src={veil} alt="A bride in a rose pink veil" sizes="(min-width: 1024px) 38vw, 50vw" first className="aspect-[3/4] lg:aspect-auto" />
         <div className={`${PANEL} order-last col-span-2 min-h-[24rem] bg-burgundy text-ivory lg:order-none lg:col-span-1`}>
@@ -69,21 +69,21 @@ export default function World({ page, marked }: { page: PageContent; marked?: bo
         className="aspect-[4/5] sm:aspect-[3/2] lg:aspect-video"
       />
 
-      <section data-section={mark("world-story")} className="grid gap-1.5 lg:min-h-[38.5vw] lg:grid-cols-[5fr_7fr]">
+      <section data-section={mark("world-story")} className="grid lg:min-h-[39vw] lg:grid-cols-[5fr_7fr]">
         <Words title={t("world-story", "title")} body={t("world-story", "body")} className="bg-champagne" />
         <Still src={petals} alt="An orange lehenga among rose petals" sizes="(min-width: 1024px) 60vw, 150vw" position="45% 50%" className="aspect-square sm:aspect-[3/2] lg:aspect-auto" />
       </section>
 
-      <section data-section={mark("world-craft")} className="grid gap-1.5 lg:min-h-[49.5vw] lg:grid-cols-2">
+      <section data-section={mark("world-craft")} className="grid lg:min-h-[50vw] lg:grid-cols-2">
         <Still src={paisley} alt="Gold paisley embroidery on violet silk, close up" sizes="(min-width: 1024px) 50vw, 100vw" className="aspect-square lg:aspect-auto" />
-        <div className="grid grid-cols-2 gap-1.5 lg:grid-rows-[1fr_auto]">
+        <div className="grid grid-cols-2 lg:grid-rows-[1fr_auto]">
           <Words title={t("world-craft", "title")} body={t("world-craft", "body")} className="col-span-2" />
           <Still src={border} alt="A floral border on a dark green saree, close up" sizes="(min-width: 1024px) 25vw, 50vw" className="aspect-square" />
           <Still src={sprigs} alt="Gold sprigs embroidered on a rose pink lehenga, close up" sizes="(min-width: 1024px) 25vw, 50vw" className="aspect-square" />
         </div>
       </section>
 
-      <section data-section={mark("world-closing")} className="grid gap-1.5 lg:min-h-[38.5vw] lg:grid-cols-[7fr_5fr]">
+      <section data-section={mark("world-closing")} className="grid lg:min-h-[39vw] lg:grid-cols-[7fr_5fr]">
         <Still src={couple} alt="A bride and groom on the steps of a white house" sizes="(min-width: 1024px) 60vw, 150vw" position="72% 50%" className="aspect-square sm:aspect-[3/2] lg:aspect-auto" />
         <Words title={t("world-closing", "title")} body={t("world-closing", "body")} className="bg-champagne">
           {t("world-closing", "buttonLabel") ? (

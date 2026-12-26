@@ -20,7 +20,7 @@ export const LIGHT =
 export const DIM =
   "[text-shadow:0_1px_1rem_rgba(42,33,30,0.45)] bg-[linear-gradient(to_top,rgba(42,33,30,0.86),rgba(42,33,30,0.56)_calc(100%_-_var(--fade)),rgba(42,33,30,0.2)_calc(100%_-_var(--fade)*0.45),transparent)]";
 /** A photograph beside text, filling one screen on desktop. */
-export const TALL = "relative aspect-[4/5] overflow-hidden bg-champagne lg:aspect-auto lg:h-[calc(100svh-var(--header-h)-1.5rem)] lg:max-h-[60rem] lg:min-h-[38rem]";
+export const TALL = "relative aspect-[4/5] overflow-hidden bg-champagne lg:aspect-auto lg:h-[calc(100svh-var(--header-h))] lg:max-h-[60rem] lg:min-h-[38rem]";
 
 export function Heading({ s, first, children }: { s: Section; first: boolean; children?: ReactNode }) {
   const H = first ? "h1" : "h2";

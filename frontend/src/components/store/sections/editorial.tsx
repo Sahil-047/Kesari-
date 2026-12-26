@@ -236,7 +236,7 @@ export function ProductRail({ s, cat, first }: SectionProps) {
   return (
     <section className={`${SHOP} ${PAD}`} aria-labelledby={`${s.id}-t`}>
       <Centred s={s} first={first} fallback="Pieces" />
-      <ShopGrid pieces={pieces} />
+      <ShopGrid pieces={pieces} edge />
       {linkLabel ? (
         <p className="mt-10 text-center">
           <Link href={railHref(s, cat)} className={SOLID}>
@@ -261,8 +261,8 @@ export function BridalJourney({ s, first }: SectionProps) {
   const primary = str(st, "primaryLabel");
   const secondary = str(st, "secondaryLabel");
   return (
-    <section id="journey" aria-labelledby={`${s.id}-t`} className={`${SHOP} scroll-mt-[var(--header-h)] px-1.5 ${PAD}`}>
-      <div className="relative grid min-h-[34rem] items-end overflow-hidden bg-burgundy sm:min-h-[40rem] lg:h-[calc(100svh-var(--header-h)-1.5rem)] lg:max-h-[62rem]">
+    <section id="journey" aria-labelledby={`${s.id}-t`} className={`${SHOP} scroll-mt-[var(--header-h)] ${PAD}`}>
+      <div className="relative grid min-h-[34rem] items-end overflow-hidden bg-burgundy sm:min-h-[40rem] lg:h-[calc(100svh-var(--header-h))] lg:max-h-[62rem]">
         {image ? (
           <Photo src={image} alt="A Kesari bride" sizes="100vw" position="50% 35%" priority={first} />
         ) : null}
@@ -303,9 +303,9 @@ export function Steps({ blocks }: { blocks: Section["blocks"] }) {
   if (!steps.length) return null;
   const cols = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4", "lg:grid-cols-3", "lg:grid-cols-3"][steps.length];
   return (
-    <ol className={`mt-1.5 grid gap-1.5 sm:grid-cols-2 ${cols}`}>
+    <ol className={`grid bg-champagne/45 sm:grid-cols-2 ${cols}`}>
       {steps.map((b, i) => (
-        <li key={b.id} className="bg-champagne/45 px-5 pb-8 pt-6 lg:px-7 lg:pb-10 lg:pt-8">
+        <li key={b.id} className="px-5 pb-8 pt-6 lg:px-7 lg:pb-10 lg:pt-8">
           <span className="block text-title font-medium leading-none tabular-nums tracking-[-0.04em] text-burgundy/35 ">
             {String(i + 1).padStart(2, "0")}
           </span>
@@ -334,15 +334,15 @@ export function Craftsmanship({ s, cat, first }: SectionProps) {
   const shown = items.slice(0, 8);
   const cols = shown.length === 3 || shown.length >= 5 ? "lg:grid-cols-3" : "lg:grid-cols-2";
   return (
-    <section className={`${SHOP} grid gap-x-1.5 px-1.5 ${PAD} lg:grid-cols-[minmax(18rem,1fr)_3fr]`} aria-labelledby={`${s.id}-t`}>
-      <div className="px-2.5 pb-8 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:self-start lg:px-3.5 lg:pb-0 lg:pt-1">
+    <section className={`${SHOP} grid ${PAD} lg:grid-cols-[minmax(18rem,1fr)_3fr]`} aria-labelledby={`${s.id}-t`}>
+      <div className="px-4 pb-8 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:self-start lg:px-5 lg:pb-0 lg:pt-1">
         {eyebrow ? <p className="mb-2 text-ui text-ink-muted">{eyebrow}</p> : null}
         <H id={`${s.id}-t`} className={TITLE}>
           {str(s.settings, "title", "Our handwork")}
         </H>
         {intro ? <p className={`mt-5 max-w-[24rem] text-pretty ${BODY}`}>{intro}</p> : null}
       </div>
-      <ul className={`grid grid-cols-2 gap-x-1.5 gap-y-8 ${cols}`}>
+      <ul className={`grid grid-cols-2 gap-y-8 ${cols}`}>
         {shown.map((c, i) => (
           <li key={c.id} className={shown.length % 2 && i === shown.length - 1 ? "max-lg:col-span-2" : ""}>
             <div className="group relative aspect-[3/4] overflow-hidden bg-champagne">
@@ -354,8 +354,8 @@ export function Craftsmanship({ s, cat, first }: SectionProps) {
                 className="transition-transform duration-[1.2s] ease-out can-hover:group-hover:scale-[1.06]"
               />
             </div>
-            {c.name ? <h3 className="px-2.5 pt-3 text-ui text-ink lg:px-3.5">{c.name}</h3> : null}
-            {c.line ? <p className="px-2.5 pt-0.5 text-meta leading-relaxed text-ink-muted lg:px-3.5">{c.line}</p> : null}
+            {c.name ? <h3 className="px-3 pt-3 text-ui text-ink lg:px-3.5">{c.name}</h3> : null}
+            {c.line ? <p className="px-3 pt-0.5 text-meta leading-relaxed text-ink-muted lg:px-3.5">{c.line}</p> : null}
           </li>
         ))}
       </ul>
@@ -380,7 +380,7 @@ export function World({ s, first }: SectionProps) {
   const grid = photos === 2 ? "lg:grid-cols-[1fr_1.15fr_1fr]" : photos === 1 ? "lg:grid-cols-2" : "";
   const photo = "relative aspect-[4/5] overflow-hidden bg-champagne lg:aspect-auto lg:min-h-[40rem]";
   return (
-    <section aria-labelledby={`${s.id}-t`} className={`${SHOP} grid gap-1.5 px-1.5 ${PAD} ${grid}`}>
+    <section aria-labelledby={`${s.id}-t`} className={`${SHOP} grid ${PAD} ${grid}`}>
       {portrait ? (
         <div className={photo}>
           <Photo src={portrait} alt={by} sizes="(min-width: 1024px) 34vw, 100vw" position="50% 30%" priority={first} />
@@ -417,7 +417,7 @@ export function ImageWithText({ s, first }: SectionProps) {
   const body = str(st, "body");
   const button = str(st, "buttonLabel");
   return (
-    <section aria-labelledby={`${s.id}-t`} className={`${SHOP} grid gap-1.5 px-1.5 ${PAD} ${image ? "lg:grid-cols-[1.6fr_1fr]" : ""}`}>
+    <section aria-labelledby={`${s.id}-t`} className={`${SHOP} grid ${PAD} ${image ? "lg:grid-cols-[1.6fr_1fr]" : ""}`}>
       {image ? (
         <div className={`${TALL} group`}>
           <Photo src={image} alt="" sizes="(min-width: 1024px) 62vw, 120vw" position="50% 40%" priority={first} className="transition-transform duration-[1.6s] ease-out can-hover:group-hover:scale-[1.02]" />
@@ -445,7 +445,7 @@ export function Cta({ s, first }: SectionProps) {
   const body = str(st, "body");
   const button = str(st, "buttonLabel");
   return (
-    <section className={`${SHOP} px-1.5 ${PAD}`} aria-labelledby={`${s.id}-t`}>
+    <section className={`${SHOP} ${PAD}`} aria-labelledby={`${s.id}-t`}>
       <div className="grid min-h-[26rem] place-items-center bg-burgundy px-5 py-16 text-center text-ivory lg:min-h-[32rem] lg:py-20">
         <div>
           {eyebrow ? <p className="mb-3 text-ui text-ivory/70">{eyebrow}</p> : null}

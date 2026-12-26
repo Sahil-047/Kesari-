@@ -42,7 +42,7 @@ export function WeddingOpening({ s, first }: SectionProps) {
       )}
       {sides.length ? (
         <div
-          className={`grid auto-rows-fr gap-1.5 p-1.5 h-[calc(100svh-var(--announce-h)-var(--header-h))] min-h-[38rem] sm:min-h-[36rem] sm:max-lg:max-h-[100vw] ${sides.length > 1 ? "sm:grid-cols-2" : ""}`}
+          className={`grid auto-rows-fr h-[calc(100svh-var(--announce-h)-var(--header-h))] min-h-[38rem] sm:min-h-[36rem] sm:max-lg:max-h-[100vw] ${sides.length > 1 ? "sm:grid-cols-2" : ""}`}
         >
           {sides.map((b) => (
             <div key={b.id} className="group relative overflow-hidden bg-champagne">
@@ -89,16 +89,16 @@ const TONE: Record<string, string> = { champagne: "bg-champagne text-burgundy", 
 /** One row on a computer, by the number of photos: the words in the middle of them. Tall words make the row taller. */
 const BETWEEN = [
   "",
-  "lg:grid-cols-[1.2fr_1fr] lg:min-h-[max(34rem,min(53vw,calc(100svh-var(--header-h)-0.75rem)))]",
-  "lg:grid-cols-[1fr_0.85fr_1fr] lg:min-h-[max(34rem,min(53vw,calc(100svh-var(--header-h)-0.75rem)))]",
+  "lg:grid-cols-[1.2fr_1fr] lg:min-h-[max(34rem,min(53vw,calc(100svh-var(--header-h))))]",
+  "lg:grid-cols-[1fr_0.85fr_1fr] lg:min-h-[max(34rem,min(53vw,calc(100svh-var(--header-h))))]",
   "lg:grid-cols-[1fr_1fr_1.1fr_1fr] lg:min-h-[max(30rem,38vw)]",
   "lg:grid-cols-[1fr_1fr_1.2fr_1fr_1fr] lg:min-h-[max(28rem,31vw)]",
 ];
 /** The photos in a row of their own, under the words. */
 const ABOVE = [
   "",
-  "lg:grid-cols-1 lg:grid-rows-[auto_max(34rem,min(62vw,calc(100svh-var(--header-h)-0.75rem)))]",
-  "lg:grid-cols-2 lg:grid-rows-[auto_max(34rem,min(62vw,calc(100svh-var(--header-h)-0.75rem)))]",
+  "lg:grid-cols-1 lg:grid-rows-[auto_max(34rem,min(62vw,calc(100svh-var(--header-h))))]",
+  "lg:grid-cols-2 lg:grid-rows-[auto_max(34rem,min(62vw,calc(100svh-var(--header-h))))]",
   "lg:grid-cols-3 lg:grid-rows-[auto_48vw]",
   "lg:grid-cols-4 lg:grid-rows-[auto_37vw]",
 ];
@@ -127,7 +127,7 @@ export function WeddingCeremony({ s, first }: SectionProps) {
   const burgundy = str(s.settings, "tone") === "burgundy";
   const share = above ? 100 / Math.max(n, 1) : [0, 55, 36, 25, 20][n];
   return (
-    <section aria-label={title || eyebrow || "Outfits"} className={`${SHOP} grid grid-cols-2 gap-1.5 px-1.5 pb-1.5 ${(above ? ABOVE : BETWEEN)[n]}`}>
+    <section aria-label={title || eyebrow || "Outfits"} className={`${SHOP} grid grid-cols-2 ${(above ? ABOVE : BETWEEN)[n]}`}>
       {words ? (
         <div
           className={`col-span-2 flex flex-col items-center justify-center gap-5 px-6 py-14 text-center ${TONE[str(s.settings, "tone")] ?? TONE.champagne} ${
@@ -187,8 +187,8 @@ export function WeddingConsultation({ s, first }: SectionProps) {
   const buttons = (["bride", "groom"] as const).map((k) => ({ id: k, label: t(`${k}Label`), href: t(`${k}Href`) || "/appointments" })).filter((b) => b.label);
   const words = Boolean(t("eyebrow") || t("title") || t("body") || buttons.length);
   return (
-    <section id="journey" aria-label={t("title") || "Book a consultation"} className={`${SHOP} scroll-mt-[var(--header-h)] px-1.5 pb-20 lg:pb-28`}>
-      <div className={`overflow-hidden bg-burgundy ${image ? "lg:relative lg:h-[calc(100svh-var(--header-h)-1.5rem)] lg:max-h-[62rem] lg:min-h-[40rem]" : ""}`}>
+    <section id="journey" aria-label={t("title") || "Book a consultation"} className={`${SHOP} scroll-mt-[var(--header-h)] pb-20 lg:pb-28`}>
+      <div className={`overflow-hidden bg-burgundy ${image ? "lg:relative lg:h-[calc(100svh-var(--header-h))] lg:max-h-[62rem] lg:min-h-[40rem]" : ""}`}>
         {image ? (
           <div className="relative aspect-[4/5] overflow-hidden sm:aspect-[3/2] lg:absolute lg:inset-0 lg:aspect-auto">
             <Photo src={image} alt="" sizes="(min-width: 640px) 110vw, 230vw" position="50% 35%" priority={first} />
@@ -204,7 +204,7 @@ export function WeddingConsultation({ s, first }: SectionProps) {
             {t("title") ? <H className="max-w-[18ch] whitespace-pre-line text-balance text-display font-medium leading-[1.05] tracking-[-0.02em]">{t("title")}</H> : null}
             {t("body") ? <p className="mt-4 max-w-[34rem] whitespace-pre-line text-balance text-lead leading-relaxed text-ivory/85">{t("body")}</p> : null}
             {buttons.length ? (
-              <div className="mt-7 flex flex-wrap justify-center gap-1.5">
+              <div className="mt-7 flex flex-wrap justify-center gap-3">
                 {buttons.map((b) => (
                   <Link key={b.id} href={b.href} className={`${LIGHT} max-sm:min-w-0 max-sm:px-5`}>
                     {b.label}

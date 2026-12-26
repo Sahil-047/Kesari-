@@ -13,12 +13,15 @@ export default function ProductCard({
   sizes = "(min-width: 1024px) 25vw, 50vw",
   priority,
   onNavigate,
+  edge,
 }: {
   piece: Piece;
   aspect?: string;
   sizes?: string;
   priority?: boolean;
   onNavigate?: () => void;
+  /** The photo touches its neighbours, so on a phone the words stand in from its sides. */
+  edge?: boolean;
 }) {
   const { price, isSaved, toggleWishlist } = useStore();
   const saved = isSaved(piece.slug);
@@ -42,7 +45,7 @@ export default function ProductCard({
           </div>
         ) : null}
       </div>
-      <div className="lg:px-3.5">
+      <div className={edge ? "px-3 lg:px-3.5" : "lg:px-3.5"}>
         <div className="flex h-8 items-center justify-between lg:h-0">
           <span className="text-fine font-semibold tracking-wide text-gold-deep lg:hidden">Kesari</span>
           <button
