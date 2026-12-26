@@ -28,7 +28,7 @@ function CurrentPath({ onChange }: { onChange: (path: string) => void }) {
 /**
  * 2 · Navigation and mega menu.
  * Desktop: menu left, logo centre; search, wishlist, bag, country right;
- * a full-width hover panel with three link columns and one editorial image.
+ * a full-width hover panel with link columns and the photos of its collections.
  * Mobile: menu · logo · bag, with a slide-in drawer.
  */
 export default function Header() {
@@ -296,15 +296,16 @@ export default function Header() {
                   </ul>
                 </div>
               ))}
-              {panel.feature ? (
-                <Link href={panel.feature.href} className="img-zoom group col-span-3 block">
+              {/* As many as fit on the line beside the columns. */}
+              {panel.collections?.slice(0, 4 - panel.columns.length).map((c) => (
+                <Link key={c.href} href={c.href} className="img-zoom group col-span-3 block">
                   <div className="relative aspect-[4/5] max-h-[22rem] overflow-hidden">
-                    <Photo src={panel.feature.image} alt="" sizes="25vw" label={panel.feature.title} />
+                    <Photo src={c.image} alt="" sizes="25vw" label={c.label} />
                   </div>
-                  <p className="eyebrow mt-3">{panel.feature.eyebrow}</p>
-                  <p className="text-body text-burgundy group-hover:text-rose">{panel.feature.title}</p>
+                  <p className="eyebrow mt-3">{c.eyebrow}</p>
+                  <p className="text-body text-burgundy group-hover:text-rose">{c.label}</p>
                 </Link>
-              ) : null}
+              ))}
             </div>
           </div>
         ) : null}

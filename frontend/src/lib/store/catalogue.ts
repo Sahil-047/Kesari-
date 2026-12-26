@@ -98,7 +98,6 @@ export const COLLECTION_MENUS = [
   { value: "shop", label: "Shop" },
   { value: "women", label: DEPARTMENTS.women.label },
   { value: "men", label: DEPARTMENTS.men.label },
-  { value: "weddings", label: "Weddings" },
 ] as const;
 export type CollectionMenu = (typeof COLLECTION_MENUS)[number]["value"];
 

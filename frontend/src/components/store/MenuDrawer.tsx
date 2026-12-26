@@ -65,11 +65,11 @@ export default function MenuDrawer({ onClose }: { onClose: () => void }) {
           <ul>
             {nav.map((s) => (
               <li key={s.label} className="border-b border-hairline">
-                {s.columns && s.label !== "Weddings" && s.label !== "World of Kesari" ? (
+                {s.columns && s.label !== "World of Kesari" ? (
                   <details className="acc">
                     <summary className="text-lead text-burgundy">{s.label}</summary>
                     <div className="space-y-5 pb-5">
-                      {s.columns.map((col) => (
+                      {[...s.columns, ...(s.collections?.length ? [{ title: "Collections", links: s.collections }] : [])].map((col) => (
                         <div key={col.title}>
                           <p className="eyebrow mb-1">{col.title}</p>
                           <ul>

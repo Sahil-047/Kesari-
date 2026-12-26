@@ -17,7 +17,7 @@ export enum DepartmentEnum {
   MEN = "men",
 }
 
-/** Storefront menus a collection can be listed in. */
+/** Storefront menus a collection can be listed in. Weddings has no dropdown any more; it stays for collections saved with it. */
 export const COLLECTION_MENUS = ["shop", "women", "men", "weddings"] as const;
 
 /** Cache tags shared with the storefront (Next.js cacheTag / revalidateTag). */
