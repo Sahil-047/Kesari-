@@ -190,17 +190,18 @@ type TileProps = {
   media?: MediaRef | null;
   name: string;
   note?: string;
-  index: number;
-  count: number;
-  drag: ReturnType<ReturnType<typeof useDragOrder>>;
+  index?: number;
+  count?: number;
+  drag?: ReturnType<ReturnType<typeof useDragOrder>>;
   active?: boolean;
   onOpen?: () => void;
-  onMove: (from: number, to: number) => void;
+  /** Left out where the order is set elsewhere. */
+  onMove?: (from: number, to: number) => void;
   onRemove: () => void;
 };
 
-/** A tile in an ordered strip: photo, name, remove, and arrows for keyboard and touch. */
-export function Tile({ media, name, note, index, count, drag, active, onOpen, onMove, onRemove }: TileProps) {
+/** A tile in a strip: photo, name, remove, and arrows for keyboard and touch where it can be moved. */
+export function Tile({ media, name, note, index = 0, count = 0, drag, active, onOpen, onMove, onRemove }: TileProps) {
   const body = (
     <>
       <Thumb media={media} size={120} />
@@ -218,12 +219,16 @@ export function Tile({ media, name, note, index, count, drag, active, onOpen, on
         <div className="pb-tile-main">{body}</div>
       )}
       <div className="pb-tile-tools">
-        <button type="button" disabled={index === 0} onClick={() => onMove(index, index - 1)} aria-label={`Move ${name} earlier`}>
-          ‹
-        </button>
-        <button type="button" disabled={index === count - 1} onClick={() => onMove(index, index + 1)} aria-label={`Move ${name} later`}>
-          ›
-        </button>
+        {onMove && (
+          <>
+            <button type="button" disabled={index === 0} onClick={() => onMove(index, index - 1)} aria-label={`Move ${name} earlier`}>
+              ‹
+            </button>
+            <button type="button" disabled={index === count - 1} onClick={() => onMove(index, index + 1)} aria-label={`Move ${name} later`}>
+              ›
+            </button>
+          </>
+        )}
         <button type="button" onClick={onRemove} aria-label={`Remove ${name}`}>
           <CloseOutlined />
         </button>

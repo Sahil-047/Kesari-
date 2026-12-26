@@ -110,16 +110,14 @@ const SHADE = `pt-28 lg:pt-40 [--fade:7rem] lg:[--fade:10rem] ${DIM}`;
  * 4 · Shop by category: equal photographs with the name under each, as on any shop.
  * Computers: up to seven in one row. Tablets: three or four across. Phones: three or four across,
  * so every category is on one screen.
- * A last line that is not full stands in the middle.
+ * They stand in the order of the Studio's Categories page, as in the menus. A last line that is not full stands in the middle.
  */
 export function Categories({ s, cat, first }: SectionProps) {
-  // Tiles picked in the Studio (category + image from Files) come first, then the categories not picked there.
-  const picked = s.blocks
-    .map((b) => ({ c: cat.category(str(b.settings, "category")), image: mediaUrl(b.settings, "image") }))
-    .filter((t): t is { c: NonNullable<typeof t.c>; image: string } => Boolean(t.c))
-    .map((t) => ({ ...t.c, image: t.image || t.c.image }));
-  const rest = picked.length && s.settings.onlyPicked === true ? [] : cat.topCategories.filter((c) => !picked.some((p) => p.slug === c.slug));
-  const tiles = [...picked, ...rest];
+  // Every main category, and any other added to this section, each with the photo picked for it here.
+  const picked = new Map(s.blocks.map((b) => [str(b.settings, "category"), mediaUrl(b.settings, "image")]));
+  const added = cat.categories.filter((c) => picked.has(c.slug));
+  const only = added.length > 0 && s.settings.onlyPicked === true;
+  const tiles = (only ? added : cat.categories.filter((c) => !c.parent || picked.has(c.slug))).map((c) => ({ ...c, image: picked.get(c.slug) || c.image }));
   const count = tiles.length;
   if (!count) return null;
   // A category without its own photo borrows the cover of its first product.

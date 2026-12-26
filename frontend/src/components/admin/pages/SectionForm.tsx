@@ -137,14 +137,13 @@ function Fields({ fields, settings, onPatch, onProduct }: { fields: FieldDef[]; 
 type BlocksProps = { section: Section; max: number; onChange: (blocks: Block[]) => void };
 const patchBlock = (blocks: Block[], id: string, patch: Settings) => blocks.map((b) => (b.id === id ? { ...b, settings: { ...b.settings, ...patch } } : b));
 
-/** Category tiles: each shows its own photo (or its first product's) unless another is picked. */
+/** Category tiles, in the order of the Categories page: each shows its own photo (or its first product's) unless another is picked. */
 function CategoryTiles({ section, max, onChange }: BlocksProps) {
   const masters = useMasters();
   const [editing, setEditing] = useState<string | null>(null);
-  const blocks = section.blocks;
-  const reorder = (from: number, to: number) => onChange(move(blocks, from, to));
-  const drag = useDragOrder(reorder);
   const categories = (masters?.categories ?? []).filter((c) => c.isActive);
+  const place = (b: Block) => categories.findIndex((c) => c.slug === b.settings.category);
+  const blocks = [...section.blocks].sort((a, b) => place(a) - place(b));
   const inBranch = (c: AdminCategory) => {
     const ids = new Set([c.id, ...categories.filter((x) => x.parent === c.id).map((x) => x.id)]);
     return (p: MasterProduct) => ids.has(p.category);
@@ -171,7 +170,7 @@ function CategoryTiles({ section, max, onChange }: BlocksProps) {
           ))}
         </div>
         <Button className="pb-after" disabled={!top.length} onClick={() => onChange(top.slice(0, max).map((c) => newBlock(section, { category: c.slug })))}>
-          Choose or reorder
+          Choose
         </Button>
       </Row>
     );
@@ -184,7 +183,7 @@ function CategoryTiles({ section, max, onChange }: BlocksProps) {
   return (
     <Row label="Categories" note="Click one to change its photo">
       <div className="pb-strip">
-        {blocks.map((b, i) => {
+        {blocks.map((b) => {
           const c = categories.find((x) => x.slug === b.settings.category);
           const own = b.settings.image as MediaRef | null | undefined;
           return (
@@ -192,12 +191,8 @@ function CategoryTiles({ section, max, onChange }: BlocksProps) {
               key={b.id}
               media={own?.url ? own : photoOf(c)}
               name={c?.name ?? (masters ? "Hidden category" : "Loading…")}
-              index={i}
-              count={blocks.length}
-              drag={drag(i)}
               active={editing === b.id}
               onOpen={() => setEditing(editing === b.id ? null : b.id)}
-              onMove={reorder}
               onRemove={() => onChange(blocks.filter((x) => x.id !== b.id))}
             />
           );
