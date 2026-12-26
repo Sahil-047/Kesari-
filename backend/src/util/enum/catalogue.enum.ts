@@ -17,6 +17,9 @@ export enum DepartmentEnum {
   MEN = "men",
 }
 
+/** Storefront menus a collection can be listed in. */
+export const COLLECTION_MENUS = ["shop", "women", "men", "weddings"] as const;
+
 /** Cache tags shared with the storefront (Next.js cacheTag / revalidateTag). */
 export const CacheTag = {
   CATALOGUE: "catalogue",

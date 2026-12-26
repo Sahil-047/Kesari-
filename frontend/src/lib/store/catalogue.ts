@@ -93,6 +93,15 @@ export const shopPath = (department: Department, category?: string) =>
 export const departmentAt = (path: string) =>
   (Object.keys(DEPARTMENTS) as Department[]).find((d) => DEPARTMENTS[d].path === path);
 
+/** The menus a collection can be listed in. */
+export const COLLECTION_MENUS = [
+  { value: "shop", label: "Shop" },
+  { value: "women", label: DEPARTMENTS.women.label },
+  { value: "men", label: DEPARTMENTS.men.label },
+  { value: "weddings", label: "Weddings" },
+] as const;
+export type CollectionMenu = (typeof COLLECTION_MENUS)[number]["value"];
+
 /** One label in the row above the pieces on a shop page. */
 export type ShopLink = { href: string; label: string; current?: boolean };
 
@@ -110,6 +119,7 @@ export type Collection = {
   craft: string;
   /** Hand-ordered product slugs. */
   products?: string[];
+  menus: CollectionMenu[];
 };
 
 export type Craft = { slug: string; name: string; line: string; story: string; image: string };
@@ -174,6 +184,7 @@ export type ApiCatalogue = {
     craft: string | null;
     looks: { image: ApiMedia; product: string | null; caption: string }[];
     products: string[];
+    menus?: CollectionMenu[];
   }[];
   products: {
     code: string;
@@ -253,6 +264,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       // A look keeps its place without a photo: it shows the product's name instead.
       looks: c.looks.map((l) => ({ image: picture(l.image), piece: l.product ?? "", caption: l.caption })),
       products: c.products,
+      menus: c.menus ?? COLLECTION_MENUS.map((m) => m.value),
     })),
     frames,
     pieces: api.products.map((p) => ({

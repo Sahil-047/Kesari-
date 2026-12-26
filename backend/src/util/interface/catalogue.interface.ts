@@ -1,5 +1,5 @@
 import type { Document, Types } from "mongoose";
-import type { DepartmentEnum, MediaKindEnum, TermKindEnum, VIDEO_FOCUS } from "../enum/catalogue.enum.js";
+import type { COLLECTION_MENUS, DepartmentEnum, MediaKindEnum, TermKindEnum, VIDEO_FOCUS } from "../enum/catalogue.enum.js";
 import type { AvailabilityEnum, ProductSizeLabel, ProductStatusEnum } from "../enum/product.enum.js";
 
 /** A pointer into the media library, with a snapshot for fast reads. */
@@ -76,6 +76,8 @@ export interface ICollection extends Document {
   looks: ILook[];
   /** Hand-ordered products; the landing page shows them in this order. */
   products: Types.ObjectId[];
+  /** The menus that list it; none keeps it out of them all. */
+  menus: (typeof COLLECTION_MENUS)[number][];
   isActive: boolean;
   sortOrder: number;
   seo?: ISeo;

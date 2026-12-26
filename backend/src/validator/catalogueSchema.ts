@@ -1,5 +1,5 @@
 import * as yup from "yup";
-import { DepartmentEnum, MediaKindEnum, TermKindEnum, VIDEO_FOCUS } from "../util/enum/catalogue.enum.js";
+import { COLLECTION_MENUS, DepartmentEnum, MediaKindEnum, TermKindEnum, VIDEO_FOCUS } from "../util/enum/catalogue.enum.js";
 import { AvailabilityEnum, PRODUCT_SIZE_LABELS, ProductStatusEnum } from "../util/enum/product.enum.js";
 import config from "../config/index.js";
 import { assetUrl, objectId, slug, textList } from "./commonSchema.js";
@@ -117,6 +117,7 @@ export const collectionSchemas = pair(
     craft: objectId().nullable().optional(),
     looks: yup.array(look.required()).max(24),
     products: idList(),
+    menus: yup.array(yup.string().oneOf([...COLLECTION_MENUS]).required()).max(COLLECTION_MENUS.length),
     isActive: yup.boolean(),
     sortOrder: yup.number().integer(),
     seo: seo(),

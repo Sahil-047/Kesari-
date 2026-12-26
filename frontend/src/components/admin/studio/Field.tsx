@@ -2,7 +2,7 @@
 
 import { resized } from "@/lib/admin/mediaSrc";
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Flex, Input, InputNumber, Select, Switch, Typography } from "antd";
+import { Button, Checkbox, Flex, Input, InputNumber, Select, Switch, Typography } from "antd";
 import type { FieldDef } from "@/lib/cms/sections";
 import { useMasters, type MediaRef, type TermKind } from "@/lib/admin/catalogue";
 import { shopPath } from "@/lib/store/catalogue";
@@ -10,12 +10,12 @@ import MediaField from "./MediaField";
 
 /**
  * One field definition renders the right control. CMS sections use the base
- * types; master lists add id pickers (term, products) and repeaters (looks).
+ * types; master lists add id pickers (term, products), tick boxes (checks) and repeaters (looks).
  */
 export type AdminField =
   | FieldDef
   | (Omit<FieldDef, "type"> & {
-      type: "term" | "terms" | "products" | "tags" | "looks" | "media-list" | "slug" | "parent-category";
+      type: "term" | "terms" | "products" | "tags" | "looks" | "media-list" | "slug" | "parent-category" | "checks";
       kind?: TermKind;
     });
 
@@ -62,6 +62,8 @@ export default function Field({ field, value, onChange, folder, rowId, libraryOn
       return <Switch checked={Boolean(value)} onChange={onChange} />;
     case "select":
       return <Select value={str || undefined} options={field.options?.map((o) => ({ ...o }))} onChange={onChange} style={{ minWidth: 220 }} />;
+    case "checks":
+      return <Checkbox.Group value={Array.isArray(value) ? value : []} options={field.options?.map((o) => ({ ...o }))} onChange={onChange} />;
     case "image":
     case "video":
       return <MediaField kind={field.type} value={value as MediaRef | null} onChange={onChange} folder={folder} libraryOnly={libraryOnly} />;

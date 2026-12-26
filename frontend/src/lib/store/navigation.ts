@@ -1,4 +1,4 @@
-import { shopPath, type Catalogue, type Category } from "./catalogue";
+import { shopPath, type Catalogue, type Category, type Collection, type CollectionMenu } from "./catalogue";
 
 /**
  * Navigation built from backend data. The menu's shape (sections, utility
@@ -26,14 +26,14 @@ export function resolveNav(cat: Cat): NavSection[] {
   const women = cat.topCategories.filter((c) => c.gender === "women");
   // Menswear is a department: every men's category.
   const menCats = cat.topCategories.filter((c) => c.gender === "men");
-  const collections = cat.collections.map((c) => ({ label: c.name, href: `/collections/${c.slug}` }));
+  // Each collection is listed in the menus chosen for it in the Studio.
+  const inMenu = (menu: CollectionMenu) => cat.collections.filter((c) => c.menus.includes(menu));
+  const collections = (menu: CollectionMenu) => col("Collections", inMenu(menu).map((c) => ({ label: c.name, href: `/collections/${c.slug}` })));
   const occasions = (base: string) => cat.occasions.map((o) => ({ label: o, href: `${base}?occasion=${enc(o)}` }));
 
   // Feature panels show real catalogue records: a collection, a piece.
-  const collectionFeature = (i: number, eyebrow: string) => {
-    const c = cat.collections[i] ?? cat.collections[0];
-    return c && c.hero ? { image: c.hero, eyebrow: c.eyebrow || eyebrow, title: c.name, href: `/collections/${c.slug}` } : undefined;
-  };
+  const collectionFeature = (c: Collection | undefined) =>
+    c?.hero ? { image: c.hero, eyebrow: c.eyebrow || "Collection", title: c.name, href: `/collections/${c.slug}` } : undefined;
   const pieceFeature = (p: Catalogue["pieces"][number] | undefined, eyebrow: string) =>
     p && p.images[0] ? { image: p.images[0], eyebrow, title: p.name, href: `/product/${p.slug}` } : undefined;
   const bridal = cat.where((p) => p.occasions.includes("Bridal"));
@@ -44,9 +44,9 @@ export function resolveNav(cat: Cat): NavSection[] {
       href: "/shop",
       columns: [
         ...col("Categories", [...cat.topCategories.map(categoryLink), { label: "All pieces", href: "/shop" }]),
-        ...col("Collections", collections),
+        ...collections("shop"),
       ],
-      feature: collectionFeature(0, "Collection"),
+      feature: collectionFeature(inMenu("shop")[0]),
     },
     { label: "What's New", href: "/whats-new" },
     {
@@ -55,9 +55,9 @@ export function resolveNav(cat: Cat): NavSection[] {
       columns: [
         ...col("Categories", [...women.map(categoryLink), { label: "All womenswear", href: shopPath("women") }]),
         ...col("Occasion", occasions(shopPath("women"))),
-        ...col("Collections", collections),
+        ...collections("women"),
       ],
-      feature: collectionFeature(cat.collections.length - 1, "Collection"),
+      feature: collectionFeature(inMenu("women").at(-1)),
     },
     ...(menCats.length
       ? [
@@ -67,7 +67,9 @@ export function resolveNav(cat: Cat): NavSection[] {
             columns: [
               ...col("Categories", [...menCats.map(categoryLink), { label: "All menswear", href: shopPath("men") }]),
               ...col("Occasion", occasions(shopPath("men"))),
+              ...collections("men"),
             ],
+            feature: collectionFeature(inMenu("men")[0]),
           },
         ]
       : []),
@@ -84,7 +86,7 @@ export function resolveNav(cat: Cat): NavSection[] {
             { label: "Book for the groom", href: "/appointments?occasion=Groom" },
           ],
         },
-        ...col("Collections", collections),
+        ...collections("weddings"),
       ],
       feature: pieceFeature(bridal[0], "Bridal"),
     },

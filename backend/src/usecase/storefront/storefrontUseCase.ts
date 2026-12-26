@@ -4,7 +4,7 @@ import CollectionModel from "../../model/collection.model.js";
 import MediaModel from "../../model/media.model.js";
 import ProductModel from "../../model/product.model.js";
 import TermModel from "../../model/term.model.js";
-import { TermKindEnum } from "../../util/enum/catalogue.enum.js";
+import { COLLECTION_MENUS, TermKindEnum } from "../../util/enum/catalogue.enum.js";
 import { AvailabilityEnum, ProductStatusEnum } from "../../util/enum/product.enum.js";
 import type { IMediaRef } from "../../util/interface/catalogue.interface.js";
 
@@ -90,6 +90,8 @@ class StorefrontUseCase {
         hero: media(c.hero),
         heroVideo: media(c.heroVideo),
         craft: termById.get(key(c.craft))?.slug ?? null,
+        // One saved before menus could be chosen is in all of them.
+        menus: c.menus ?? COLLECTION_MENUS,
         looks: (c.looks ?? []).map((l) => ({
           image: media(l.image),
           product: productById.get(key(l.product))?.slug ?? null,

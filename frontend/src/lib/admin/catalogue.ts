@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
 import type { Crop } from "@/lib/crop";
+import type { CollectionMenu } from "@/lib/store/catalogue";
 
 /** Types for the Studio's catalogue API (backend validator/catalogueSchema.ts). */
 
@@ -60,6 +61,7 @@ export type AdminCollection = {
   craft?: string;
   looks: { image: MediaRef; product?: string; caption?: string }[];
   products: string[];
+  menus: CollectionMenu[];
   isActive: boolean;
   sortOrder: number;
 };
