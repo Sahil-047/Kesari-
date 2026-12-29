@@ -5,6 +5,7 @@ import Footer from "@/components/store/Footer";
 import Header from "@/components/store/Header";
 import SmoothScroll from "@/components/store/SmoothScroll";
 import Toaster from "@/components/store/Toaster";
+import WhatsAppButton from "@/components/store/WhatsAppButton";
 import { getCatalogue, getPage } from "@/lib/store/data";
 import { siteCss, siteSettings } from "@/lib/store/site";
 
@@ -33,6 +34,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <main id="main">{children}</main>
         <Toaster />
         <Footer />
+        <WhatsAppButton />
       </StoreProvider>
     </CatalogueProvider>
   );

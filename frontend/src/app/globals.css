@@ -438,6 +438,11 @@ details.acc[open] > summary::after {
   transform: rotate(45deg);
 }
 
+.whatsapp-float {
+  --above: 0rem;
+  bottom: calc(1rem + var(--above) + env(safe-area-inset-bottom));
+}
+
 /* Room for the PDP's sticky purchase bar on mobile. */
 @media (max-width: 1023px) {
   body:has(.pdp-sticky) footer {
@@ -445,6 +450,12 @@ details.acc[open] > summary::after {
   }
   body:has(.pdp-sticky > :nth-child(2)) footer {
     padding-bottom: 9rem;
+  }
+  body:has(.pdp-sticky) .whatsapp-float {
+    --above: 3.75rem;
+  }
+  body:has(.pdp-sticky > :nth-child(2)) .whatsapp-float {
+    --above: 7.375rem;
   }
 }
 

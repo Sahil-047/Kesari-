@@ -9,13 +9,14 @@ import Footer from "@/components/store/Footer";
 import Header from "@/components/store/Header";
 import ListingPage from "@/components/store/ListingPage";
 import ProductDetail from "@/components/store/pdp/ProductDetail";
+import WhatsAppButton from "@/components/store/WhatsAppButton";
 import { FONT_PAGES } from "@/lib/cms/design";
 import type { PageContent } from "@/lib/cms/sections";
 import type { Catalogue } from "@/lib/store/catalogue";
 import Sections from "./Sections";
 
 /** Which part of the settings a piece of the page belongs to. */
-const PARTS = { ".site-strip": "announcement", ".site-nav": "navbar", ".site-footer": "footer" } as const;
+const PARTS = { ".site-strip": "announcement", ".site-nav": "navbar", ".site-footer": "footer", ".whatsapp-float": "contact" } as const;
 
 /** A page without sections, to show the fonts chosen for it. */
 function sample(page: string | undefined, cat: Catalogue): ReactNode {
@@ -31,7 +32,7 @@ function sample(page: string | undefined, cat: Catalogue): ReactNode {
 /**
  * The navbar, footer and fonts as visitors will see them, around the real home page.
  * Menus open as on the site; links and forms lead nowhere, and a click on the
- * strip, the navbar or the footer opens its settings in the Studio.
+ * strip, the navbar, the footer or WhatsApp opens its settings in the Studio.
  */
 export default function SitePreview({ home, cat, selected, showing, onSelect }: { home: PageContent; cat: Catalogue; selected?: string; showing?: string; onSelect: (type: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -71,6 +72,7 @@ export default function SitePreview({ home, cat, selected, showing, onSelect }: 
       <Header showing={showing} />
       <main id="main">{page}</main>
       <Footer />
+      <WhatsAppButton />
     </div>
   );
 }

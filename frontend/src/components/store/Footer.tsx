@@ -6,6 +6,7 @@ import { useCatalogue, useSite } from "@/context/CatalogueContext";
 import { footerColumns, outside } from "@/lib/store/navigation";
 import { findProblems, pointOut, rules } from "@/lib/store/forms";
 import { NAV_TYPE } from "@/lib/store/shopFont";
+import { whatsappLink } from "@/lib/store/site";
 import FooterName from "./FooterName";
 
 const LINK = "inline-flex min-h-10 items-center py-1.5 text-ui leading-snug text-ivory/80 transition-colors duration-300 hover:text-ivory lg:min-h-9 lg:py-1";
@@ -136,7 +137,8 @@ export default function Footer() {
           <span>{left}</span>
         </p>
         <p className="text-right leading-snug lg:col-start-3 lg:row-start-1">
-          <span>{right}</span>
+          {/* Clear of the WhatsApp button, which stands in this corner. */}
+          <span className={whatsappLink(site.contact.whatsapp, "") ? "inline-block pr-16" : ""}>{right}</span>
         </p>
       </div>
     </footer>
