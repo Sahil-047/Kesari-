@@ -153,11 +153,11 @@ export default function BagView() {
               <div className="flex flex-col p-4 sm:p-7 lg:p-8">
                 <Link
                   href={`/product/${piece!.slug}`}
-                  className="text-balance text-h4 font-medium leading-tight tracking-[-0.02em] text-burgundy transition-colors duration-300 hover:text-rose "
+                  className="piece-name text-balance text-h4 font-medium leading-tight tracking-[-0.02em] text-burgundy transition-colors duration-300 hover:text-rose "
                 >
                   {piece!.name}
                 </Link>
-                <p className="mt-2 text-lead tabular-nums text-ink ">{price(unit(line, piece!) * line.quantity)}</p>
+                <p className="price mt-2 text-lead tabular-nums text-ink ">{price(unit(line, piece!) * line.quantity)}</p>
                 <div className="mt-3 grid gap-0.5 text-body text-ink-muted sm:mt-5 ">
                   {line.size ? <p>{line.size === "Custom" ? "Custom size" : `Size ${line.size}`}</p> : null}
                   {line.option ? <p>{line.option}</p> : null}
@@ -188,7 +188,7 @@ export default function BagView() {
         <div className="self-start bg-champagne/45 lg:sticky lg:top-[min(calc(var(--header-h)+0.375rem),calc(100svh-47rem))] px-4 py-8 sm:px-7 lg:px-9 lg:py-9">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <h2 className="text-body text-ink">Estimated total</h2>
-            <p className="text-h3 font-medium tabular-nums tracking-[-0.02em] text-burgundy">{price(total)}</p>
+            <p className="price text-h3 font-medium tabular-nums tracking-[-0.02em] text-burgundy">{price(total)}</p>
           </div>
           {total && onRequest ? <p className="mt-1.5 text-ui text-ink">Plus the pieces priced on request.</p> : null}
           <p className="mt-1.5 text-ui leading-relaxed text-ink-muted">
@@ -219,7 +219,7 @@ export default function BagView() {
                   href={whatsapp}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 bg-ivory px-4 text-ui font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory"
+                  className="action inline-flex min-h-12 items-center justify-center gap-2 bg-ivory px-4 text-ui font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory"
                 >
                   <WhatsAppIcon className="h-4 w-4" /> Send on WhatsApp
                 </a>

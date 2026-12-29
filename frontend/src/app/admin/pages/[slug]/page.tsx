@@ -32,6 +32,8 @@ export default function PageEditor() {
   const [saved, setSaved] = useState<PageContent | null>(null);
   const [page, setPage] = useState<PageContent | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  /** The menu open in the navbar's settings; the preview keeps it open too. */
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [pane, setPane] = useState<"edit" | "preview">("edit");
   const [busy, setBusy] = useState<"save" | "publish" | "discard" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +69,12 @@ export default function PageEditor() {
     setSelected(id);
     setPane("edit");
   }, []);
+  // Another part of the page opens with its own lines closed.
+  const [lastPart, setLastPart] = useState(selected);
+  if (lastPart !== selected) {
+    setLastPart(selected);
+    setOpenMenu(null);
+  }
 
   if (!meta) return <ScreenBody><Empty description="Unknown page" /></ScreenBody>;
   if (!page || !view) {
@@ -75,9 +83,9 @@ export default function PageEditor() {
 
   const sections = page.sections;
   const current = sections.find((s) => s.id === selected);
+  const def = current && SECTION_BY_TYPE.get(current.type);
   const addable = SECTIONS.filter((d) => d.pages.includes(slug) && !d.fixed && !(d.single && sections.some((s) => s.type === d.type)));
   const find = (productSlug: string) => sourceOf(masters?.products.find((p) => p.slug === productSlug));
-  const hasPreview = meta.path !== null;
 
   /** A field that fails its check (a contact detail, say) is shown before anything is sent. */
   const blocked = () => {
@@ -227,7 +235,7 @@ export default function PageEditor() {
           </Button>
         </Dropdown>
       )}
-      {hasPreview && (
+      {meta.path !== null && (
         <button type="button" className="pb-seo" onClick={() => setSelected("seo")}>
           <span>
             <strong>Google search</strong>
@@ -271,18 +279,20 @@ export default function PageEditor() {
     ) : current ? (
       <>
         {back(
-          SECTION_BY_TYPE.get(current.type)?.label ?? current.type,
-          !SECTION_BY_TYPE.get(current.type)?.fixed && (
-            <Space size={0}>
+          def?.label ?? current.type,
+          <Space size={0}>
+            {(!def?.fixed || def.hideable) && (
               <Button type="text" icon={current.enabled ? <EyeOutlined /> : <EyeInvisibleOutlined />} onClick={() => toggle(current)} aria-label={current.enabled ? "Hide on the site" : "Show on the site"} title={current.enabled ? "Shown on the site" : "Hidden on the site"} />
+            )}
+            {!def?.fixed && (
               <Dropdown trigger={["click"]} menu={menu(current, sections.indexOf(current))}>
                 <Button type="text" icon={<EllipsisOutlined />} aria-label="More actions" />
               </Dropdown>
-            </Space>
-          ),
+            )}
+          </Space>,
         )}
         {/* Remount per section so open pickers and "More options" never carry over. */}
-        <SectionForm key={current.id} section={current} onChange={(fn) => patch(current.id, fn)} />
+        <SectionForm key={current.id} section={current} onChange={(fn) => patch(current.id, fn)} onOpen={setOpenMenu} />
       </>
     ) : (
       list
@@ -316,7 +326,7 @@ export default function PageEditor() {
         }
       />
       <ScreenBody>
-        {hasPreview && !wide && (
+        {!wide && (
           <Segmented
             block
             className="pb-switch"
@@ -328,9 +338,9 @@ export default function PageEditor() {
             ]}
           />
         )}
-        <div className="pb-editor" data-solo={!hasPreview || undefined}>
-          {(wide || pane === "edit" || !hasPreview) && <aside className="pb-panel">{editor}</aside>}
-          {hasPreview && (wide || pane === "preview") && <LivePreview slug={slug} page={page} selected={selected === "seo" ? null : selected} onSelect={onPreviewSelect} />}
+        <div className="pb-editor">
+          {(wide || pane === "edit") && <aside className="pb-panel">{editor}</aside>}
+          {(wide || pane === "preview") && <LivePreview slug={slug} page={page} selected={selected === "seo" ? null : selected} showing={openMenu} onSelect={onPreviewSelect} />}
         </div>
       </ScreenBody>
     </>

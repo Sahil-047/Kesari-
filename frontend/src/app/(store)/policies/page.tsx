@@ -27,7 +27,7 @@ function Contents() {
 
 export default function PoliciesPage() {
   return (
-    <div className="container-x max-w-6xl pb-20 lg:pb-28">
+    <div data-page="help" className="container-x max-w-6xl pb-20 lg:pb-28">
       <header id="policies" className="scroll-mt-28 py-10 text-center lg:py-16">
         <p className="eyebrow">Kesari by Bhumika Patel</p>
         <h1 className="display mt-3 text-title ">Website Policies</h1>

@@ -1,12 +1,14 @@
 "use client";
 
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import { App, Button, Collapse, Input, InputNumber, Typography } from "antd";
-import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { App, Button, Collapse, Input, InputNumber, Switch, Typography } from "antd";
+import { useId, useState, type KeyboardEvent, type MouseEvent } from "react";
 import Field, { LinkPicker } from "@/components/admin/studio/Field";
 import { Thumb } from "@/components/admin/studio/MediaField";
 import { useMasters, type AdminCategory, type MasterProduct, type MediaRef } from "@/lib/admin/catalogue";
-import { fieldProblem, LEGACY_SOURCES, newBlock, resolveSettings, SECTION_BY_TYPE, str, type Block, type FieldDef, type Section, type SourceProduct } from "@/lib/cms/sections";
+import { fieldProblem, fontChoice, LEGACY_SOURCES, newBlock, resolveSettings, SECTION_BY_TYPE, str, type Block, type FieldDef, type Section, type SourceProduct } from "@/lib/cms/sections";
+import { ColourField, FontField, RangeField, Row } from "./controls";
+import { FooterColumns, MenuItems } from "./MenuEditor";
 import { AddTile, move, PhotoField, PhotoPicker, ProductField, ProductsField, Tile, useDragOrder } from "./pickers";
 
 type Settings = Record<string, unknown>;
@@ -14,19 +16,6 @@ type Settings = Record<string, unknown>;
 /** The Studio's view of a product as the source of blank fields (the storefront builds the same from its catalogue). */
 export const sourceOf = (p?: MasterProduct): SourceProduct | undefined =>
   p && p.status === "active" ? { slug: p.slug, name: p.name, image: p.photos[0] ?? null, film: p.film ?? null } : undefined;
-
-/** Label, optional note, control. */
-function Row({ label, note, htmlFor, children }: { label: string; note?: ReactNode; htmlFor?: string; children: ReactNode }) {
-  return (
-    <div className="pb-field">
-      <div className="pb-field-head">
-        {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : <span>{label}</span>}
-        {note && <small>{note}</small>}
-      </div>
-      {children}
-    </div>
-  );
-}
 
 /* ---------------------------------------------------------------- fields */
 
@@ -88,6 +77,33 @@ function Fields({ fields, settings, onPatch, onProduct }: { fields: FieldDef[]; 
           </Row>
         );
       }
+      case "font": {
+        const control = <FontField key={f.name} value={fontChoice(settings, f.name)} follows={f.follows} onChange={set} />;
+        // Alone in its group, the group's name says what it is.
+        return f.label === f.group ? (
+          control
+        ) : (
+          <div key={f.name} className="pb-sub">
+            <strong>{f.label}</strong>
+            {control}
+          </div>
+        );
+      }
+      case "colour":
+        return (
+          <Row key={f.name} label={f.label}>
+            <ColourField value={value} onChange={set} />
+          </Row>
+        );
+      case "range":
+        return <RangeField key={f.name} label={f.label} value={value} min={f.min} max={f.max} onChange={set} />;
+      case "boolean":
+        return (
+          <div key={f.name} className="pb-switch-row">
+            <label htmlFor={id}>{f.label}</label>
+            <Switch id={id} checked={Boolean(value ?? f.initial)} onChange={set} />
+          </div>
+        );
       case "number":
         return (
           <Row key={f.name} label={f.label} htmlFor={id}>
@@ -134,7 +150,7 @@ function Fields({ fields, settings, onPatch, onProduct }: { fields: FieldDef[]; 
 
 /* ---------------------------------------------------------------- blocks */
 
-type BlocksProps = { section: Section; max: number; onChange: (blocks: Block[]) => void };
+type BlocksProps = { section: Section; max: number; onChange: (blocks: Block[]) => void; onOpen?: (id: string | null) => void };
 const patchBlock = (blocks: Block[], id: string, patch: Settings) => blocks.map((b) => (b.id === id ? { ...b, settings: { ...b.settings, ...patch } } : b));
 
 /** Category tiles, in the order of the Categories page: each shows its own photo (or its first product's) unless another is picked. */
@@ -335,6 +351,8 @@ function Rows({ section, max, onChange }: BlocksProps) {
 
 function Blocks(props: BlocksProps) {
   if (props.section.type === "categories") return <CategoryTiles {...props} />;
+  if (props.section.type === "navbar") return <MenuItems {...props} />;
+  if (props.section.type === "footer") return <FooterColumns {...props} />;
   if (props.section.type === "lookbook") return <LookbookFrames {...props} />;
   return <Rows {...props} />;
 }
@@ -344,7 +362,7 @@ function Blocks(props: BlocksProps) {
 const hasValue = (v: unknown) => (typeof v === "string" ? v !== "" : Boolean((v as { url?: string } | null)?.url));
 
 /** Everything there is to set on one section. `onChange` receives an updater, so late changes (Undo) never drop newer edits. */
-export default function SectionForm({ section, onChange }: { section: Section; onChange: (update: (s: Section) => Section) => void }) {
+export default function SectionForm({ section, onChange, onOpen }: { section: Section; onChange: (update: (s: Section) => Section) => void; onOpen?: (id: string | null) => void }) {
   const { message } = App.useApp();
   const masters = useMasters();
   const def = SECTION_BY_TYPE.get(section.type);
@@ -384,11 +402,38 @@ export default function SectionForm({ section, onChange }: { section: Section; o
     });
   };
 
+  const blocks = def.block && <Blocks section={section} max={def.maxBlocks ?? 50} onChange={(list) => onChange((s) => ({ ...s, blocks: list }))} onOpen={onOpen} />;
+  const groups = [...new Set([...(def.block && def.blockGroup ? [def.blockGroup] : []), ...def.fields.flatMap((f) => f.group ?? [])])];
+  const loose = def.fields.filter((f) => !f.group);
+  const grouped = groups.length > 0 && (
+      <Collapse
+        accordion
+        className="pb-groups"
+        // Where everything is in groups the first is open; under other fields they wait closed.
+        defaultActiveKey={def.fixed && !loose.length ? groups[0] : undefined}
+        // Leaving the menus also closes the one held open in the preview; the fonts show the page they are for.
+        destroyOnHidden
+        onChange={(keys) => onOpen?.(section.type === "fonts" ? (keys[0] ?? null) : null)}
+        items={groups.map((g) => ({
+          key: g,
+          label: g,
+          children: (
+            <div className="pb-fields">
+              {g === def.blockGroup && blocks}
+              <Fields fields={def.fields.filter((f) => f.group === g)} settings={section.settings} onPatch={patch} />
+            </div>
+          ),
+        }))}
+      />
+  );
+  if (def.fixed && groups.length && !loose.length) return grouped;
+
   return (
     <div className="pb-fields">
-      <Fields fields={def.fields} settings={section.settings} onPatch={patch} onProduct={chooseProduct} />
-      {def.block && <Blocks section={section} max={def.maxBlocks ?? 50} onChange={(blocks) => onChange((s) => ({ ...s, blocks }))} />}
-      {!def.fields.length && !def.block && <p className="pb-quiet">Nothing to set here. This section fills itself.</p>}
+      <Fields fields={loose} settings={section.settings} onPatch={patch} onProduct={chooseProduct} />
+      {!def.blockGroup && blocks}
+      {!loose.length && !def.block && <p className="pb-quiet">This section fills itself.</p>}
+      {grouped}
     </div>
   );
 }

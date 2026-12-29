@@ -17,6 +17,6 @@ export const asContent = (c: unknown): PageContent | null =>
 
 /** The first picture a section shows. */
 export function pictureOf(s: Section): MediaRef | undefined {
-  const all = [s.settings.image, s.settings.portrait, s.settings.video, ...s.blocks.map((b) => b.settings.image)] as (MediaRef | null | undefined)[];
+  const all = [s.settings.image, s.settings.left, s.settings.right, s.settings.portrait, s.settings.video, ...s.blocks.map((b) => b.settings.image)] as (MediaRef | null | undefined)[];
   return all.find((m) => m?.url) ?? undefined;
 }

@@ -9,6 +9,7 @@ import {
   FileImageOutlined,
   FormOutlined,
   InboxOutlined,
+  LayoutOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuOutlined,
@@ -67,6 +68,7 @@ const NAV: { heading?: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/media", label: "Files", icon: <FileImageOutlined /> },
       { href: "/admin/pages", label: "Pages", icon: <FormOutlined /> },
+      { href: "/admin/pages/site", label: "Navbar, footer, fonts", icon: <LayoutOutlined /> },
     ],
   },
   {

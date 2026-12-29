@@ -19,7 +19,7 @@ export default async function CollectionsPage() {
   const cat = await getCatalogue();
   const { collections } = cat;
   return (
-    <div className={`${SHOP} pb-20 lg:pb-28`}>
+    <div data-page="shop" className={`${SHOP} pb-20 lg:pb-28`}>
       <header className="px-4 pb-8 pt-10 text-center lg:pb-12 lg:pt-14">
         <h1 className={TITLE}>Collections</h1>
         {collections.length ? (

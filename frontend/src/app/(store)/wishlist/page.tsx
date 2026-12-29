@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Wishlist | Kesari by Bhumika Patel",
 
 export default function WishlistPage() {
   return (
-    <div className="container-x pb-24 pt-10 lg:pt-16">
+    <div data-page="bag" className="container-x pb-24 pt-10 lg:pt-16">
       <p className="eyebrow">Saved pieces</p>
       <h1 className="display mb-10 mt-3 text-title ">Wishlist</h1>
       <WishlistView />

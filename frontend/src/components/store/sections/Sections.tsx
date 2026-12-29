@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import AppointmentBooking from "@/components/store/AppointmentBooking";
-import { mediaUrl, resolveSection, str, type PageContent, type Section, type SourceProduct } from "@/lib/cms/sections";
+import { partCss } from "@/lib/cms/design";
+import { fontChoice, mediaUrl, resolveSection, str, type PageContent, type Section, type SourceProduct } from "@/lib/cms/sections";
 import { resolvePhoto, type Catalogue } from "@/lib/store/catalogue";
 import {
   BridalJourney,
@@ -17,6 +18,7 @@ import {
 import Lookbook from "./Lookbook";
 import VideoBanner from "./VideoBanner";
 import { WeddingCeremony, WeddingConsultation, WeddingOpening, WeddingOutfits } from "./Weddings";
+import { WorldBeside, WorldCraft, WorldOpening, WorldPhoto } from "./World";
 
 const RENDERERS: Record<string, ComponentType<SectionProps>> = {
   hero: Hero,
@@ -41,6 +43,11 @@ const RENDERERS: Record<string, ComponentType<SectionProps>> = {
   "wedding-ceremony": WeddingCeremony,
   "wedding-outfits": WeddingOutfits,
   "wedding-consultation": WeddingConsultation,
+  "world-opening": WorldOpening,
+  "world-photo": WorldPhoto,
+  "world-story": WorldBeside,
+  "world-craft": WorldCraft,
+  "world-closing": WorldBeside,
 };
 
 /** Every server-disk path (/images, /videos) in a section becomes its library copy, or "" if the library has none. */
@@ -56,6 +63,12 @@ function withLibraryPhotos(section: Section, frames?: Record<string, string>): S
           : v;
   return swap(section) as Section;
 }
+
+/** The rules for the fonts chosen in one section, or blank when it follows the site. */
+const fontsOf = (s: Section) =>
+  /^[\w-]+$/.test(s.id)
+    ? partCss(`[data-fonts="${s.id}"]`, { headings: fontChoice(s.settings, "headingFont"), text: fontChoice(s.settings, "textFont"), buttons: fontChoice(s.settings, "buttonFont") })
+    : "";
 
 /** A live product as the source of a section's blank fields. */
 function sourceOf(cat: Catalogue, slug: string): SourceProduct | undefined {
@@ -87,13 +100,14 @@ export default function Sections({
     <>
       {sections.map((s, i) => {
         const Render = RENDERERS[s.type];
+        const css = fontsOf(s);
         const section = <Render key={s.id} s={s} cat={cat} first={i === 0 && !titled} />;
-        return marked ? (
-          <div key={s.id} data-section={s.id}>
+        if (!marked && !css) return section;
+        return (
+          <div key={s.id} data-section={marked ? s.id : undefined} data-fonts={css ? s.id : undefined} className={marked ? undefined : "contents"}>
+            {css ? <style dangerouslySetInnerHTML={{ __html: css }} /> : null}
             {section}
           </div>
-        ) : (
-          section
         );
       })}
     </>

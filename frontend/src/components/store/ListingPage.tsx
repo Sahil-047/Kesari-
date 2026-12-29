@@ -29,11 +29,11 @@ export default function ListingPage({
   pieces: Piece[];
   lockCategory?: boolean;
 }) {
-  // With nothing to say above it, the title sits in the bar itself, between the categories and the filter.
+  // With nothing to say above it, the title is centred over the filters.
   const inBar = !parent && !note && !(lockCategory && eyebrow);
   const above = "text-ui text-ink-muted";
   return (
-    <div className={`${SHOP} pb-20 lg:pb-28`}>
+    <div data-page="shop" className={`${SHOP} pb-20 lg:pb-28`}>
       {inBar ? null : (
         <header className="px-4 pt-8 lg:px-5 lg:pt-10">
           {parent ? (

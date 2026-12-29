@@ -6,13 +6,13 @@ import { str, type Section } from "@/lib/cms/sections";
 export const TITLE = "text-title font-medium leading-[1.1] tracking-[-0.02em] text-burgundy ";
 export const BODY = "text-body leading-relaxed text-ink-muted";
 export const SOLID =
-  "inline-flex min-h-12 items-center justify-center bg-burgundy px-8 text-ui font-semibold text-ivory transition-colors duration-300 hover:bg-rose";
+  "action inline-flex min-h-12 items-center justify-center bg-burgundy px-8 text-ui font-semibold text-ivory transition-colors duration-300 hover:bg-rose";
 /** A link in plain text, beside or below the button. */
 export const QUIET =
   "inline-flex min-h-11 items-center text-ui text-burgundy transition-colors duration-300 hover:text-rose";
 /** A button on a photograph. */
 export const LIGHT =
-  "[text-shadow:none] inline-flex min-h-12 min-w-36 items-center justify-center bg-ivory px-8 text-ui font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory";
+  "action [text-shadow:none] inline-flex min-h-12 min-w-36 items-center justify-center bg-ivory px-8 text-ui font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory";
 /**
  * The dark behind words on a photograph: as tall as the words, fading out above them over
  * `--fade` (their padding at the top), so any photograph keeps them readable.
@@ -27,7 +27,7 @@ export function Heading({ s, first, children }: { s: Section; first: boolean; ch
   const eyebrow = str(s.settings, "eyebrow");
   return (
     <div>
-      {eyebrow ? <p className="mb-2 text-ui text-ink-muted">{eyebrow}</p> : null}
+      {eyebrow ? <p className="small-line mb-2 text-ui text-ink-muted">{eyebrow}</p> : null}
       <H id={`${s.id}-t`} className={TITLE}>
         {str(s.settings, "title")}
       </H>

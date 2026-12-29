@@ -63,10 +63,10 @@ export default function ProductCard({
         <Link
           href={`/product/${piece.slug}`}
           onClick={onNavigate}
-          className="block text-body leading-6 text-ink after:absolute after:inset-0 lg:pt-3 "
+          className="block text-body leading-[max(1.5rem,1.3em)] text-ink after:absolute after:inset-0 lg:pt-3 "
         >
-          <h2 className="truncate" title={piece.name}>{piece.name}</h2>
-          <p className="mt-1 tabular-nums">{price(piece.price)}</p>
+          <h2 className="piece-name truncate text-body leading-[max(1.5rem,1.3em)]" title={piece.name}>{piece.name}</h2>
+          <p className="price mt-1 text-body leading-[max(1.5rem,1.3em)] tabular-nums">{price(piece.price)}</p>
           <AvailabilityLabel status={piece.status} />
         </Link>
       </div>

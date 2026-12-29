@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ClientCarePage() {
   return (
-    <div className="container-x max-w-3xl pb-24 pt-10 lg:pt-16">
+    <div data-page="help" className="container-x max-w-3xl pb-24 pt-10 lg:pt-16">
       <LegacyPolicyLinks />
       <h1 className="display text-center text-title ">Client Care</h1>
       <section id="sizing" className="mt-10 scroll-mt-28 border-t border-hairline pt-8">

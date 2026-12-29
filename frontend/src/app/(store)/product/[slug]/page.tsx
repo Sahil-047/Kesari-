@@ -43,7 +43,7 @@ async function Content({ params }: Props) {
   const related = cat.related(piece, 4);
 
   return (
-    <>
+    <div data-page="product">
       <ProductDetail key={piece.slug} piece={piece} />
 
       {related.length ? (
@@ -54,7 +54,7 @@ async function Content({ params }: Props) {
           <ShopGrid pieces={related} />
         </section>
       ) : null}
-    </>
+    </div>
   );
 }
 

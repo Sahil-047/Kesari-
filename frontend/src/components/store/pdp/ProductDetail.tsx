@@ -171,7 +171,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
             </nav>
           ) : null}
           <div className="mt-3 flex items-start justify-between gap-4">
-            <h1 className="min-w-0 text-balance text-h3 font-medium leading-tight tracking-[-0.025em] text-ink">{piece.name}</h1>
+            <h1 className="piece-name min-w-0 text-balance text-h3 font-medium leading-tight tracking-[-0.025em] text-ink">{piece.name}</h1>
             <button
               type="button"
               onClick={() => toggleWishlist(piece.slug)}
@@ -182,7 +182,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
               <HeartIcon filled={saved} className="h-6 w-6" />
             </button>
           </div>
-          <p className="mt-2 text-h4 font-medium tabular-nums text-ink">{price(total)}</p>
+          <p className="price mt-2 text-h4 font-medium tabular-nums text-ink">{price(total)}</p>
           {total && region.currency !== "INR" ? <p className="mt-1 text-meta text-ink-muted">You will be billed in Indian rupees.</p> : null}
           <AvailabilityLabel status={piece.status} />
           {piece.status ? (

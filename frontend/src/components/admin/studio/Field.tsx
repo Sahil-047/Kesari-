@@ -3,6 +3,7 @@
 import { resized } from "@/lib/admin/mediaSrc";
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { Button, Checkbox, Flex, Input, InputNumber, Select, Switch, Typography } from "antd";
+import { useState } from "react";
 import type { FieldDef } from "@/lib/cms/sections";
 import { useMasters, type MediaRef, type TermKind } from "@/lib/admin/catalogue";
 import { shopPath } from "@/lib/store/catalogue";
@@ -244,25 +245,42 @@ function LooksField({ value, onChange, folder }: { value: Look[]; onChange: (v: 
 
 /** Site pages a button can open besides products and categories (routes, not content). */
 const SITE_PAGES = [
+  { value: "/", label: "Home" },
   { value: "/shop", label: "All pieces" },
   { value: "/whats-new", label: "What's New" },
   { value: shopPath("women"), label: "Womenswear" },
   { value: shopPath("men"), label: "Menswear" },
+  { value: "/collections", label: "Collections" },
   { value: "/weddings", label: "Weddings" },
   { value: "/world-of-kesari", label: "World of Kesari" },
+  { value: "/#lookbook", label: "Lookbook" },
   { value: "/appointments", label: "Book an appointment" },
   { value: "/appointments?occasion=Bridal", label: "Book an appointment, for the bride" },
   { value: "/appointments?occasion=Groom", label: "Book an appointment, for the groom" },
   { value: "/client-care", label: "Client care" },
+  { value: "/client-care#sizing", label: "Size guide" },
+  { value: "/faq", label: "FAQs" },
   { value: "/policies", label: "Website Policies" },
+  { value: "/wishlist", label: "Wishlist" },
+  { value: "/bag", label: "Bag" },
 ];
+
+/** An address typed or pasted by hand: a web page, an email, a phone number or a path on this site. */
+function typedAddress(text: string): string {
+  const t = text.trim();
+  if (/^(https?:\/\/\S+\.\S+|mailto:\S+@\S+|tel:\+?[\d\s()-]+|\/(?![/\\])\S*)$/i.test(t)) return t;
+  if (/^[^\s@/]+@[^\s@]+\.[^\s@]{2,}$/.test(t)) return `mailto:${t}`;
+  return /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(t) ? `https://${t}` : "";
+}
 
 /**
  * Where a button leads: one of your products (active ones, opening the
- * product page), a category, or a site page. Stores the site path.
+ * product page), a category, a collection, a site page, or any address typed in.
  */
 export function LinkPicker({ value, onChange, placeholder = "Choose a product" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   const masters = useMasters();
+  const [typed, setTyped] = useState("");
+  const address = typedAddress(typed);
   // Links saved before categories moved under their department (/shop/lehenga, /womenswear) still show their name.
   const moved = masters?.categories.find((c) => value === `/shop/${c.slug}`);
   const link = moved ? shopPath(moved.department, moved.slug) : value === "/womenswear" || value === "/menswear" ? `/shop${value}` : value;
@@ -282,17 +300,26 @@ export function LinkPicker({ value, onChange, placeholder = "Choose a product" }
           label: c.parent ? `${masters?.categories.find((p) => p.id === c.parent)?.name ?? ""} › ${c.name}` : c.name,
         })),
     },
+    {
+      label: "Collections",
+      title: "Collections",
+      options: (masters?.collections ?? []).filter((c) => c.isActive).map((c) => ({ value: `/collections/${c.slug}`, label: c.name })),
+    },
     { label: "Pages", title: "Pages", options: SITE_PAGES },
+    // Its label holds what was typed, so the search always finds it.
+    ...(address ? [{ label: "Address", title: "Address", options: [{ value: address, label: typed.trim() }] }] : []),
   ];
   return (
     <Select
       allowClear
       showSearch
+      onSearch={setTyped}
       optionFilterProp="label"
       loading={!masters}
       placeholder={placeholder}
       value={link || undefined}
       onChange={(v) => onChange(v ?? "")}
+      notFoundContent="Nothing matches. Paste a full web address to use it"
       options={options}
       style={{ width: "100%" }}
     />

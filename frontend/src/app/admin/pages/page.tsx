@@ -1,6 +1,6 @@
 "use client";
 
-import { ExportOutlined, PhoneOutlined, RightOutlined } from "@ant-design/icons";
+import { ExportOutlined, LayoutOutlined, RightOutlined } from "@ant-design/icons";
 import { Alert, Button } from "antd";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -68,7 +68,7 @@ export default function PagesIndex() {
         {shared.map((p) => (
           <article key={p.slug} className="pg-card" data-row>
             <div className="pg-body">
-              <PhoneOutlined className="pg-icon" aria-hidden />
+              <LayoutOutlined className="pg-icon" aria-hidden />
               <div className="pg-text">
                 <Link href={`/admin/pages/${p.slug}`}>{p.title}</Link>
                 <p>{p.description}</p>

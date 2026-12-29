@@ -11,6 +11,7 @@
 
 import { contactChecks } from "@/lib/contact";
 import { withCrop, type Crop } from "@/lib/crop";
+import { FONT_PAGES, type FontChoice } from "./design";
 
 export type PageSlug = "site" | "home" | "shop" | "new-arrivals" | "weddings" | "world-of-kesari";
 
@@ -29,7 +30,12 @@ export type FieldType =
   | "product"
   /** Hand-ordered product slugs. */
   | "products"
-  | "category";
+  | "category"
+  /** Typeface, style and size (a FontChoice, lib/cms/design.ts). */
+  | "font"
+  | "colour"
+  /** A percentage on a slider; 100 is as designed. */
+  | "range";
 
 /** What a blank field takes from the product chosen in the same section or block. */
 export type AutoFrom = "name" | "image" | "film" | "link" | "action";
@@ -44,6 +50,13 @@ export type FieldDef = {
   from?: AutoFrom;
   /** Rarely needed: kept under "More options" in the Studio. */
   more?: boolean;
+  /** Fields of one group fold under its name. */
+  group?: string;
+  /** What a font does while none is chosen, where it follows another part. */
+  follows?: string;
+  /** Limits of a "range". */
+  min?: number;
+  max?: number;
   /** Only relevant while another field has one of these values. */
   showIf?: { field: string; in: readonly string[] };
   /** Value in a newly added section. */
@@ -60,6 +73,8 @@ export type SectionDef = {
   description: string;
   fields: FieldDef[];
   block?: BlockDef;
+  /** The group the blocks fold under, when the fields are in groups. */
+  blockGroup?: string;
   maxBlocks?: number;
   /** Pages this section may be added to. */
   pages: PageSlug[];
@@ -67,6 +82,8 @@ export type SectionDef = {
   single?: boolean;
   /** Always on its page, in its place: it is never added, moved or hidden, only its words change. */
   fixed?: boolean;
+  /** Fixed in its place, but it can be hidden. */
+  hideable?: boolean;
   /** Settings of the blocks a newly added section begins with. */
   starts?: Record<string, unknown>[];
 };
@@ -136,11 +153,25 @@ const area = (name: string, label: string, extra?: Extra): FieldDef => ({ name, 
 const link = (name: string, label: string, extra?: Extra): FieldDef => ({ name, label, type: "link", ...extra });
 const image = (name: string, label: string, extra?: Extra): FieldDef => ({ name, label, type: "image", ...extra });
 const film = (name: string, label: string, extra?: Extra): FieldDef => ({ name, label, type: "video", ...extra });
+const select = (name: string, label: string, options: FieldDef["options"], extra?: Extra): FieldDef => ({ name, label, type: "select", options, initial: options?.[0]?.value, ...extra });
+const toggle = (name: string, label: string, initial: boolean, extra?: Extra): FieldDef => ({ name, label, type: "boolean", initial, ...extra });
+const range = (name: string, label: string, min: number, max: number, extra?: Extra): FieldDef => ({ name, label, type: "range", initial: 100, min, max, ...extra });
+const colour = (name: string, label: string, extra?: Extra): FieldDef => ({ name, label, type: "colour", initial: "", ...extra });
+const WEBSITE = "Same as the website";
+const font = (name: string, label: string, extra?: Extra): FieldDef => ({ name, label, type: "font", initial: {}, ...extra });
+const LOOK = [colour("background", "Background", { group: "Colours" }), colour("colour", "Text", { group: "Colours" })];
+/** Which side of its words a photo stands on. */
+const side = (initial: "left" | "right", label = "Photo on the"): FieldDef =>
+  select("side", label, [{ value: "left", label: "Left" }, { value: "right", label: "Right" }], { initial });
+/** One of the World of Kesari page's first photographs (public/world). */
+const still = (name: string, alt: string): MediaValue => ({ url: `/world/${name}.jpg`, kind: "image", alt });
 const product: FieldDef = { name: "product", label: "Product", type: "product" };
 const MORE = { more: true } as const;
-const STORE_PAGES: PageSlug[] = ["home", "weddings"];
+/** Pages built from sections of every kind. */
+const STORE_PAGES: PageSlug[] = ["home", "weddings", "world-of-kesari"];
 /** What the home page may have but a wedding page has no use for. */
-const HOME: PageSlug[] = ["home"];
+const HOME: PageSlug[] = ["home", "world-of-kesari"];
+const WORLD: PageSlug[] = ["world-of-kesari"];
 /** Product listings with one fixed section: the video above the pieces. */
 const VIDEO_PAGES: PageSlug[] = ["shop", "new-arrivals"];
 
@@ -169,17 +200,104 @@ export const SECTIONS: SectionDef[] = [
     label: "Top message strip",
     description: "Offers or notices at the very top of every page",
     pages: ["site"],
-    single: true,
-    fields: [],
+    fixed: true,
+    hideable: true,
+    fields: [toggle("showCountry", "Show the delivery country and currency", true, { group: "Messages" }), font("font", "Font", { group: "Font", follows: "Same as text" }), ...LOOK],
     block: { type: "message", label: "Message", fields: [text("text", "Message"), link("href", "Goes to (optional)")] },
-    maxBlocks: 3,
+    blockGroup: "Messages",
+    maxBlocks: 6,
+  },
+  {
+    type: "navbar",
+    label: "Navbar",
+    description: "Menus, logo, buttons, font and colours",
+    pages: ["site"],
+    fixed: true,
+    block: { type: "menu-item", label: "Menu", fields: [] },
+    blockGroup: "Menus",
+    maxBlocks: 12,
+    fields: [
+      image("logo", "Logo", { group: "Logo and layout" }),
+      range("logoSize", "Logo size", 50, 220, { group: "Logo and layout" }),
+      select("layout", "Layout", [
+        { value: "centre", label: "Logo in the middle, menus on the left" },
+        { value: "left", label: "Logo on the left, menus in the middle" },
+        { value: "below", label: "Logo in the middle, menus below it" },
+      ], { group: "Logo and layout" }),
+      range("height", "Bar height", 70, 200, { group: "Logo and layout" }),
+      select("scroll", "While scrolling", [
+        { value: "tuck", label: "Hides going down, returns going up" },
+        { value: "stay", label: "Always stays on top" },
+        { value: "away", label: "Scrolls away with the page" },
+      ], { group: "Logo and layout" }),
+      text("buttonLabel", "Button", { initial: "Book Appointment", group: "Button and icons" }),
+      link("buttonHref", "Button goes to", { initial: "/appointments", group: "Button and icons" }),
+      select("buttonStyle", "Button style", [{ value: "text", label: "Plain text" }, { value: "filled", label: "Filled" }, { value: "outline", label: "Outline" }], { group: "Button and icons" }),
+      toggle("showSearch", "Search", true, { group: "Button and icons" }),
+      toggle("showWishlist", "Wishlist", true, { group: "Button and icons" }),
+      toggle("showCountry", "Country and currency", true, { group: "Button and icons" }),
+      font("font", "Font", { group: "Font", follows: "Same as text" }),
+      ...LOOK,
+    ],
+  },
+  {
+    type: "footer",
+    label: "Footer",
+    description: "Links, newsletter, big name, font and colours",
+    pages: ["site"],
+    fixed: true,
+    block: { type: "footer-column", label: "Column", fields: [] },
+    blockGroup: "Links",
+    maxBlocks: 6,
+    fields: [
+      select("layout", "Newsletter", [
+        { value: "middle", label: "In the middle, links on both sides" },
+        { value: "top", label: "On top, links below" },
+        { value: "side", label: "On the left, links beside it" },
+        { value: "none", label: "No newsletter" },
+      ], { group: "Newsletter" }),
+      text("letterTitle", "Heading", { initial: "The Kesari letter", group: "Newsletter", showIf: { field: "layout", in: ["", "middle", "top", "side"] } }),
+      area("letterText", "Text", { initial: "New collections, sittings and stories from the atelier.", group: "Newsletter", showIf: { field: "layout", in: ["", "middle", "top", "side"] } }),
+      text("letterHint", "Words in the email box", { initial: "Your email", group: "Newsletter", showIf: { field: "layout", in: ["", "middle", "top", "side"] } }),
+      text("letterButton", "Button", { initial: "Subscribe", group: "Newsletter", showIf: { field: "layout", in: ["", "middle", "top", "side"] } }),
+      text("letterThanks", "After subscribing", { initial: "Thank you. The next letter will find you.", group: "Newsletter", showIf: { field: "layout", in: ["", "middle", "top", "side"] } }),
+      text("name", "Big name", { initial: "Kesari", group: "Big name and last line" }),
+      font("nameFont", "Big name font", { group: "Big name and last line" }),
+      text("left", "Last line, left", { initial: "© Kesari by Bhumika Patel", group: "Big name and last line" }),
+      text("right", "Last line, right", { initial: "Ahmedabad", group: "Big name and last line" }),
+      font("font", "Font", { group: "Font", follows: "Same as text" }),
+      ...LOOK,
+    ],
+  },
+  {
+    type: "fonts",
+    label: "Fonts",
+    description: "Every kind of text on the site, and each page by itself",
+    pages: ["site"],
+    fixed: true,
+    fields: [
+      font("title", "Opening title", { group: "Opening title", follows: "Same as headings" }),
+      font("headings", "Headings", { group: "Headings" }),
+      font("small", "Small headings", { group: "Small headings", follows: "Same as headings" }),
+      font("text", "Text", { group: "Text" }),
+      font("buttons", "Buttons", { group: "Buttons", follows: "Same as text" }),
+      font("names", "Product names", { group: "Product names", follows: "Same as the rest" }),
+      font("prices", "Prices", { group: "Prices", follows: "Same as text" }),
+      font("tiles", "Category and collection names", { group: "Category and collection names", follows: "Same as the rest" }),
+      font("lines", "Small lines and labels", { group: "Small lines and labels", follows: "Same as text" }),
+      ...FONT_PAGES.flatMap(({ value, label: group }) => [
+        font(`${value}Headings`, "Headings", { group, follows: WEBSITE }),
+        font(`${value}Text`, "Text", { group, follows: WEBSITE }),
+        font(`${value}Buttons`, "Buttons", { group, follows: WEBSITE }),
+      ]),
+    ],
   },
   {
     type: "contact",
     label: "Contact details",
     description: "WhatsApp, phone, email and Instagram",
     pages: ["site"],
-    single: true,
+    fixed: true,
     fields: [
       text("whatsapp", "WhatsApp number", { hint: "With country code, e.g. 919876543210", check: contactChecks.whatsapp }),
       text("phone", "Phone", { check: contactChecks.phone }),
@@ -314,7 +432,7 @@ export const SECTIONS: SectionDef[] = [
     type: "video-banner",
     label: "Video banner",
     description: "A silent video across the top of the page",
-    pages: [...VIDEO_PAGES, "weddings"],
+    pages: [...VIDEO_PAGES, "weddings", "world-of-kesari"],
     single: true,
     fields: [
       film("video", "Video", { hint: "Wide, 16:9" }),
@@ -468,57 +586,92 @@ export const SECTIONS: SectionDef[] = [
     single: true,
     fields: [],
   },
-  /* The World of Kesari page: its photographs and layout are fixed (sections/World.tsx), so it has only words to set. */
+  /* The World of Kesari page (sections/World.tsx). It starts with these five; its own photographs are in public/world. */
   {
     type: "world-opening",
     label: "Opening",
-    description: "The large words between the first two photos",
-    pages: ["world-of-kesari"],
-    fixed: true,
+    description: "Large words between two tall photos",
+    pages: WORLD,
+    single: true,
     fields: [
       text("eyebrow", "Small line above heading", { initial: "World of Kesari" }),
       area("title", "Heading", { initial: "Timeless elegance is not simply worn" }),
       text("by", "Designer’s name", { initial: "Bhumika Patel" }),
+      image("left", "Left photo", { initial: still("veil", "A bride in a rose pink veil") }),
+      image("right", "Right photo", { initial: still("drape", "An ivory saree with a sequinned blouse, seen from behind") }),
+      ...LOOK,
+    ],
+  },
+  {
+    type: "world-photo",
+    label: "Wide photo",
+    description: "One photo across the whole page",
+    pages: WORLD,
+    fields: [
+      image("image", "Photo", { initial: still("courtyard", "A burgundy anarkali at the fountain of a white courtyard") }),
+      select("shape", "Height", [
+        { value: "wide", label: "Wide" },
+        { value: "low", label: "Low" },
+        { value: "screen", label: "Whole screen" },
+      ]),
     ],
   },
   {
     type: "world-story",
     label: "Your story",
-    description: "The words beside the rose petals",
-    pages: ["world-of-kesari"],
-    fixed: true,
+    description: "A coloured panel of words beside a photo",
+    pages: WORLD,
     fields: [
       area("title", "Heading", { initial: "Same traditions. New stories." }),
       area("body", "Text", {
         initial:
           "Every creation is an intimate dialogue between heritage and modernity. Rooted in Indian craftsmanship, our designs honour tradition while celebrating individuality through thoughtfully crafted silhouettes and exquisite textiles.",
       }),
+      image("image", "Photo", { initial: still("petals", "An orange lehenga among rose petals") }),
+      side("right"),
+      text("buttonLabel", "Button text", { initial: "" }),
+      link("buttonHref", "Button goes to", { initial: "" }),
+      ...LOOK,
     ],
   },
   {
     type: "world-craft",
     label: "Your handwork",
-    description: "The words beside the embroidery",
-    pages: ["world-of-kesari"],
-    fixed: true,
+    description: "A large photo beside words and two small photos",
+    pages: WORLD,
     fields: [
       area("title", "Heading", { initial: "Craft in close-up" }),
       area("body", "Text", { initial: "Resham, zardozi, ari, cutdana and pitta tiki, worked by hand in our Ahmedabad atelier." }),
+      image("image", "Large photo", { initial: still("paisley", "Gold paisley embroidery on violet silk, close up") }),
+      side("left", "Large photo on the"),
+      image("first", "Small photo 1", { initial: still("border", "A floral border on a dark green saree, close up") }),
+      image("second", "Small photo 2", { initial: still("sprigs", "Gold sprigs embroidered on a rose pink lehenga, close up") }),
+      text("buttonLabel", "Button text", { initial: "" }),
+      link("buttonHref", "Button goes to", { initial: "" }),
+      ...LOOK,
     ],
   },
   {
     type: "world-closing",
     label: "Appointments",
     description: "The last words, with the button to your calendar",
-    pages: ["world-of-kesari"],
-    fixed: true,
+    pages: WORLD,
     fields: [
       area("title", "Heading", { initial: "Finished by hand in Ahmedabad" }),
       area("body", "Text", { initial: "Every piece is cut, embroidered and finished in the house atelier." }),
       text("buttonLabel", "Button text", { initial: "Book a Private Consultation" }),
+      link("buttonHref", "Button goes to", { initial: "/appointments" }),
+      image("image", "Photo", { initial: still("couple", "A bride and groom on the steps of a white house") }),
+      side("left"),
+      ...LOOK,
     ],
   },
 ];
+
+/** Every section with words can have fonts of its own, over those of the whole site. */
+const OWN_FONTS = [font("headingFont", "Heading font", { group: "Heading font", follows: WEBSITE }), font("textFont", "Text font", { group: "Text font", follows: WEBSITE }), font("buttonFont", "Button font", { group: "Button font", follows: WEBSITE })];
+const NO_WORDS = ["video-banner", "world-photo"];
+for (const d of SECTIONS) if (!d.pages.includes("site") && !NO_WORDS.includes(d.type)) d.fields = [...d.fields, ...OWN_FONTS];
 
 export const SECTION_BY_TYPE = new Map(SECTIONS.map((s) => [s.type, s]));
 
@@ -551,8 +704,8 @@ export const PAGES: { slug: PageSlug; title: string; path: string | null; descri
   { slug: "shop", title: "Shop", path: "/shop", description: "The video above all your products" },
   { slug: "new-arrivals", title: "New arrivals", path: "/whats-new", description: "The video above your newest products" },
   { slug: "weddings", title: "Weddings", path: "/weddings", description: "The bride, the groom and every ceremony" },
-  { slug: "world-of-kesari", title: "World of Kesari", path: "/world-of-kesari", description: "The words on your story page" },
-  { slug: "site", title: "Contact and top message", path: null, description: "Shown on every page of the site" },
+  { slug: "world-of-kesari", title: "World of Kesari", path: "/world-of-kesari", description: "The photos, words and colours of your story" },
+  { slug: "site", title: "Navbar, footer and fonts", path: null, description: "Also the top message and contact details, on every page" },
 ];
 
 /* ----------------------------------------------------------- empty page */
@@ -564,27 +717,123 @@ export const PAGES: { slug: PageSlug; title: string; path: string | null; descri
  */
 export const EMPTY_PAGE: PageContent = { sections: [] };
 
+/** The World of Kesari page as it starts, in order. */
+const WORLD_START = ["world-opening", "world-photo", "world-story", "world-craft", "world-closing"];
+
 /**
- * World of Kesari's four texts, in their order on the page, from what was saved.
- * A text nobody has saved yet starts with its first wording, or with the words
- * of the older "Designer’s story" section this page had before.
+ * World of Kesari as the site and the editor show it. A page saved while it only had
+ * words to set (or the older "Designer’s story" section) keeps those words in the first
+ * design; one saved since then is exactly as it was left. With nothing on it, it starts again.
  */
 export function worldSections(saved: Section[]): Section[] {
+  const start = (type: string) => Object.fromEntries((SECTION_BY_TYPE.get(type)?.fields ?? []).map((f) => [f.name, f.initial ?? ""]));
+  const composed = saved.some((s) => "background" in s.settings || !(s.type === "world" || WORLD_START.includes(s.type)) || s.type === "world-photo");
+  if (composed) return saved.map((s) => (s.type.startsWith("world-") ? { ...s, settings: { ...start(s.type), ...s.settings } } : s));
   const old = saved.find((s) => s.type === "world")?.settings ?? {};
   const before: Record<string, Record<string, string>> = {
     "world-opening": { eyebrow: str(old, "eyebrow"), title: str(old, "quote"), by: str(old, "attribution") },
     "world-story": { body: str(old, "body") },
   };
-  return SECTIONS.filter((d) => d.fixed).map(
-    ({ type, fields }) =>
-      saved.find((s) => s.type === type) ?? {
-        id: type,
-        type,
-        enabled: true,
-        settings: Object.fromEntries(fields.map((f) => [f.name, before[type]?.[f.name] || f.initial])),
-        blocks: [],
-      },
-  );
+  return WORLD_START.map((type) => {
+    const words = Object.fromEntries(Object.entries(before[type] ?? {}).filter(([, v]) => v));
+    const found = saved.find((s) => s.type === type);
+    return found ? { ...found, settings: { ...start(type), ...found.settings } } : { id: type, type, enabled: true, settings: { ...start(type), ...words }, blocks: [] };
+  });
+}
+
+/* --------------------------------------------- navbar, footer and fonts */
+
+/** Lists the catalogue fills in by itself, so a new category or collection appears without editing the menus. */
+export const AUTO_LISTS = [
+  { value: "", label: "Only the links I add" },
+  { value: "categories", label: "All categories" },
+  { value: "women", label: "Womenswear categories" },
+  { value: "men", label: "Menswear categories" },
+  { value: "collections", label: "All collections" },
+  { value: "occasions-women", label: "Occasions, womenswear" },
+  { value: "occasions-men", label: "Occasions, menswear" },
+  { value: "contact", label: "Contact details" },
+] as const;
+/** Where a menu's photos come from. */
+export const PHOTO_LISTS = [
+  { value: "", label: "No photos" },
+  { value: "shop", label: "Collections shown in Shop" },
+  { value: "women", label: "Collections shown in Womenswear" },
+  { value: "men", label: "Collections shown in Menswear" },
+  { value: "own", label: "Photos I choose" },
+] as const;
+
+export type LinkRow = { label: string; href: string };
+/** A titled list of links: what the catalogue fills in, then the links added by hand. */
+export type LinkColumn = { title: string; list: string; links: LinkRow[] };
+export type MenuPhoto = LinkRow & { image: MediaValue };
+/** One entry of the navbar; with columns or photos it opens a dropdown. */
+export type MenuItem = LinkRow & {
+  columns: LinkColumn[];
+  photos: string;
+  images: MenuPhoto[];
+  /** The phone menu shows only its link, not its lists. */
+  phoneLink: boolean;
+};
+
+const rowOf = (v: unknown): LinkRow => ({ label: str((v ?? {}) as Record<string, unknown>, "label"), href: str((v ?? {}) as Record<string, unknown>, "href") });
+const listOf = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object") : []);
+export const columnOf = (s: Record<string, unknown>): LinkColumn => ({ title: str(s, "title"), list: str(s, "list"), links: listOf(s.links).map(rowOf) });
+export const menuItemOf = (s: Record<string, unknown>): MenuItem => ({
+  ...rowOf(s),
+  columns: listOf(s.columns).map(columnOf),
+  photos: str(s, "photos"),
+  images: listOf(s.images).map((x) => ({ ...rowOf(x), image: (x.image as MediaValue) ?? null })),
+  phoneLink: s.phoneLink === true,
+});
+
+const row = (label: string, href: string): LinkRow => ({ label, href });
+const FIRST_MENUS: (Partial<MenuItem> & LinkRow)[] = [
+  { ...row("Shop", "/shop"), columns: [{ title: "Categories", list: "categories", links: [row("All pieces", "/shop")] }], photos: "shop" },
+  row("What's New", "/whats-new"),
+  {
+    ...row("Womenswear", "/shop/womenswear"),
+    columns: [{ title: "Categories", list: "women", links: [row("All womenswear", "/shop/womenswear")] }, { title: "Occasion", list: "occasions-women", links: [] }],
+    photos: "women",
+  },
+  {
+    ...row("Menswear", "/shop/menswear"),
+    columns: [{ title: "Categories", list: "men", links: [row("All menswear", "/shop/menswear")] }, { title: "Occasion", list: "occasions-men", links: [] }],
+    photos: "men",
+  },
+  row("Weddings", "/weddings"),
+  {
+    ...row("World of Kesari", "/world-of-kesari"),
+    columns: [
+      { title: "The house", list: "", links: [row("World of Kesari", "/world-of-kesari"), row("Lookbook", "/#lookbook")] },
+      { title: "Contact", list: "", links: [row("Book a Private Consultation", "/appointments"), row("Client care", "/client-care")] },
+    ],
+    phoneLink: true,
+  },
+];
+const FIRST_COLUMNS: LinkColumn[] = [
+  { title: "Shop", list: "categories", links: [row("What's New", "/whats-new")] },
+  { title: "House", list: "", links: [row("World of Kesari", "/world-of-kesari"), row("Weddings", "/weddings"), row("Collections", "/collections")] },
+  { title: "Help", list: "", links: [row("FAQs", "/faq"), row("Size guide", "/client-care#sizing"), row("Policies", "/policies")] },
+  { title: "Contact", list: "contact", links: [row("Book a Private Consultation", "/appointments"), row("Client Care", "/client-care")] },
+];
+
+/**
+ * What every page shares, always in this order: the top message, the navbar, the
+ * footer, the fonts and the contact details. A part nobody has saved yet is the
+ * site as it was designed; a setting added later starts from its first value.
+ */
+export function siteSections(saved: Section[]): Section[] {
+  const first: Record<string, { type: string; settings: Record<string, unknown> }[]> = {
+    navbar: FIRST_MENUS.map((m) => ({ type: "menu-item", settings: menuItemOf(m) })),
+    footer: FIRST_COLUMNS.map((c) => ({ type: "footer-column", settings: c })),
+  };
+  return SECTIONS.filter((d) => d.pages.includes("site")).map(({ type, fields }) => {
+    const found = saved.find((s) => s.type === type);
+    const start = Object.fromEntries(fields.map((f) => [f.name, f.initial ?? (f.type === "image" ? null : "")]));
+    if (found) return { ...found, settings: { ...start, ...found.settings } };
+    return { id: type, type, enabled: true, settings: start, blocks: (first[type] ?? []).map((b, i) => ({ id: `${type}-${i + 1}`, ...b })) };
+  });
 }
 
 /** A photo of the library by its camera number ("dsc05125"), or null when the library has none. */
@@ -592,25 +841,26 @@ export type FindPhoto = (frame: string) => MediaValue;
 
 /**
  * The page as it is before anybody works on it, for the site and the editor
- * alike. Shop, New arrivals and World of Kesari have fixed sections, so they
- * are already there to fill in; Weddings has a whole first design to change.
+ * alike. Shop and New arrivals have fixed sections, so they are already there
+ * to fill in; Weddings and World of Kesari have a whole first design to change.
  */
 export const startingPage = (slug: PageSlug, photo: FindPhoto = () => null): PageContent =>
   VIDEO_PAGES.includes(slug)
     ? VIDEO_START
-    : slug === "world-of-kesari"
-      ? { sections: worldSections([]) }
+    : slug === "site" || slug === "world-of-kesari"
+      ? { sections: slug === "site" ? siteSections([]) : worldSections([]) }
       : slug === "weddings"
         ? { sections: weddingStart(photo) }
         : EMPTY_PAGE;
 
 /**
- * A saved page as the site and the editor show it. World of Kesari always has
- * its four texts. A Weddings page with nothing on it shows its first design
+ * A saved page as the site and the editor show it. World of Kesari keeps
+ * the words saved before its photos could change, and the shared settings have all their parts. A Weddings page with nothing on it shows its first design
  * (`start`), and it no longer has a "Message with button".
  */
 export function editablePage(slug: PageSlug, draft: PageContent | null, start: PageContent): PageContent | null {
   if (draft && slug === "world-of-kesari") return { ...draft, sections: worldSections(draft.sections) };
+  if (draft && slug === "site") return { ...draft, sections: siteSections(draft.sections) };
   if (!draft || slug !== "weddings") return draft;
   const sections = draft.sections.filter((s) => s.type !== "cta");
   const empty = sections.every((s) => s.type === "video-banner" && !mediaUrl(s.settings, "video") && !mediaUrl(s.settings, "image"));
@@ -711,6 +961,11 @@ function weddingStart(photo: FindPhoto): Section[] {
 
 /** Reads a string setting with a fallback. */
 export const str = (s: Record<string, unknown>, key: string, fallback = "") => (typeof s[key] === "string" ? (s[key] as string) : fallback);
+/** Reads a font setting. */
+export const fontChoice = (s: Record<string, unknown>, key: string): FontChoice => {
+  const v = s[key];
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as FontChoice) : {};
+};
 /** Reads a media setting's URL, with its crop. */
 export const mediaUrl = (s: Record<string, unknown>, key: string) => {
   const v = s[key] as MediaValue | string | undefined;

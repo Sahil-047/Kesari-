@@ -48,6 +48,35 @@ function contactProblem(sections: { type?: string; settings?: Record<string, unk
   return null;
 }
 
+/* The strip, navbar and footer (site page): links and colours that go into every page. Same rules as the store's lib/store/navigation.ts and lib/cms/design.ts. */
+const SITE_PARTS = ["announcement", "navbar", "footer"];
+const LINK_KEYS = ["href", "buttonHref"];
+const COLOUR_KEYS = ["background", "colour"];
+const linkLike = (v: string) => /^(\/(?![/\\])|#|https?:\/\/|mailto:|tel:)/i.test(v.trim());
+
+function linkOrColourProblem(value: unknown): string | null {
+  if (!value || typeof value !== "object") return null;
+  for (const [key, child] of Object.entries(value)) {
+    if (typeof child === "string" && child.trim()) {
+      if (LINK_KEYS.includes(key) && !linkLike(child)) return `"${child.trim().slice(0, 60)}" is not a link. Use a page of the site or a full web address`;
+      if (COLOUR_KEYS.includes(key) && !/^#[0-9a-f]{6}$/i.test(child)) return "Choose the colour again";
+    }
+    const inside = linkOrColourProblem(child);
+    if (inside) return inside;
+  }
+  return null;
+}
+
+/** The first link or colour in the strip, navbar or footer that the site could not use. */
+function sitePartProblem(sections: { type?: string; settings?: unknown; blocks?: { settings?: unknown }[] }[] = []) {
+  for (const section of sections) {
+    if (!SITE_PARTS.includes(section.type ?? "")) continue;
+    const problem = linkOrColourProblem([section.settings, ...(section.blocks ?? []).map((b) => b.settings)]);
+    if (problem) return `${section.type === "announcement" ? "Top message strip" : section.type === "navbar" ? "Navbar" : "Footer"}: ${problem}.`;
+  }
+  return null;
+}
+
 const id = () => yup.string().trim().matches(/^[a-z0-9_-]{1,40}$/i, "Invalid id").required();
 const type = () => yup.string().trim().matches(/^[a-z][a-z0-9-]{1,40}$/, "Invalid type").required();
 
@@ -86,7 +115,7 @@ export const saveDraftSchema = yup.object({
     .required()
     .test("size", "Page content is too large", (c) => JSON.stringify(c).length <= MAX_CONTENT_BYTES)
     .test("contact", (c, ctx) => {
-      const problem = contactProblem(c?.sections);
+      const problem = contactProblem(c?.sections) ?? sitePartProblem(c?.sections);
       return problem ? ctx.createError({ message: problem }) : true;
     }),
 });

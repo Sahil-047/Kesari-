@@ -54,8 +54,8 @@ export default function CollectionCards({ collections, cat, title = "More collec
                     </div>
                   ) : null}
                 </div>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 px-2.5 pt-3 text-ui leading-6 lg:px-3.5">
-                  <h3 className="text-ink transition-colors duration-300 group-hover:text-burgundy">{c.name}</h3>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 px-2.5 pt-3 text-ui leading-[max(1.5rem,1.3em)] lg:px-3.5">
+                  <h3 className="tile-name text-ui leading-[max(1.5rem,1.3em)] text-ink transition-colors duration-300 group-hover:text-burgundy">{c.name}</h3>
                   <p className="text-ink-muted tabular-nums">
                     {pieces.length} {pieces.length === 1 ? "piece" : "pieces"}
                   </p>

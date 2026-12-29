@@ -20,7 +20,7 @@ async function Booking({ searchParams }: { searchParams: Params }) {
 export default async function AppointmentsPage({ searchParams }: { searchParams: Params }) {
   const image = (await getCatalogue()).photo("/images/dsc05125.jpg");
   return (
-    <>
+    <div data-page="appointments">
       {image ? (
         <div className="mx-auto max-w-[62rem] lg:px-5 lg:pt-8">
           <div className="relative aspect-[3/2] overflow-hidden bg-champagne lg:aspect-[2/1]">
@@ -31,6 +31,6 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
       <Suspense fallback={<AppointmentBooking headingLevel={1} />}>
         <Booking searchParams={searchParams} />
       </Suspense>
-    </>
+    </div>
   );
 }

@@ -29,7 +29,7 @@ const enlarge = (sizes: string, by: number) =>
 const fromApi: ImageLoader = ({ src, width }) => proxied(src, fitProxy(width));
 /** An API on this computer is out of reach for a phone on the same Wi-Fi, so there Next still passes the photo on. */
 const THIS_COMPUTER = /^https?:\/\/(localhost|127\.0\.0\.1)[:/]/;
-const source = (file: string) =>
+export const source = (file: string) =>
   !onProxy(file) ? { src: file } : THIS_COMPUTER.test(file) ? { src: proxied(file, 2048) } : { src: file, loader: fromApi };
 
 /**

@@ -1,15 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { GeistSans } from "geist/font/sans";
-import { Cormorant_Garamond } from "next/font/google";
+import { FONT_VARIABLES } from "@/lib/fonts";
 import "./globals.css";
-
-const serif = Cormorant_Garamond({
-  variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Kesari by Bhumika Patel",
@@ -24,7 +15,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${serif.variable} ${GeistSans.variable} h-full antialiased`}>
+    <html lang="en" className={`${FONT_VARIABLES} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

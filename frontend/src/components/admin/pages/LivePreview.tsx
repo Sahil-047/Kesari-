@@ -5,12 +5,13 @@ import { Button, Segmented, Spin } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import PagePreview from "@/components/store/sections/PagePreview";
+import SitePreview from "@/components/store/sections/SitePreview";
 import { CatalogueProvider } from "@/context/CatalogueContext";
 import { StoreProvider } from "@/context/StoreContext";
 import { api } from "@/lib/api/client";
 import { EMPTY_PAGE, type PageContent, type PageSlug } from "@/lib/cms/sections";
 import { createCatalogue, fromApi, type ApiCatalogue, type CatalogueData } from "@/lib/store/catalogue";
-import { siteSettings } from "@/lib/store/site";
+import { siteCss, siteSettings } from "@/lib/store/site";
 
 const WIDTH = { desktop: 1280, phone: 390 } as const;
 const BLANK = "<!DOCTYPE html><html><head></head><body></body></html>";
@@ -70,11 +71,11 @@ function followStyles(doc: Document) {
  * only gives them a screen width of their own), so there is no second page to
  * load or wait for.
  */
-export default function LivePreview({ slug, page, selected, onSelect }: { slug: PageSlug; page: PageContent; selected: string | null; onSelect: (id: string) => void }) {
+export default function LivePreview({ slug, page, selected, showing, onSelect }: { slug: PageSlug; page: PageContent; selected: string | null; /** The menu being edited, kept open. */ showing?: string | null; onSelect: (id: string) => void }) {
   const [device, setDevice] = useState<keyof typeof WIDTH>("desktop");
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [body, setBody] = useState<HTMLElement | null>(null);
-  const [store, setStore] = useState<{ data: CatalogueData; site: PageContent } | null>(null);
+  const [store, setStore] = useState<{ data: CatalogueData; site: PageContent; home: PageContent } | null>(null);
   const [failed, setFailed] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const stopFollowing = useRef<(() => void) | null>(null);
@@ -86,10 +87,15 @@ export default function LivePreview({ slug, page, selected, onSelect }: { slug: 
         api.get<ApiCatalogue>("/storefront/catalogue", undefined, false),
         // Not published yet is fine: the site then shows its defaults.
         api.get<{ content: PageContent }>("/pages/site", undefined, false).catch(() => null),
+        // The navbar, footer and fonts are shown around the home page.
+        slug === "site" ? api.get<{ content: PageContent }>("/pages/home", undefined, false).catch(() => null) : null,
       ])
-        .then(([catalogue, site]) => setStore({ data: fromApi(catalogue), site: site?.content?.sections ? site.content : EMPTY_PAGE }))
+        .then(([catalogue, site, home]) => {
+          const content = (p: typeof site) => (p?.content?.sections ? p.content : EMPTY_PAGE);
+          setStore({ data: fromApi(catalogue), site: content(site), home: content(home) });
+        })
         .catch(() => setFailed(true)),
-    [],
+    [slug],
   );
   useEffect(() => {
     load();
@@ -104,6 +110,9 @@ export default function LivePreview({ slug, page, selected, onSelect }: { slug: 
   }, []);
 
   const cat = useMemo(() => store && createCatalogue(store.data), [store]);
+  const shared = slug === "site" ? page : store?.site;
+  const site = useMemo(() => siteSettings(shared ?? EMPTY_PAGE), [shared]);
+  const css = useMemo(() => siteCss(shared ?? EMPTY_PAGE), [shared]);
   const width = WIDTH[device];
   const scale = box.w ? Math.min(1, box.w / width) : 1;
   return (
@@ -154,9 +163,20 @@ export default function LivePreview({ slug, page, selected, onSelect }: { slug: 
           store &&
           cat &&
           createPortal(
-            <CatalogueProvider data={store.data} site={siteSettings(store.site)}>
+            <CatalogueProvider data={store.data} site={site}>
+              <style>{css}</style>
               <StoreProvider>
-                <PagePreview slug={slug} page={page} cat={cat} selected={selected} onSelect={onSelect} />
+                {slug === "site" ? (
+                  <SitePreview
+                    home={store.home}
+                    cat={cat}
+                    selected={page.sections.find((s) => s.id === selected)?.type}
+                    showing={showing ?? undefined}
+                    onSelect={(type) => onSelect(page.sections.find((s) => s.type === type)?.id ?? "")}
+                  />
+                ) : (
+                  <PagePreview slug={slug} page={page} cat={cat} selected={selected} onSelect={onSelect} />
+                )}
               </StoreProvider>
             </CatalogueProvider>,
             body,

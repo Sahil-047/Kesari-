@@ -18,6 +18,12 @@
   --hairline: rgba(42, 33, 30, 0.14);
   --hairline-gold: rgba(199, 164, 95, 0.55);
 
+  /* Text sizes set in the Studio, as factors (lib/cms/design.ts). */
+  --size-title: 1;
+  --size-heading: 1;
+  --size-text: 1;
+  --size-button: 1;
+
   --announce-h: 2.25rem;
   --header-h: 4rem;
   /* What sticky elements sit under: the header's height, or 0 while it is tucked away. */
@@ -41,22 +47,24 @@
 @custom-variant can-hover (@media (hover: hover) and (pointer: fine));
 
 /*
- * One type scale for the storefront. Sizes only: the typeface, weights and
- * tracking are set where they are used. The larger steps grow with the screen,
+ * One type scale for the storefront. The larger steps grow with the screen,
  * from a phone (375px) to a wide computer (1440px), so no breakpoint jumps.
+ * Each step is multiplied by a size set in the Studio (1 as designed). They are
+ * written into every class ("inline"), so a part of the page (the navbar, the
+ * footer) can have sizes of its own by setting --size-* on itself.
  */
-@theme {
-  --text-fine: 0.8125rem; /* 13: status labels, small print */
-  --text-meta: 0.875rem; /* 14: navigation, secondary lines */
-  --text-ui: 0.9375rem; /* 15: buttons, labels, tile names, prices */
-  --text-body: clamp(1rem, 0.978rem + 0.094vw, 1.0625rem); /* 16-17: paragraphs, form fields */
-  --text-lead: clamp(1.125rem, 1.059rem + 0.282vw, 1.3125rem); /* 18-21: larger lines, prices in the bag */
-  --text-h4: clamp(1.375rem, 1.243rem + 0.563vw, 1.75rem); /* 22-28: small headings */
-  --text-h3: clamp(1.75rem, 1.398rem + 1.502vw, 2.75rem); /* 28-44: headings inside a section */
-  --text-title: clamp(2.375rem, 1.891rem + 2.066vw, 3.75rem); /* 38-60: section titles */
-  --text-display: clamp(2.75rem, 1.958rem + 3.380vw, 5rem); /* 44-80: large statements */
-  --text-banner: clamp(2.25rem, 1.6rem + 3.3vw, 5.5rem); /* 36-88: the title over the opening photograph */
-  --text-hero: clamp(3.25rem, 1.314rem + 8.263vw, 8.75rem); /* 52-140: the opening title */
+@theme inline {
+  --text-fine: calc(0.8125rem * var(--size-text)); /* 13: status labels, small print */
+  --text-meta: calc(0.875rem * var(--size-text)); /* 14: navigation, secondary lines */
+  --text-ui: calc(0.9375rem * var(--size-text)); /* 15: buttons, labels, tile names, prices */
+  --text-body: calc(clamp(1rem, 0.978rem + 0.094vw, 1.0625rem) * var(--size-text)); /* 16-17: paragraphs, form fields */
+  --text-lead: calc(clamp(1.125rem, 1.059rem + 0.282vw, 1.3125rem) * var(--size-text)); /* 18-21: larger lines, prices in the bag */
+  --text-h4: calc(clamp(1.375rem, 1.243rem + 0.563vw, 1.75rem) * var(--size-small, var(--size-heading))); /* 22-28: small headings */
+  --text-h3: calc(clamp(1.75rem, 1.398rem + 1.502vw, 2.75rem) * var(--size-small, var(--size-heading))); /* 28-44: headings inside a section */
+  --text-title: calc(clamp(2.375rem, 1.891rem + 2.066vw, 3.75rem) * var(--size-heading)); /* 38-60: section titles */
+  --text-display: calc(clamp(2.75rem, 1.958rem + 3.380vw, 5rem) * var(--size-heading)); /* 44-80: large statements */
+  --text-banner: calc(clamp(2.25rem, 1.6rem + 3.3vw, 5.5rem) * var(--size-title)); /* 36-88: the title over the opening photograph */
+  --text-hero: calc(clamp(3.25rem, 1.314rem + 8.263vw, 8.75rem) * var(--size-title)); /* 52-140: the opening title */
 }
 
 @theme inline {
@@ -163,7 +171,7 @@ button {
 }
 
 .eyebrow {
-  font-size: 0.72rem;
+  font-size: calc(0.72rem * var(--size-text));
   font-weight: 600;
   letter-spacing: 0.24em;
   text-transform: uppercase;
@@ -171,13 +179,20 @@ button {
 }
 
 .lede {
+  @apply text-body;
   color: var(--ink-muted);
-  font-size: var(--text-body);
   line-height: 1.65;
   text-wrap: pretty;
 }
 
 /* ------------------------------------------------------------- controls */
+
+/* Everything that looks like a button takes the size set for buttons. */
+.btn,
+.text-link,
+.action {
+  --size-text: var(--size-button);
+}
 
 .btn {
   display: inline-flex;
@@ -188,8 +203,8 @@ button {
   padding: 0 1.75rem;
   border: 1px solid var(--burgundy);
   background: var(--burgundy);
+  @apply text-fine;
   color: var(--ivory);
-  font-size: var(--text-fine);
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -258,8 +273,8 @@ button {
   align-items: center;
   gap: 0.5rem;
   min-height: 2.75rem;
+  @apply text-fine;
   color: var(--burgundy);
-  font-size: var(--text-fine);
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -308,7 +323,7 @@ button {
   gap: 0.4rem;
   padding: 0.2rem 0.55rem;
   border: 1px solid var(--hairline-gold);
-  font-size: 0.66rem;
+  font-size: calc(0.66rem * var(--size-text));
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -331,8 +346,8 @@ button {
   border-bottom: 1px solid rgba(42, 33, 30, 0.3);
   background: transparent;
   padding: 0.5rem 0;
+  @apply text-body;
   color: var(--ink);
-  font-size: var(--text-body);
   border-radius: 0;
   transition: border-color 300ms var(--ease);
 }
@@ -344,7 +359,7 @@ button {
 
 .field-label {
   display: block;
-  font-size: 0.7rem;
+  font-size: calc(0.7rem * var(--size-text));
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -623,12 +638,12 @@ footer.nav-type :is(h2, h3, input, select, textarea) {
   font-weight: 500;
 }
 .nav-type :is(.eyebrow, .btn, .text-link) {
-  font-size: var(--text-meta);
+  @apply text-meta;
   letter-spacing: normal;
   text-transform: none;
 }
 .nav-type .btn {
-  font-size: var(--text-ui);
+  @apply text-ui;
 }
 .nav-type .eyebrow {
   color: var(--ink-muted);

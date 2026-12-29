@@ -134,7 +134,7 @@ export function WeddingCeremony({ s, first }: SectionProps) {
             above ? "lg:col-span-full lg:py-20" : "lg:order-1 lg:col-span-1 lg:px-8 lg:py-16"
           }`}
         >
-          {eyebrow ? <p className={`text-ui ${burgundy ? "text-ivory/75" : "text-ink-muted"}`}>{eyebrow}</p> : null}
+          {eyebrow ? <p className={`small-line text-ui ${burgundy ? "text-ivory/75" : "text-ink-muted"}`}>{eyebrow}</p> : null}
           {title ? <H className={`${above ? "text-display" : "text-title"} max-w-full whitespace-pre-line text-balance font-medium leading-[1.05] tracking-[-0.02em] [overflow-wrap:anywhere]`}>{title}</H> : null}
           {body ? <p className={`max-w-[32rem] whitespace-pre-line text-balance text-lead leading-relaxed ${burgundy ? "text-ivory/85" : "text-ink"}`}>{body}</p> : null}
         </div>
@@ -200,7 +200,7 @@ export function WeddingConsultation({ s, first }: SectionProps) {
               image ? "lg:absolute lg:inset-x-0 lg:bottom-0 lg:bg-[linear-gradient(to_top,rgba(42,33,30,0.78),rgba(42,33,30,0.45)_60%,transparent)] lg:pb-14 lg:pt-40" : "lg:py-24"
             }`}
           >
-            {t("eyebrow") ? <p className="mb-2 text-ui text-ivory/80">{t("eyebrow")}</p> : null}
+            {t("eyebrow") ? <p className="small-line mb-2 text-ui text-ivory/80">{t("eyebrow")}</p> : null}
             {t("title") ? <H className="max-w-[18ch] whitespace-pre-line text-balance text-display font-medium leading-[1.05] tracking-[-0.02em]">{t("title")}</H> : null}
             {t("body") ? <p className="mt-4 max-w-[34rem] whitespace-pre-line text-balance text-lead leading-relaxed text-ivory/85">{t("body")}</p> : null}
             {buttons.length ? (
@@ -235,7 +235,7 @@ export function WeddingOutfits({ s, cat, first }: SectionProps) {
     <section aria-label={title || "Wedding outfits"} className={`${SHOP} pb-20 pt-16 lg:pb-28 lg:pt-24`}>
       {eyebrow || title ? (
         <div className="px-4 pb-4 text-center">
-          {eyebrow ? <p className="mb-2 text-ui text-ink-muted">{eyebrow}</p> : null}
+          {eyebrow ? <p className="small-line mb-2 text-ui text-ink-muted">{eyebrow}</p> : null}
           {title ? <H className={TITLE}>{title}</H> : null}
         </div>
       ) : null}

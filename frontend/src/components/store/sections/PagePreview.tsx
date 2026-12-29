@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
 import ListingPage from "@/components/store/ListingPage";
-import { type PageContent, type PageSlug } from "@/lib/cms/sections";
+import { worldSections, type PageContent, type PageSlug } from "@/lib/cms/sections";
 import type { Catalogue } from "@/lib/store/catalogue";
 import Sections from "./Sections";
-import World from "./World";
 
 /** The page as visitors will see it; a click on a section selects it in the Studio instead of following links. */
 export default function PagePreview({ slug, page, cat, selected, onSelect }: { slug: PageSlug; page: PageContent; cat: Catalogue; selected: string | null; onSelect: (id: string) => void }) {
@@ -47,7 +46,7 @@ export default function PagePreview({ slug, page, cat, selected, onSelect }: { s
           <ListingPage title="New arrivals" pieces={cat.where((p) => p.isNew)} />
         </>
       ) : slug === "world-of-kesari" ? (
-        <World page={page} marked />
+        <Sections page={{ ...page, sections: worldSections(page.sections) }} cat={cat} marked />
       ) : page.sections.some((s) => s.enabled) ? <Sections page={page} cat={cat} marked /> : <p className="page-preview-empty">Add a section to start the page</p>}
     </main>
   );

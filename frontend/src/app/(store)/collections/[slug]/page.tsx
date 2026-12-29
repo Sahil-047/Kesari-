@@ -42,7 +42,7 @@ async function Content({ params }: Props) {
     <>
       <VideoBanner video={c.heroVideo} image={c.hero} fallbacks={[cover]} />
       <ListingPage title={c.name} note={c.note || undefined} pieces={pieces} />
-      <div className={SHOP}>
+      <div data-page="shop" className={SHOP}>
         <CollectionCards collections={others} cat={cat} />
       </div>
     </>

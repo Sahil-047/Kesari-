@@ -70,7 +70,7 @@ export default function DeliveryEstimate({ status }: { status: Status | null }) 
               aria-invalid={Boolean(error)}
               aria-describedby="pin-msg"
             />
-            <button type="submit" className="min-h-11 bg-ivory px-5 text-ui font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory">
+            <button type="submit" className="action min-h-11 bg-ivory px-5 text-ui font-semibold text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory">
               Check
             </button>
           </form>

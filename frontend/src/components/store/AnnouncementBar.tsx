@@ -7,16 +7,16 @@ import { useStore } from "@/context/StoreContext";
 import { NAV_TYPE } from "@/lib/store/shopFont";
 
 /**
- * 1 · Slim ivory-on-burgundy bar; rotates the CMS messages (Pages → Site
- * settings) plus the visitor's shipping country (swipe on mobile).
+ * 1 · Slim ivory-on-burgundy bar; rotates the CMS messages (Pages → Navbar,
+ * footer and fonts) plus the visitor's shipping country (swipe on mobile).
  */
 export default function AnnouncementBar() {
   const { region } = useStore();
-  const { announcements } = useSite();
+  const { announcements, strip } = useSite();
 
   const messages: { text: string; href?: string }[] = [
     ...announcements,
-    { text: `Shipping to ${region.country} · prices in ${region.currency}`, href: "#country" },
+    ...(strip.country ? [{ text: `Shipping to ${region.country} · prices in ${region.currency}`, href: "#country" }] : []),
   ];
 
   const [i, setI] = useState(0);
@@ -34,7 +34,7 @@ export default function AnnouncementBar() {
   );
 
   useEffect(() => {
-    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (paused || messages.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = window.setInterval(() => setI((n) => (n + 1) % messages.length), 5000);
     return () => window.clearInterval(t);
   }, [paused, messages.length]);
@@ -45,9 +45,10 @@ export default function AnnouncementBar() {
     if (el && el.clientWidth) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
   }, [i]);
 
+  if (!strip.shown) return null;
   return (
     <div
-      className={`${NAV_TYPE} relative z-50 bg-burgundy text-ivory`}
+      className={`${NAV_TYPE} site-strip relative z-50 bg-burgundy text-ivory`}
       style={{ height: "var(--announce-h)" }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}

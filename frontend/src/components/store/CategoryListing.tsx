@@ -216,9 +216,10 @@ function Listing({
 
   return (
     <>
-      <div className={`${BAR} follow-header sticky z-20 ${title ? BAR_TITLED : "top-[var(--header-offset)]"}`}>
-        {title ? <BarTitle>{title}</BarTitle> : null}
-        <div className="no-scrollbar -ml-4 flex md:row-start-1 min-w-0 gap-5 overflow-x-auto pl-4 lg:gap-7">
+      {title ? <BarTitle>{title}</BarTitle> : null}
+      <div className={`${BAR} follow-header sticky top-[var(--header-offset)] z-20`}>
+        {/* On a computer every link shows: what does not fit goes on to the next line. */}
+        <div className="no-scrollbar -ml-4 flex min-w-0 gap-5 overflow-x-auto pl-4 lg:flex-wrap lg:gap-x-7 lg:gap-y-0 lg:overflow-visible">
           {nav?.map((l) => (
             <Link key={l.href} href={l.href} aria-current={l.current ? "page" : undefined} className={`${TAB} ${l.current ? "text-burgundy" : "text-ink-muted"}`}>
               {l.label}
@@ -238,7 +239,7 @@ function Listing({
           ) : null}
         </div>
 
-        <div className="flex shrink-0 items-center gap-5 md:col-start-3 md:justify-self-end lg:gap-7">
+        <div className="flex shrink-0 items-center gap-5 lg:gap-7">
           {/* The count is read out when the filters change, not shown. */}
           <p className="sr-only" aria-live="polite">
             {results.length} {results.length === 1 ? "piece" : "pieces"}
@@ -309,28 +310,32 @@ function Listing({
 }
 
 const BAR =
-  "mb-2 grid min-h-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 bg-ivory px-4 text-ui md:min-h-[5.5rem] lg:min-h-[6.5rem] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-5";
-// On a phone the title has its own row, which scrolls away under the header while the tabs stay.
-const BAR_TITLED = "top-[calc(var(--header-offset)-5rem)] md:top-[var(--header-offset)]";
+  "mb-2 grid min-h-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 bg-ivory px-4 text-ui lg:px-5 lg:py-1.5";
 
+/** The title, above the filters: it scrolls away under the header while they stay. */
 function BarTitle({ children }: { children: string }) {
   return (
-    <h1 className="col-span-2 flex h-20 items-end justify-center text-center text-title font-medium leading-[1.1] tracking-[-0.02em] text-burgundy md:col-span-1 md:col-start-2 md:row-start-1 md:h-auto md:items-center ">
+    <h1 className="flex min-h-20 items-end justify-center px-4 pt-3 text-center text-title font-medium leading-[1.1] tracking-[-0.02em] text-burgundy">
       {children}
     </h1>
   );
 }
 
-/** The bar with only its title, for the first HTML, before the filters are ready. */
+/** The title over an empty bar, for the first HTML, before the filters are ready. */
 export function ListingBarFallback({ title }: { title?: string }) {
-  return <div className={BAR}>{title ? <BarTitle>{title}</BarTitle> : null}<div className="h-[3.75rem]" /></div>;
+  return (
+    <>
+      {title ? <BarTitle>{title}</BarTitle> : null}
+      <div className={BAR} />
+    </>
+  );
 }
 
 // Keyboard focus fills the label: an outline would be cut off by the scrolling row.
 const TAB =
-  "-mx-2 px-2 focus-visible:bg-burgundy focus-visible:!text-ivory focus-visible:outline-none inline-flex min-h-11 shrink-0 items-center whitespace-nowrap transition-colors duration-300 hover:text-rose";
+  "-mx-2 px-2 focus-visible:bg-burgundy focus-visible:!text-ivory focus-visible:outline-none inline-flex min-h-11 shrink-0 lg:min-h-9 items-center whitespace-nowrap transition-colors duration-300 hover:text-rose";
 const SOLID =
-  "inline-flex min-h-12 items-center justify-center bg-burgundy px-8 text-ui font-semibold text-ivory transition-colors duration-300 hover:bg-rose";
+  "action inline-flex min-h-12 items-center justify-center bg-burgundy px-8 text-ui font-semibold text-ivory transition-colors duration-300 hover:bg-rose";
 
 function Tab({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -402,7 +407,7 @@ function FilterPanel({
         <div className="flex-1 overflow-y-auto px-5 lg:px-7">{children}</div>
         <div className="flex gap-1.5 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 lg:px-7 lg:pb-7">
           {activeCount ? (
-            <button type="button" onClick={onClear} className="min-h-12 flex-1 bg-champagne/45 text-ui transition-colors duration-300 hover:bg-champagne">
+            <button type="button" onClick={onClear} className="action min-h-12 flex-1 bg-champagne/45 text-ui transition-colors duration-300 hover:bg-champagne">
               Clear
             </button>
           ) : null}

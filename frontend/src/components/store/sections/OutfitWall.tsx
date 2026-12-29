@@ -28,7 +28,7 @@ export default function OutfitWall({ bride, groom, labels }: { bride: Piece[]; g
               type="button"
               aria-pressed={open === k}
               onClick={() => setSide(k)}
-              className={`inline-flex min-h-11 min-w-20 items-center justify-center px-5 text-ui transition-colors duration-300 lg:min-w-28 ${open === k ? "bg-burgundy text-ivory" : "bg-champagne/45 text-ink hover:bg-champagne"}`}
+              className={`action inline-flex min-h-11 min-w-20 items-center justify-center px-5 text-ui transition-colors duration-300 lg:min-w-28 ${open === k ? "bg-burgundy text-ivory" : "bg-champagne/45 text-ink hover:bg-champagne"}`}
             >
               {labels[k]}
             </button>

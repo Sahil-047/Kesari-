@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Bag | Kesari by Bhumika Patel", robo
 
 export default function BagPage() {
   return (
-    <div className={SHOP}>
+    <div data-page="bag" className={SHOP}>
       <BagView />
     </div>
   );
