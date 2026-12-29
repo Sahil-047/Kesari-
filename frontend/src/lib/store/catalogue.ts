@@ -52,6 +52,8 @@ export type Piece = {
   occasions: string[];
   /** Craft slugs. */
   crafts: string[];
+  /** Those of its tags that the shop can be filtered by. */
+  tags: string[];
   collection?: string;
   isNew: boolean;
   priceOptions: PriceOption[];
@@ -124,7 +126,11 @@ export type Collection = {
 export type Craft = { slug: string; name: string; line: string; story: string; image: string };
 
 
+/** One heading in the shop's filters, with the product tags under it (Studio, Tags). */
+export type ShopFilter = { name: string; tags: string[] };
+
 export type CatalogueData = {
+  filters: ShopFilter[];
   categories: Category[];
   crafts: Craft[];
   collections: Collection[];
@@ -161,6 +167,7 @@ type ApiTerm = { slug: string; name: string; line?: string; story?: string; imag
 /** Shape of GET /storefront/catalogue (backend usecase/storefront). */
 export type ApiCatalogue = {
   frames?: Record<string, string>;
+  filters?: ShopFilter[];
   categories: {
     slug: string;
     name: string;
@@ -201,6 +208,7 @@ export type ApiCatalogue = {
     occasions: string[];
     fabrics: string[];
     colour: string | null;
+    filterTags?: string[];
     collection: string | null;
     priceOptions: { label: string; priceInr: number }[];
     addOns: { name: string; priceInr: number }[];
@@ -233,6 +241,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
   const colour = name(api.terms.colours);
 
   return {
+    filters: api.filters ?? [],
     categories: api.categories.map((c) => ({
       slug: c.slug,
       label: c.name,
@@ -285,6 +294,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       fabrics: p.fabrics.map((f) => fabric.get(f) ?? f),
       occasions: p.occasions.map((o) => occasion.get(o) ?? o),
       crafts: p.crafts,
+      tags: p.filterTags ?? [],
       collection: p.collection ?? undefined,
       isNew: p.isNew,
       priceOptions: p.priceOptions.map((o) => ({ id: slugId(o.label), label: o.label, price: o.priceInr })),
@@ -388,7 +398,8 @@ export type Catalogue = ReturnType<typeof createCatalogue>;
 /** Pieces a listing shows at first, and adds with each "Load more": four rows of four. */
 export const LISTING_PAGE = 16;
 
-export const garmentLabel = (value: string) => value.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+/** Tags are kept in small letters; on the site each starts with a capital. */
+export const tagLabel = (tag: string) => tag.replace(/^\p{L}/u, (c) => c.toUpperCase());
 
 export const STATUS_LABEL: Record<Status, string> = {
   ready: "Ready to ship",

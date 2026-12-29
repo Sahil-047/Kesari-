@@ -2526,3 +2526,49 @@ button.pb-tile-main {
 .studio-tags .ant-table-row {
   cursor: default;
 }
+
+/* The shop's filters above the list of tags: a heading and its tags on one line, stacked on a phone. */
+.tag-filters {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--studio-hairline);
+  border-radius: 12px;
+  background: var(--studio-surface);
+}
+.tag-filters > strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.tag-filters ol {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tag-filters li {
+  display: grid;
+  grid-template-columns: auto 200px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  border-radius: 8px;
+}
+.tag-filters .pb-grip {
+  padding: 8px 2px 0 0;
+}
+.tag-filters .pb-tools {
+  padding-top: 4px;
+}
+@media (max-width: 767px) {
+  .tag-filters li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .tag-filters li > .ant-select {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

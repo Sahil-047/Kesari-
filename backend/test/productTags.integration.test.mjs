@@ -207,4 +207,36 @@ describe("product tag API with MongoDB", { skip: !enabled && "Set KESARI_PRODUCT
     assert.equal(Object.hasOwn(visible, "tags"), false);
     assert.equal(JSON.stringify(data).includes(internalTag), false);
   });
+
+  it("shows customers only the tags chosen as filters, and follows renamed and deleted tags", async () => {
+    const filters = `${products}/filters`;
+    const save = (list, options = {}) => request(filters, { method: "PUT", payload: { filters: list }, ...options });
+    const piece = await createProduct("Filter lehenga", ["evening", "bridal party", "supplier x"], "active");
+    const shop = async () => {
+      const { data } = await request("/storefront/catalogue", { authenticated: false });
+      return { filters: data.filters, tags: data.products.find((p) => p.slug === piece.slug).filterTags, all: JSON.stringify(data) };
+    };
+
+    assert.deepEqual((await request(filters)).data.filters, []);
+    await request(filters, { authenticated: false, status: 401 });
+    const { data: first } = await save([{ name: " Occasion ", tags: ["  Evening ", "bridal party"] }, { name: "Work", tags: [] }]);
+    assert.deepEqual(first.filters, [{ name: "Occasion", tags: ["evening", "bridal party"] }, { name: "Work", tags: [] }]);
+    const chosen = await shop();
+    assert.deepEqual(chosen.filters, first.filters);
+    assert.deepEqual(chosen.tags, ["evening", "bridal party"]);
+    assert.equal(chosen.all.includes("supplier x"), false);
+
+    // A renamed tag keeps its place; one merged into another filter's tag is listed once; a deleted one goes.
+    await request(`${products}/tags/rename`, { method: "POST", payload: { from: "evening", to: "night" } });
+    assert.deepEqual((await shop()).filters[0].tags, ["night", "bridal party"]);
+    await request(`${products}/tags/rename`, { method: "POST", payload: { from: "night", to: "bridal party" } });
+    assert.deepEqual((await shop()).filters[0].tags, ["bridal party"]);
+    await request(`${products}/tags/delete`, { method: "POST", payload: { tag: "bridal party" } });
+    const after = await shop();
+    assert.deepEqual([after.filters[0].tags, after.tags], [[], []]);
+
+    await save([{ name: "", tags: [] }], { status: 400 });
+    await save([{ name: "A", tags: ["x"] }, { name: "a", tags: [] }], { status: 400 });
+    await save([{ name: "A", tags: ["x"] }, { name: "B", tags: ["X "] }], { status: 400 });
+  });
 });

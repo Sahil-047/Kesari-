@@ -1,20 +1,27 @@
 "use client";
 
 import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Empty, Input, Modal, Popconfirm, Space, Table, Typography, type TableColumnsType } from "antd";
+import { Alert, App, Button, Empty, Input, Modal, Popconfirm, Select, Space, Table, Typography, type TableColumnsType } from "antd";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import ScreenHeader, { ScreenBody } from "@/components/admin/ScreenHeader";
 import { normalizeTag, PRODUCT_TAG_MAX_LENGTH } from "@/components/admin/studio/ProductTags";
+import ShopFilters, { filterRow, placeTag, swapTag, type FilterRow } from "@/components/admin/studio/ShopFilters";
 import TableSkeleton, { tableLoading } from "@/components/admin/TableSkeleton";
+import { friendlyError } from "@/lib/admin/errors";
+import { useLeaveGuard } from "@/lib/admin/useLeaveGuard";
 import { api } from "@/lib/api/client";
+import type { ShopFilter } from "@/lib/store/catalogue";
 
 type Tag = { name: string; products: number };
+type SavedFilters = { filters: ShopFilter[]; updatedAt: string | null };
 
 const count = (n: number) => `${n} ${n === 1 ? "product" : "products"}`;
 const failure = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
-/** Every tag used on products, in one list. Tags are added on the products themselves. */
+const bare = (rows: FilterRow[]): ShopFilter[] => rows.map(({ name, tags }) => ({ name: name.trim(), tags }));
+
+/** Every tag used on products, in one list, and which of them customers can filter the shop by. Tags are added on the products themselves. */
 export default function TagsPage() {
   const { message } = App.useApp();
   const [tags, setTags] = useState<Tag[]>([]);
@@ -24,24 +31,52 @@ export default function TagsPage() {
   const [renaming, setRenaming] = useState<Tag | null>(null);
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<SavedFilters>({ filters: [], updatedAt: null });
+  const [rows, setRows] = useState<FilterRow[]>([]);
+  const [savingFilters, setSavingFilters] = useState(false);
+  const dirty = JSON.stringify(bare(rows)) !== JSON.stringify(saved.filters);
+  useLeaveGuard(dirty);
+
+  /** Shows the filters as saved; `keep` leaves unsaved changes to them in place. */
+  const showFilters = useCallback((next: SavedFilters, keep = false) => {
+    setSaved({ filters: next.filters.map(({ name, tags }) => ({ name, tags })), updatedAt: next.updatedAt });
+    if (!keep) setRows(next.filters.map(filterRow));
+  }, []);
 
   const load = useCallback(
-    () =>
-      api
-        .get<Tag[]>("/admin/products/tags/all")
+    (keep = false) =>
+      Promise.all([api.get<Tag[]>("/admin/products/tags/all"), api.get<SavedFilters>("/admin/products/filters")])
         .then(
-          (list) => {
+          ([list, filters]) => {
             setTags(list);
+            showFilters(filters, keep);
             setError(null);
           },
           (e) => setError(failure(e, "Could not load tags")),
         )
         .finally(() => setLoading(false)),
-    [],
+    [showFilters],
   );
   useEffect(() => {
     load();
   }, [load]);
+
+  const saveFilters = async () => {
+    setSavingFilters(true);
+    try {
+      showFilters(await api.put<SavedFilters>("/admin/products/filters", { filters: bare(rows) }, { baseVersion: saved.updatedAt ?? undefined }));
+      message.success("Saved. On the website in a few seconds");
+    } catch (e) {
+      message.error(friendlyError(e, {}, "Could not save the filters"));
+    } finally {
+      setSavingFilters(false);
+    }
+  };
+  /** After a tag is renamed or deleted: the server changed the saved filters the same way. */
+  const follow = async (from: string, to: string | null) => {
+    if (dirty) setRows((now) => swapTag(now, from, to));
+    await load(dirty);
+  };
 
   const next = normalizeTag(name);
   const merges = renaming && next !== renaming.name && tags.some((t) => t.name === next);
@@ -54,7 +89,7 @@ export default function TagsPage() {
       const { updated } = await api.post<{ updated: number }>("/admin/products/tags/rename", { from: renaming.name, to: next });
       message.success(`${count(updated)} updated`);
       setRenaming(null);
-      await load();
+      await follow(renaming.name, next);
     } catch (e) {
       message.error(failure(e, "Could not rename the tag"));
     } finally {
@@ -66,7 +101,7 @@ export default function TagsPage() {
     try {
       const { updated } = await api.post<{ updated: number }>("/admin/products/tags/delete", { tag: tag.name });
       message.success(`Tag removed from ${count(updated)}`);
-      await load();
+      await follow(tag.name, null);
     } catch (e) {
       message.error(failure(e, "Could not delete the tag"));
     }
@@ -86,6 +121,23 @@ export default function TagsPage() {
         <Link href={`/admin/products?tags=${encodeURIComponent(t.name)}`} className="studio-nowrap">
           {count(t.products)}
         </Link>
+      ),
+    },
+    {
+      key: "filter",
+      title: "Website filter",
+      width: 220,
+      render: (_, t) => (
+        <Select
+          allowClear
+          value={rows.find((r) => r.tags.includes(t.name))?.id}
+          placeholder="Not shown"
+          aria-label={`Website filter for ${t.name}`}
+          options={rows.map((r, i) => ({ value: r.id, label: r.name || `Filter ${i + 1}` }))}
+          notFoundContent="Add a filter above first"
+          onChange={(id?: number) => setRows((now) => placeTag(now, t.name, id))}
+          style={{ width: "100%" }}
+        />
       ),
     },
     {
@@ -120,9 +172,24 @@ export default function TagsPage() {
 
   return (
     <>
-      <ScreenHeader title="Tags" />
+      <ScreenHeader
+        title="Tags"
+        actions={
+          dirty && (
+            <>
+              <Button className="studio-discard" disabled={savingFilters} onClick={() => showFilters(saved)}>
+                Discard
+              </Button>
+              <Button className="studio-save" loading={savingFilters} onClick={saveFilters}>
+                Save
+              </Button>
+            </>
+          )
+        }
+      />
       <ScreenBody>
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+        {!loading && !error && <ShopFilters rows={rows} tags={tags.map((t) => t.name)} onChange={setRows} />}
         <div className="studio-panel studio-tags">
           <div className="studio-toolbar">
             <Input allowClear placeholder="Search tags" aria-label="Search tags" value={search} onChange={(e) => setSearch(e.target.value)} style={{ maxWidth: 320 }} />

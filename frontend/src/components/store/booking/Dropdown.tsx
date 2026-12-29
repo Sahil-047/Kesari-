@@ -58,7 +58,11 @@ export default function Dropdown({
       }
       return;
     }
-    if (e.key === "Escape") return close();
+    if (e.key === "Escape") {
+      // Closes the list only, not a panel it stands in.
+      e.preventDefault();
+      return close();
+    }
     const rows = [...(list.current?.children ?? [])] as HTMLElement[];
     const at = rows.indexOf(document.activeElement as HTMLElement);
     const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 }[e.key];

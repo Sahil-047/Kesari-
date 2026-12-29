@@ -7,6 +7,7 @@ import TermModel from "../../model/term.model.js";
 import { COLLECTION_MENUS, TermKindEnum } from "../../util/enum/catalogue.enum.js";
 import { AvailabilityEnum, ProductStatusEnum } from "../../util/enum/product.enum.js";
 import type { IMediaRef } from "../../util/interface/catalogue.interface.js";
+import ShopFilterUseCase from "../product/shopFilterUseCase.js";
 
 type Id = Types.ObjectId | string | undefined | null;
 const key = (id: Id) => (id ? String(id) : "");
@@ -25,13 +26,16 @@ const media = (m?: IMediaRef | null) =>
  */
 class StorefrontUseCase {
   async catalogue() {
-    const [categories, terms, collections, products, library] = await Promise.all([
+    const [categories, terms, collections, products, library, { filters }] = await Promise.all([
       CategoryModel.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean().exec(),
       TermModel.find().sort({ sortOrder: 1, name: 1 }).lean().exec(),
       CollectionModel.find({ isActive: true }).sort({ sortOrder: 1 }).lean().exec(),
       ProductModel.find({ status: ProductStatusEnum.ACTIVE }).sort({ sortOrder: 1, createdAt: -1 }).lean().exec(),
       MediaModel.collection.find({ kind: { $in: ["image", "video"] } }, { projection: { key: 1, url: 1, sourcePath: 1 } }).sort({ createdAt: 1 }).toArray(),
+      ShopFilterUseCase.get(),
     ]);
+    // Tags are the house's own notes: only those chosen as filters leave the Studio.
+    const filterable = new Set(filters.flatMap((f) => f.tags));
 
     /**
      * Camera frame → library URL ("dsc06377" → S3 copy). The storefront shows a
@@ -64,6 +68,7 @@ class StorefrontUseCase {
 
     return {
       frames,
+      filters: filters.map(({ name, tags }) => ({ name, tags })),
       categories: visible.map((c) => ({
         slug: c.slug,
         name: c.name,
@@ -117,6 +122,7 @@ class StorefrontUseCase {
           crafts: termSlugs(p.crafts),
           occasions: termSlugs(p.occasions),
           fabrics: termSlugs(p.fabrics),
+          filterTags: (p.tags ?? []).filter((t) => filterable.has(t)),
           colour: termById.get(key(p.colour))?.slug ?? null,
           collection: firstCollection.get(key(p._id)) ?? null,
           priceOptions: p.priceOptions ?? [],

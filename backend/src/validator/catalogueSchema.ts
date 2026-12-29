@@ -232,6 +232,25 @@ export const renameProductTagSchema = yup.object({
 
 export const deleteProductTagSchema = yup.object({ tag: productTag().required("Choose a tag") });
 
+/** The shop's filters: each a heading with product tags under it. A tag belongs to one heading only. */
+export const shopFiltersSchema = yup.object({
+  filters: yup
+    .array(
+      yup.object({
+        name: yup.string().trim().max(40, "Filter names must be 40 characters or fewer").required("Give each filter a name"),
+        tags: productTags().max(100, "A filter can have up to 100 tags").required(),
+      }),
+    )
+    .max(20, "The shop can have up to 20 filters")
+    .test("names", "Two filters have the same name", (list) => !list || new Set(list.map((f) => f.name?.toLowerCase())).size === list.length)
+    .test("tags", "A tag can only be in one filter", (list) => {
+      const tags = (list ?? []).flatMap((f) => f.tags ?? []);
+      return new Set(tags).size === tags.length;
+    })
+    .required(),
+});
+
+export type ShopFiltersInput = yup.InferType<typeof shopFiltersSchema>;
 export type ListProductsQuery = yup.InferType<typeof listProductsSchema>;
 export type ProductInput = yup.InferType<typeof productSchemas.update>;
 export type BulkStatusInput = yup.InferType<typeof bulkStatusSchema>;

@@ -2,83 +2,34 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "@/context/StoreContext";
 import { useCatalogue } from "@/context/CatalogueContext";
-import {
-  garmentLabel,
-  STATUS_LABEL,
-  LISTING_PAGE as PAGE,
-  type Piece,
-  type ShopLink,
-} from "@/lib/store/catalogue";
+import { LISTING_PAGE as PAGE, STATUS_LABEL, tagLabel, type Piece, type ShopLink } from "@/lib/store/catalogue";
+import Dropdown from "./booking/Dropdown";
+import PriceRange, { priceScale, type Range } from "./PriceRange";
 import ShopGrid from "./ShopGrid";
-import { CloseIcon, FilterIcon } from "./icons";
+import { CheckIcon, CloseIcon, FilterIcon } from "./icons";
 
-type Facet = "category" | "garment" | "occasion" | "colour" | "fabric" | "craft" | "availability" | "price";
-type Selected = Record<Facet, string[]>;
-type Sort = "featured" | "new" | "price-asc" | "price-desc";
-
-const EMPTY: Selected = {
-  category: [],
-  garment: [],
-  occasion: [],
-  colour: [],
-  fabric: [],
-  craft: [],
-  availability: [],
-  price: [],
+/** What pieces can be narrowed by: a heading of tags from the Studio, the category, or something a link asked for. */
+type Facet = {
+  id: string;
+  title: string;
+  /** What a piece answers to it. */
+  of: (p: Piece) => string[];
+  label: (value: string) => string;
+  /** Its answers in the order set in the Studio; without them it is not in the panel. */
+  options?: string[];
 };
+type Selected = Record<string, string[]>;
 
-const PRICE_BANDS = [
-  { id: "under-40", min: 0, max: 40000 },
-  { id: "40-100", min: 40000, max: 100000 },
-  { id: "over-100", min: 100000, max: Infinity },
-];
+const SORTS = ["Featured", "New arrivals", "Price, low to high", "Price, high to low"] as const;
+type Sort = (typeof SORTS)[number];
 
-const SORTS: { value: Sort; label: string }[] = [
-  { value: "featured", label: "Featured" },
-  { value: "new", label: "New arrivals" },
-  { value: "price-asc", label: "Price, low to high" },
-  { value: "price-desc", label: "Price, high to low" },
-];
+/** Addresses can carry one of these (?availability=ready); it can then be taken off in the panel. */
+const LINKED = ["availability", "occasion", "colour", "fabric", "craft"] as const;
 
-function valuesOf(p: Piece, facet: Facet): string[] {
-  switch (facet) {
-    case "category":
-      return [p.category];
-    case "garment":
-      return p.garmentType ? [p.garmentType] : [];
-    case "occasion":
-      return p.occasions;
-    case "colour":
-      return p.colour ? [p.colour] : [];
-    case "fabric":
-      return p.fabrics;
-    case "craft":
-      return p.crafts;
-    case "availability":
-      return p.status ? [p.status] : [];
-    case "price":
-      return PRICE_BANDS.filter((b) => p.price > 0 && p.price >= b.min && p.price < b.max).map((b) => b.id);
-  }
-}
-
-function initialFrom(params: URLSearchParams): Selected {
-  const s: Selected = structuredClone(EMPTY);
-  const map: [string, Facet][] = [
-    ["availability", "availability"],
-    ["occasion", "occasion"],
-    ["colour", "colour"],
-    ["fabric", "fabric"],
-    ["craft", "craft"],
-  ];
-  for (const [key, facet] of map) {
-    const v = params.get(key);
-    if (v) s[facet] = [v];
-  }
-  return s;
-}
+const same = (v: string) => v;
 
 /** Reads ?q / ?availability / ?occasion once on mount (rendered inside Suspense). */
 export default function CategoryListing(props: {
@@ -108,36 +59,34 @@ function Listing({
   params: URLSearchParams;
 }) {
   const { price } = useStore();
-  const { categories: CATEGORIES, crafts: CRAFTS } = useCatalogue();
+  const { categories, crafts, filters } = useCatalogue();
   const query = (params.get("q") ?? "").trim().toLowerCase();
-  const [selected, setSelected] = useState<Selected>(() => initialFrom(params));
-  const [sort, setSort] = useState<Sort>("featured");
+  const [selected, setSelected] = useState<Selected>(() =>
+    Object.fromEntries(LINKED.flatMap((id) => (params.get(id) ? [[id, [params.get(id)!]]] : []))),
+  );
+  const [range, setRange] = useState<Range | null>(null);
+  const [sort, setSort] = useState<Sort>("Featured");
   const [shown, setShown] = useState(PAGE);
   const [panel, setPanel] = useState(false);
 
-  const labels = useMemo(() => {
-    const priceLabel: Record<string, string> = {
-      "under-40": `Under ${price(40000)}`,
-      "40-100": `${price(40000)} – ${price(100000)}`,
-      "over-100": `Over ${price(100000)}`,
-    };
-    return {
-      category: (v: string) => CATEGORIES.find((c) => c.slug === v)?.label ?? v,
-      garment: garmentLabel,
-      occasion: (v: string) => v,
-      colour: (v: string) => v,
-      fabric: (v: string) => v,
-      craft: (v: string) => CRAFTS.find((c) => c.slug === v)?.name ?? v,
-      availability: (v: string) => STATUS_LABEL[v as keyof typeof STATUS_LABEL] ?? v,
-      price: (v: string) => priceLabel[v] ?? v,
-    } satisfies Record<Facet, (v: string) => string>;
-  }, [price, CATEGORIES, CRAFTS]);
+  const facets = useMemo<Facet[]>(
+    () => [
+      { id: "category", title: "Category", of: (p) => [p.category], label: (v) => categories.find((c) => c.slug === v)?.label ?? v },
+      ...filters.map((f) => ({ id: `tag:${f.name}`, title: f.name, of: (p: Piece) => p.tags, label: tagLabel, options: f.tags })),
+      { id: "availability", title: "Availability", of: (p) => (p.status ? [p.status] : []), label: (v) => STATUS_LABEL[v as keyof typeof STATUS_LABEL] ?? v },
+      { id: "occasion", title: "Occasion", of: (p) => p.occasions, label: same },
+      { id: "colour", title: "Colour", of: (p) => (p.colour ? [p.colour] : []), label: same },
+      { id: "fabric", title: "Fabric", of: (p) => p.fabrics, label: same },
+      { id: "craft", title: "Craft", of: (p) => p.crafts, label: (v) => crafts.find((c) => c.slug === v)?.name ?? v },
+    ],
+    [categories, crafts, filters],
+  );
 
   const base = useMemo(
     () =>
       query
         ? pieces.filter((p) =>
-            [p.name, p.category, p.garmentType, p.colour ?? "", ...p.fabrics, ...p.occasions]
+            [p.name, p.category, p.garmentType, p.colour ?? "", ...p.fabrics, ...p.occasions, ...p.tags]
               .join(" ")
               .toLowerCase()
               .replace(/-/g, " ")
@@ -146,73 +95,66 @@ function Listing({
         : pieces,
     [pieces, query],
   );
+  const scale = useMemo(() => priceScale(base.map((p) => p.price).filter((n) => n > 0)), [base]);
 
   // From an empty list, "See all pieces" opens the row's own "All" (womenswear stays womenswear), or the shop if that is this page.
   const all = nav?.[0];
   const wider = all && (!all.current || params.size) ? all.href : "/shop";
 
-  // Categories sit in the bar itself, unless the bar already holds links.
-  const tabs = !lockCategory && !nav?.length;
-  const facets: { id: Facet; title: string }[] = [
-    ...(lockCategory || tabs ? [] : [{ id: "category" as Facet, title: "Category" }]),
-    { id: "garment", title: "Garment type" },
-    { id: "price", title: "Price" },
-    { id: "occasion", title: "Occasion" },
-    { id: "colour", title: "Colour" },
-    { id: "fabric", title: "Fabric" },
-    { id: "craft", title: "Craft" },
-    { id: "availability", title: "Availability" },
-  ];
-
-  const options = (facet: Facet) => {
-    const counts = new Map<string, number>();
-    for (const p of base) for (const v of valuesOf(p, facet)) counts.set(v, (counts.get(v) ?? 0) + 1);
-    const order = facet === "price" ? PRICE_BANDS.map((b) => b.id) : [...counts.keys()].sort();
-    return order.filter((v) => counts.has(v)).map((v) => ({ value: v, count: counts.get(v)! }));
-  };
-
-  const results = useMemo(() => {
-    const list = base.filter((p) =>
-      (Object.keys(selected) as Facet[]).every(
-        (f) => selected[f].length === 0 || valuesOf(p, f).some((v) => selected[f].includes(v)),
-      ),
+  /** The pieces left by everything chosen, except in one facet. Pieces priced on request leave with any price. */
+  const left = (except?: string) =>
+    base.filter(
+      (p) =>
+        (!range || (p.price >= range[0] && p.price <= range[1])) &&
+        facets.every((f) => f.id === except || !selected[f.id]?.length || f.of(p).some((v) => selected[f.id].includes(v))),
     );
-    const sorted = [...list];
-    // Pieces priced on request come last either way.
-    if (sort === "price-asc") sorted.sort((a, b) => (a.price || Infinity) - (b.price || Infinity) || 0);
-    if (sort === "price-desc") sorted.sort((a, b) => b.price - a.price);
-    if (sort === "new") sorted.sort((a, b) => Number(b.isNew) - Number(a.isNew));
-    return sorted;
-  }, [base, selected, sort]);
+  const results = left();
+  // Pieces priced on request come last either way.
+  if (sort === "Price, low to high") results.sort((a, b) => (a.price || Infinity) - (b.price || Infinity) || 0);
+  if (sort === "Price, high to low") results.sort((a, b) => b.price - a.price);
+  if (sort === "New arrivals") results.sort((a, b) => Number(b.isNew) - Number(a.isNew));
+  // The slider answers at once; the photos behind it follow.
+  const grid = useDeferredValue(results);
 
-  const activeCount = Object.values(selected).reduce((n, v) => n + v.length, 0);
-
-  const toggle = (facet: Facet, value: string) => {
+  const toggle = (facet: string, value: string) => {
     setShown(PAGE);
-    setSelected((prev) => ({
-      ...prev,
-      [facet]: prev[facet].includes(value) ? prev[facet].filter((v) => v !== value) : [...prev[facet], value],
-    }));
+    setSelected((prev) => {
+      const now = prev[facet] ?? [];
+      return { ...prev, [facet]: now.includes(value) ? now.filter((v) => v !== value) : [...now, value] };
+    });
+  };
+  const slide = (next: Range) => {
+    setShown(PAGE);
+    // Back at both ends, the price narrows nothing.
+    setRange(scale && (next[0] > scale.min || next[1] < scale.max) ? next : null);
   };
   const clear = () => {
     setShown(PAGE);
-    setSelected(structuredClone(EMPTY));
+    setSelected({});
+    setRange(null);
   };
-
   const pick = (category: string | null) => {
     setShown(PAGE);
     setSelected((prev) => ({ ...prev, category: category ? [category] : [] }));
   };
 
-  // A filter with a single answer narrows nothing, so it is left out (unless a link switched it on).
-  const groups = facets
-    .map((f) => ({ ...f, opts: options(f.id) }))
-    .filter((f) => f.opts.length > 1 || selected[f.id].length > 0);
-  // A value that came from a link stays visible even when no piece has it.
-  for (const g of groups)
-    for (const v of selected[g.id]) if (!g.opts.some((o) => o.value === v)) g.opts.push({ value: v, count: 0 });
-  const panelCount = activeCount - (tabs ? selected.category.length : 0);
-  const categories = tabs ? options("category") : [];
+  // Categories sit in the bar itself, unless the bar already holds links.
+  const tabs = !lockCategory && !nav?.length ? [...new Set(base.map((p) => p.category))].sort() : [];
+  const chosen = facets.reduce((n, f) => n + (f.id === "category" ? 0 : (selected[f.id]?.length ?? 0)), range ? 1 : 0);
+  const narrowed = chosen > 0 || Boolean(selected.category?.length);
+  // What a link asked for has no place among the tags, so it is named on its own.
+  const linked = facets.flatMap((f) => (f.options || f.id === "category" ? [] : (selected[f.id] ?? []).map((v) => ({ id: f.id, value: v, label: f.label(v) }))));
+
+  /** The headings of tags for these pieces; one that every piece answers alike narrows nothing and is left out. */
+  const groups = facets.flatMap((f) => {
+    if (!f.options) return [];
+    const open = left(f.id);
+    const options = f.options
+      .filter((v) => base.some((p) => f.of(p).includes(v)))
+      .map((v) => ({ value: v, label: f.label(v), count: open.filter((p) => f.of(p).includes(v)).length, on: Boolean(selected[f.id]?.includes(v)) }));
+    const narrows = options.some((o) => o.on || base.some((p) => !f.of(p).includes(o.value)));
+    return narrows ? [{ ...f, options }] : [];
+  });
 
   return (
     <>
@@ -225,14 +167,14 @@ function Listing({
               {l.label}
             </Link>
           ))}
-          {categories.length > 1 ? (
+          {tabs.length > 1 ? (
             <>
-              <Tab active={!selected.category.length} onClick={() => pick(null)}>
+              <Tab active={!selected.category?.length} onClick={() => pick(null)}>
                 All
               </Tab>
-              {categories.map((c) => (
-                <Tab key={c.value} active={selected.category.includes(c.value)} onClick={() => pick(c.value)}>
-                  {labels.category(c.value)}
+              {tabs.map((c) => (
+                <Tab key={c} active={Boolean(selected.category?.includes(c))} onClick={() => pick(c)}>
+                  {facets[0].label(c)}
                 </Tab>
               ))}
             </>
@@ -245,15 +187,22 @@ function Listing({
             {results.length} {results.length === 1 ? "piece" : "pieces"}
           </p>
           {query ? <p className="text-ink-muted max-lg:sr-only">“{params.get("q")}”</p> : null}
-          {activeCount ? (
+          {narrowed ? (
             <button type="button" onClick={clear} className={`${TAB} text-ink-muted max-lg:hidden`}>
               Clear
             </button>
           ) : null}
-          {base.length > 1 || activeCount ? (
-            <button type="button" onClick={() => setPanel(true)} aria-haspopup="dialog" aria-label={`Filter and sort${panelCount ? `, ${panelCount} on` : ""}`} title="Filter and sort" className={`${TAB} min-w-11 justify-center gap-1.5 text-ink`}>
-              <FilterIcon className="h-6 w-6" />
-              {panelCount || null}
+          {base.length > 1 || narrowed ? (
+            <button type="button" onClick={() => setPanel(true)} aria-haspopup="dialog" aria-label={`Filter and sort${chosen ? `, ${chosen} on` : ""}`} className={`${TAB} min-w-11 justify-center gap-2 text-ink`}>
+              <span className="max-lg:hidden">Filter</span>
+              <span className="relative">
+                <FilterIcon className="h-6 w-6" />
+                {chosen ? (
+                  <span className="absolute -right-2 -top-1.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-burgundy px-1 text-[0.6875rem] font-semibold leading-none tabular-nums text-ivory">
+                    {chosen}
+                  </span>
+                ) : null}
+              </span>
             </button>
           ) : null}
         </div>
@@ -261,7 +210,7 @@ function Listing({
 
       {results.length ? (
         <>
-          <ShopGrid pieces={results.slice(0, shown)} />
+          <ShopGrid pieces={grid.slice(0, shown)} />
           {shown < results.length ? (
             <div className="mt-16 text-center">
               <button type="button" onClick={() => setShown((n) => n + PAGE)} className={SOLID}>
@@ -273,7 +222,7 @@ function Listing({
       ) : (
         <div className="px-4 py-16 lg:px-5 lg:py-24">
           <p className="text-h4 font-medium leading-tight tracking-[-0.02em] text-burgundy">Nothing matches just yet.</p>
-          {activeCount ? (
+          {narrowed ? (
             <button type="button" onClick={clear} className={`${SOLID} mt-6`}>
               Clear filters
             </button>
@@ -286,22 +235,37 @@ function Listing({
       )}
 
       {panel ? (
-        <FilterPanel onClose={() => setPanel(false)} count={results.length} onClear={clear} activeCount={activeCount}>
-          <Group title="Sort">
-            {SORTS.map((o) => (
-              <Choice key={o.value} active={sort === o.value} onClick={() => setSort(o.value)}>
-                {o.label}
-              </Choice>
-            ))}
-          </Group>
-          {groups.map((g) => (
-            <Group key={g.id} title={g.title}>
-              {g.opts.map((o) => (
-                <Choice key={o.value} active={selected[g.id].includes(o.value)} onClick={() => toggle(g.id, o.value)}>
-                  {labels[g.id](o.value)}
-                </Choice>
+        <FilterPanel onClose={() => setPanel(false)} count={results.length} onClear={chosen ? clear : undefined}>
+          {linked.length ? (
+            <ul className="mb-7 flex flex-wrap gap-1.5">
+              {linked.map((c) => (
+                <li key={c.id + c.value}>
+                  <button type="button" onClick={() => toggle(c.id, c.value)} aria-label={`Remove ${c.label}`} className="inline-flex min-h-9 items-center gap-2 bg-burgundy pl-3 pr-2 text-ui text-ivory transition-colors duration-300 hover:bg-rose">
+                    {c.label}
+                    <CloseIcon className="h-4 w-4" />
+                  </button>
+                </li>
               ))}
-            </Group>
+            </ul>
+          ) : null}
+          <div className="mb-8">
+            <Dropdown
+              label="Sort by"
+              labelClass={HEADING}
+              fieldClass="min-h-12 w-full bg-champagne/45 px-4 text-body transition-colors duration-300 hover:bg-champagne/70"
+              options={[...SORTS]}
+              value={sort}
+              onChange={(v) => setSort(v as Sort)}
+            />
+          </div>
+          {scale ? (
+            <div role="group" aria-label="Price" className="mb-7">
+              <p className={HEADING}>Price</p>
+              <PriceRange {...scale} value={range ?? [scale.min, scale.max]} onChange={slide} format={price} />
+            </div>
+          ) : null}
+          {groups.map((g) => (
+            <Group key={g.id} title={g.title} options={g.options} onToggle={(v) => toggle(g.id, v)} />
           ))}
         </FilterPanel>
       ) : null}
@@ -310,12 +274,12 @@ function Listing({
 }
 
 const BAR =
-  "mb-2 grid min-h-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 bg-ivory px-4 text-ui lg:px-5 lg:py-1.5";
+  "mb-2 grid min-h-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 bg-ivory px-4 text-ui lg:gap-x-10 lg:px-5 lg:py-1.5";
 
 /** The title, above the filters: it scrolls away under the header while they stay. */
 function BarTitle({ children }: { children: string }) {
   return (
-    <h1 className="flex min-h-20 items-end justify-center px-4 pt-3 text-center text-title font-medium leading-[1.1] tracking-[-0.02em] text-burgundy">
+    <h1 className="flex min-h-20 items-end justify-center px-4 pb-[0.14em] pt-2 text-center text-title font-medium leading-[1.1] tracking-[-0.02em] text-burgundy">
       {children}
     </h1>
   );
@@ -345,73 +309,84 @@ function Tab({ active, onClick, children }: { active: boolean; onClick: () => vo
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+const HEADING = "mb-2.5 block text-lead font-medium leading-tight text-burgundy";
+/** Tags of one heading shown before "Show all". */
+const FEW = 10;
+
+type Option = { value: string; label: string; count: number; on: boolean };
+
+function Group({ title, options, onToggle }: { title: string; options: Option[]; onToggle: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const list = open || options.length <= FEW + 1 ? options : options.filter((o, i) => i < FEW || o.on);
   return (
-    <fieldset className="mb-9">
-      <legend className="mb-3 text-ui text-ink-muted">{title}</legend>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
+    <fieldset className="mb-7 min-w-0">
+      <legend className={HEADING}>{title}</legend>
+      <div className="grid grid-cols-2 gap-x-5">
+        {list.map((o) => {
+          const none = !o.count && !o.on;
+          return (
+            <label key={o.value} className={`flex min-h-11 items-center gap-3 py-1.5 text-body leading-snug transition-colors duration-300 ${none ? "text-ink-muted/55" : "cursor-pointer hover:text-burgundy"}`}>
+              <input type="checkbox" checked={o.on} disabled={none} onChange={() => onToggle(o.value)} className="peer sr-only" />
+              <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center bg-champagne/70 text-transparent transition-colors duration-200 peer-checked:bg-burgundy peer-checked:text-ivory peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-burgundy">
+                <CheckIcon />
+              </span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {o.label} <span className="text-ui tabular-nums text-ink-muted">{o.count}</span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {list.length < options.length ? (
+        <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center text-ui text-burgundy underline underline-offset-4 transition-colors duration-300 hover:text-rose">
+          Show all {options.length}
+        </button>
+      ) : null}
     </fieldset>
   );
 }
 
-function Choice({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={`min-h-11 px-4 text-ui transition-colors duration-300 ${
-        active ? "bg-burgundy text-ivory" : "bg-champagne/45 text-ink hover:bg-champagne"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
 /** Filters and sorting: a side panel on desktop, a bottom sheet on a phone. */
-function FilterPanel({
-  children,
-  onClose,
-  onClear,
-  count,
-  activeCount,
-}: {
-  children: React.ReactNode;
-  onClose: () => void;
-  onClear: () => void;
-  count: number;
-  activeCount: number;
-}) {
+function FilterPanel({ children, onClose, onClear, count }: { children: React.ReactNode; onClose: () => void; onClear?: () => void; count: number }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Stays on the page while it slides away.
+  const [closing, setClosing] = useState(false);
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
   }, []);
+  const close = () => setClosing(true);
 
   return (
     <dialog
       ref={ref}
       onClose={onClose}
-      onClick={(e) => e.target === ref.current && onClose()}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => e.target === ref.current && close()}
+      onAnimationEnd={(e) => closing && e.target === ref.current && onClose()}
+      data-closing={closing || undefined}
       aria-label="Filter and sort"
-      className="shop-panel m-0 ml-auto mt-auto max-h-[85svh] w-full max-w-none bg-ivory p-0 text-ink backdrop:bg-ink/40 lg:h-dvh lg:max-h-none lg:w-[27rem]"
+      className="shop-panel m-0 ml-auto mt-auto max-h-[85svh] w-full max-w-none bg-ivory p-0 text-ink backdrop:bg-ink/40 lg:h-dvh lg:max-h-none lg:w-[28rem]"
     >
       <div className="flex max-h-[85svh] flex-col lg:h-full lg:max-h-none">
-        <div className="flex items-center justify-between pb-6 pl-5 pr-3 pt-4 lg:pl-7 lg:pr-5 lg:pt-6">
+        <div className="flex items-center justify-between pb-5 pl-5 pr-3 pt-4 lg:pl-8 lg:pr-6 lg:pt-6">
           <p className="text-h4 font-medium tracking-[-0.02em] text-burgundy">Filter and sort</p>
-          <button type="button" onClick={onClose} className="grid h-11 w-11 place-items-center hover:text-rose" aria-label="Close filters">
+          <button type="button" onClick={close} className="grid h-11 w-11 place-items-center hover:text-rose" aria-label="Close filters">
             <CloseIcon />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 lg:px-7">{children}</div>
-        <div className="flex gap-1.5 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 lg:px-7 lg:pb-7">
-          {activeCount ? (
+        {/* Tall enough for the open list of sorts. */}
+        <div className="min-h-[21rem] flex-1 overflow-y-auto overscroll-contain px-5 lg:px-8">{children}</div>
+        <div className="flex gap-1.5 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 lg:px-8 lg:pb-8">
+          {onClear ? (
             <button type="button" onClick={onClear} className="action min-h-12 flex-1 bg-champagne/45 text-ui transition-colors duration-300 hover:bg-champagne">
-              Clear
+              Clear all
             </button>
           ) : null}
-          <button type="button" onClick={onClose} className={`${SOLID} flex-[2]`}>
+          <button type="button" onClick={close} className={`${SOLID} flex-[2]`}>
             Show {count} {count === 1 ? "piece" : "pieces"}
           </button>
         </div>

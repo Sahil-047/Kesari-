@@ -56,6 +56,12 @@ export const CloseIcon = ({ className = "h-5 w-5" }: P) => (
   </svg>
 );
 
+export const CheckIcon = ({ className = "h-4 w-4" }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base} strokeWidth={2}>
+    <path d="m5.5 12.5 4.2 4.2 8.8-9.4" />
+  </svg>
+);
+
 export const ChevronIcon = ({ className = "h-4 w-4" }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}>
     <path d="m9 6 6 6-6 6" />

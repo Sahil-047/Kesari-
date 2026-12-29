@@ -11,7 +11,7 @@ function matches(pieces: Piece[], q: string) {
   const query = q.trim().toLowerCase();
   if (!query) return [];
   return pieces.filter((p) =>
-    [p.name, p.category, p.garmentType, p.colour ?? "", ...p.fabrics, ...p.occasions]
+    [p.name, p.category, p.garmentType, p.colour ?? "", ...p.fabrics, ...p.occasions, ...p.tags]
       .join(" ")
       .toLowerCase()
       .replace(/-/g, " ")

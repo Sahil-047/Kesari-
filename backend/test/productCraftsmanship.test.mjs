@@ -16,6 +16,7 @@ const [
   { default: CollectionModel },
   { default: MediaModel },
   { default: TermModel },
+  { default: ShopFiltersModel },
 ] = await Promise.all([
   import("../dist/validator/catalogueSchema.js"),
   import("../dist/model/product.model.js"),
@@ -25,6 +26,7 @@ const [
   import("../dist/model/collection.model.js"),
   import("../dist/model/media.model.js"),
   import("../dist/model/term.model.js"),
+  import("../dist/model/shopFilters.model.js"),
 ]);
 
 const product = { name: "Sample dress", slug: "sample-dress", category: "000000000000000000000001", priceInr: 100 };
@@ -65,6 +67,7 @@ test("the public catalogue preserves formatting and handles products created bef
   t.mock.method(CategoryModel, "find", find([{ _id: product.category, name: "Dresses", slug: "dresses" }]));
   t.mock.method(CollectionModel, "find", find([]));
   t.mock.method(TermModel, "find", find([]));
+  t.mock.method(ShopFiltersModel, "findById", () => ({ lean: () => ({ exec: async () => null }) }));
   t.mock.method(MediaModel.collection, "find", () => ({ sort: () => ({ toArray: async () => [] }) }));
   t.mock.method(ProductModel, "find", find([
     { ...product, _id: "formatted", craftsmanship },

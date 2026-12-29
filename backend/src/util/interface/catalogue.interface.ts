@@ -57,6 +57,19 @@ export interface ITerm extends Document {
   updatedAt: Date;
 }
 
+/** One heading of the shop's filters, with the product tags offered under it. */
+export interface IShopFilter {
+  name: string;
+  tags: string[];
+}
+
+export interface IShopFilters {
+  _id: string;
+  filters: IShopFilter[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface ILook {
   image: IMediaRef;
   product?: Types.ObjectId;

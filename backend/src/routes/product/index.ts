@@ -10,6 +10,7 @@ import ProductModel from "../../model/product.model.js";
 import TermModel from "../../model/term.model.js";
 import CategoryUseCase from "../../usecase/category/categoryUseCase.js";
 import ProductUseCase from "../../usecase/product/productUseCase.js";
+import ShopFilterUseCase from "../../usecase/product/shopFilterUseCase.js";
 import StorefrontUseCase from "../../usecase/storefront/storefrontUseCase.js";
 import { CacheTag } from "../../util/enum/catalogue.enum.js";
 import { PayloadType } from "../../util/enum/common.enum.js";
@@ -29,6 +30,7 @@ import {
   listProductsSchema,
   productTagSuggestionsSchema,
   productSchemas,
+  shopFiltersSchema,
   termKindQuery,
   termSchemas,
   type BulkProductTagsInput,
@@ -39,6 +41,7 @@ import {
   type ListProductsQuery,
   type ProductInput,
   type ProductTagSuggestionsQuery,
+  type ShopFiltersInput,
 } from "../../validator/catalogueSchema.js";
 import { idParams } from "../../validator/commonSchema.js";
 
@@ -175,6 +178,17 @@ router.post(
   ...can(PermissionEnum.EDIT),
   validateRequest({ schema: deleteProductTagSchema }),
   wrap(async (req, res) => sendSuccess(res, await ProductUseCase.deleteTag(bodyOf<DeleteProductTagInput>(req)))),
+);
+router.get(
+  "/admin/products/filters",
+  ...can(PermissionEnum.VIEW),
+  wrap(async (_req, res) => sendSuccess(res, await ShopFilterUseCase.get())),
+);
+router.put(
+  "/admin/products/filters",
+  ...can(PermissionEnum.EDIT),
+  validateRequest({ schema: shopFiltersSchema }),
+  wrap(async (req, res) => sendSuccess(res, await ShopFilterUseCase.save(bodyOf<ShopFiltersInput>(req), baseVersionOf(req)))),
 );
 router.post(
   "/admin/products/bulk-tags",

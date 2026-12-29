@@ -2,6 +2,7 @@ import { trusted, type FilterQuery } from "mongoose";
 import { revalidateStorefront } from "../../lib/storefront/revalidate.js";
 import CategoryModel from "../../model/category.model.js";
 import CategoryUseCase from "../category/categoryUseCase.js";
+import ShopFilterUseCase from "./shopFilterUseCase.js";
 import CollectionModel from "../../model/collection.model.js";
 import ProductModel from "../../model/product.model.js";
 import { CacheTag } from "../../util/enum/catalogue.enum.js";
@@ -117,11 +118,13 @@ class ProductUseCase {
     const result = await ProductModel.updateMany({ tags: from }, [
       { $set: { tags: { $concatArrays: [keep, { $literal: [to] }] } } },
     ]).exec();
+    await ShopFilterUseCase.renameTag(from, to);
     return { updated: result.modifiedCount };
   }
 
   async deleteTag({ tag }: DeleteProductTagInput) {
     const result = await ProductModel.updateMany({ tags: tag }, { $pull: { tags: tag } }).exec();
+    await ShopFilterUseCase.removeTag(tag);
     return { updated: result.modifiedCount };
   }
 
@@ -189,6 +192,8 @@ class ProductUseCase {
 
     const matched = await ProductModel.countDocuments(selected).exec();
     const result = await ProductModel.updateMany({ ...selected, tags: membership }, update).exec();
+    // Tags chosen as filters are on the website.
+    if (result.modifiedCount) revalidateStorefront(CacheTag.CATALOGUE);
     return { requested: uniqueIds.length, matched, changed: result.modifiedCount };
   }
 

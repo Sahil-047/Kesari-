@@ -620,12 +620,111 @@ header.nav-type .container-x {
 .shop-panel {
   animation: slide-up 400ms var(--ease) both;
 }
+.shop-panel[data-closing] {
+  animation: slide-down 240ms ease-in both;
+}
+.shop-panel::backdrop {
+  animation: fade-in 300ms var(--ease) both;
+}
+.shop-panel[data-closing]::backdrop {
+  animation: fade-away 240ms ease-in both;
+}
+/* The page behind an open panel stays where it is. */
+html:has(.shop-panel[open]) {
+  overflow: hidden;
+}
+
+/* A slider with two handles: two range inputs over one line, of which only the handles take the pointer. */
+.price-range {
+  --knob: 1.25rem;
+  --reach: 0.625rem; /* around the knob, so a finger finds it */
+  position: relative;
+  height: 2.75rem;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.price-range::before,
+.price-range::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% - 1px);
+  height: 2px;
+  background: var(--champagne);
+  pointer-events: none;
+}
+.price-range::after {
+  inset-inline: calc(var(--knob) / 2 + (100% - var(--knob)) * var(--low)) calc(var(--knob) / 2 + (100% - var(--knob)) * (1 - var(--high)));
+  background: var(--burgundy);
+}
+.price-range input {
+  position: absolute;
+  inset: 0 calc(-1 * var(--reach));
+  width: calc(100% + 2 * var(--reach));
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  outline: none;
+  pointer-events: none;
+}
+.price-range input::-webkit-slider-runnable-track {
+  background: none;
+}
+.price-range input::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: content-box;
+  width: var(--knob);
+  height: var(--knob);
+  border: var(--reach) solid transparent;
+  border-radius: 50%;
+  background: var(--burgundy) padding-box;
+  cursor: grab;
+  pointer-events: auto;
+}
+.price-range input::-moz-range-thumb {
+  box-sizing: content-box;
+  width: var(--knob);
+  height: var(--knob);
+  border: var(--reach) solid transparent;
+  border-radius: 50%;
+  background: var(--burgundy) padding-box;
+  cursor: grab;
+  pointer-events: auto;
+}
+.price-range input:active::-webkit-slider-thumb {
+  cursor: grabbing;
+}
+.price-range input:focus-visible::-webkit-slider-thumb {
+  background: radial-gradient(circle, var(--ivory) 3px, var(--burgundy) 3.5px) padding-box;
+}
+.price-range input:focus-visible::-moz-range-thumb {
+  background: radial-gradient(circle, var(--ivory) 3px, var(--burgundy) 3.5px) padding-box;
+}
 @media (min-width: 1024px) {
   header.nav-type {
     --gutter: 1.25rem;
   }
   .shop-panel {
     animation-name: slide-in-right;
+  }
+  .shop-panel[data-closing] {
+    animation-name: slide-out-right;
+  }
+}
+@keyframes fade-away {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes slide-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes slide-out-right {
+  to {
+    transform: translateX(100%);
   }
 }
 @keyframes slide-in-right {
@@ -637,7 +736,8 @@ header.nav-type .container-x {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .shop-panel {
+  .shop-panel,
+  .shop-panel[data-closing] {
     animation-duration: 1ms;
   }
 }

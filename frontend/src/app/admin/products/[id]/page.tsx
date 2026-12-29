@@ -560,7 +560,7 @@ export default function ProductEditorPage() {
               <FormField label="Product code" htmlFor="pe-code">
                 <Input id="pe-code" value={v.code} placeholder="KES-018" onChange={(e) => set("code", e.target.value.toUpperCase())} />
               </FormField>
-              <FormField label="Tags" htmlFor="pe-tags" note="Internal tags for organizing and finding products in the CMS.">
+              <FormField label="Tags" htmlFor="pe-tags" note="Only tags chosen as website filters, under Tags, are shown to customers.">
                 <ProductTags mode="add" id="pe-tags" value={v.tags} onChange={(tags) => set("tags", tags)} disabled={saving} />
                 {tagsTooLong && <Typography.Text type="danger">Tags must be 40 characters or fewer.</Typography.Text>}
               </FormField>

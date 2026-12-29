@@ -64,6 +64,21 @@
  *     responses:
  *       200: { description: "data.updated is the number of products changed" }
  *
+ * /admin/products/filters:
+ *   get:
+ *     tags: [Studio]
+ *     summary: The shop's filters, each a heading with product tags
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: "data.filters is an array of { name, tags } in the order shown" }
+ *   put:
+ *     tags: [Studio]
+ *     summary: Save the shop's filters
+ *     description: Body is { filters }. Replaces the list. Only tags in it are sent to the website. Requires catalogue edit permission.
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: "The saved list" }
+ *
  * /admin/products/bulk-tags:
  *   post:
  *     tags: [Studio]

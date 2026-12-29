@@ -15,10 +15,10 @@ import { siteCss, siteSettings } from "@/lib/store/site";
  */
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const [cat, site] = await Promise.all([getCatalogue(), getPage("site")]);
-  const { categories, crafts, collections, occasions, pieces, frames } = cat;
+  const { filters, categories, crafts, collections, occasions, pieces, frames } = cat;
   const css = siteCss(site);
   return (
-    <CatalogueProvider data={{ categories, crafts, collections, occasions, pieces, frames }} site={siteSettings(site)}>
+    <CatalogueProvider data={{ filters, categories, crafts, collections, occasions, pieces, frames }} site={siteSettings(site)}>
       {/* Fonts, sizes and colours set in the Studio; every value in it is checked (lib/cms/design.ts). */}
       {css ? <style dangerouslySetInnerHTML={{ __html: css }} /> : null}
       <StoreProvider>

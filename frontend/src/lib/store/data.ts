@@ -21,7 +21,7 @@ async function fetchJson<T>(path: string): Promise<T | null> {
   }
 }
 
-const EMPTY_CATALOGUE: CatalogueData = { categories: [], crafts: [], collections: [], occasions: [], pieces: [], frames: {} };
+const EMPTY_CATALOGUE: CatalogueData = { filters: [], categories: [], crafts: [], collections: [], occasions: [], pieces: [], frames: {} };
 
 /**
  * Everything the storefront shows comes from the API. If it cannot be reached,
