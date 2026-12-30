@@ -310,11 +310,12 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
           "Please contact us through the official customer-care email address, phone number or WhatsApp details displayed on our website.",
           "Keep your order number ready so our team can assist you efficiently.",
         ],
+        link: { label: "Client Care", href: "/client-care" },
       },
       {
         id: 34,
         question: "Where can I find the detailed website policies?",
-        answer: ["The Policies section in the footer links to our garment care, shipping, returns, fitting and international customs policies."],
+        answer: ["Policies, under Client Care in the footer, has our garment care, shipping, returns, fitting and international customs policies."],
         link: { label: "View Website Policies", href: "/policies" },
       },
     ],
@@ -322,7 +323,6 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
 ];
 
 export const sizingGuidance = [
-  "Each product page carries an indicative size guide.",
   ...policy.measurements,
   ...policy.measurementGuidance,
 ];

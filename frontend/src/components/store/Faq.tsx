@@ -1,12 +1,11 @@
 import Link from "next/link";
+import ContactDetails from "@/components/store/ContactDetails";
 import Photo from "@/components/store/Photo";
 import { FAQ_CATEGORIES } from "@/lib/store/faq";
-import { whatsappLink, type SiteSettings } from "@/lib/store/site";
+import type { SiteSettings } from "@/lib/store/site";
 
 /** The questions page; the Studio shows it too, for the fonts of the help pages. */
 export default function Faq({ contact }: { contact: SiteSettings["contact"] }) {
-  const whatsapp = whatsappLink(contact.whatsapp, "Hello Kesari, I would like some assistance from the Client Care team.");
-
   return (
     <div data-page="help" className="container-x max-w-4xl pb-16 pt-8 lg:pb-24 lg:pt-10">
       <header className="mb-5 text-center lg:mb-6">
@@ -64,29 +63,8 @@ export default function Faq({ contact }: { contact: SiteSettings["contact"] }) {
       </section>
 
       <div className="mt-10 text-center lg:mt-12">
-        <p className="lede">Still need assistance?</p>
-        <Link
-          href={whatsapp ?? "/appointments"}
-          target={whatsapp ? "_blank" : undefined}
-          rel={whatsapp ? "noreferrer" : undefined}
-          className="inline-flex min-h-11 items-center text-body text-burgundy underline underline-offset-4 hover:text-rose"
-        >
-          Connect with our Client Care team
-        </Link>
-        {contact.email || contact.phone ? (
-          <div className="flex flex-wrap items-center justify-center gap-x-6 text-ink-muted">
-            {contact.email ? (
-              <a href={`mailto:${contact.email}`} className="inline-flex min-h-11 items-center break-all hover:text-rose">
-                {contact.email}
-              </a>
-            ) : null}
-            {contact.phone ? (
-              <a href={`tel:${contact.phone.replace(/[^+\d]/g, "")}`} className="inline-flex min-h-11 items-center hover:text-rose">
-                {contact.phone}
-              </a>
-            ) : null}
-          </div>
-        ) : null}
+        <h2 className="display text-h3">Still need assistance?</h2>
+        <ContactDetails contact={contact} message="Hello Kesari, I would like some assistance from the Client Care team." />
         <div className="mt-8">
           <p className="eyebrow">Kesari by Bhumika Patel</p>
           <p className="mt-2 font-serif text-lead italic text-ink-muted">Crafted with artistry. Created for your special moments.</p>

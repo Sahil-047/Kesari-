@@ -1,14 +1,16 @@
 import { colourOf, designCss, FONT_PAGES, isDark } from "@/lib/cms/design";
 import { columnOf, fontChoice, mediaUrl, menuItemOf, siteSections, str, type LinkColumn, type MenuItem, type PageContent } from "@/lib/cms/sections";
-import { instagramUrl, isEmail, isPhone, isWhatsapp } from "@/lib/contact";
+import { isEmail, isPhone, isWhatsapp, SOCIALS, socialUrl, whatsappDigits, type SocialKey } from "@/lib/contact";
 
 const keep = (value: string, ok: (v: string) => boolean) => (value && ok(value) ? value.trim() : "");
+
+export type SocialLink = { key: SocialKey; label: string; href: string };
 
 export type SiteSettings = {
   announcements: { text: string; href?: string }[];
   /** The top strip also tells the delivery country; without it and without messages there is no strip. */
   strip: { shown: boolean; country: boolean };
-  contact: { whatsapp: string; phone: string; email: string; instagram: string };
+  contact: { whatsapp: string; phone: string; email: string; address: string; hours: string };
   navbar: {
     menus: (MenuItem & { id: string })[];
     logo: string;
@@ -24,11 +26,29 @@ export type SiteSettings = {
   footer: {
     columns: LinkColumn[];
     letter: { place: "middle" | "top" | "side"; title: string; text: string; hint: string; button: string; thanks: string } | null;
+    /** Icons of the house's pages, under the newsletter or under the links. */
+    social: { place: "letter" | "below"; links: SocialLink[] };
     name: string;
     left: string;
     right: string;
   };
+  productPage: {
+    /** The words of every part, by field name (the "product-page" section). */
+    words: Record<string, string>;
+    services: { label: string; icon: string }[];
+    /** Rows of the size guide; the first holds the column names. */
+    sizes: { women: string[][]; men: string[][] };
+    background: unknown;
+    colour: unknown;
+  };
 };
+
+/** "XS, 32, 26" on each line, as rows of cells. */
+const tableOf = (value: string) =>
+  value
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .map((line) => line.split(/[,\t]/).map((cell) => cell.trim()));
 
 const oneOf = <T extends string>(v: string, options: readonly T[]): T => options.find((o) => o === v) ?? options[0];
 
@@ -40,10 +60,12 @@ export function siteSettings(page: PageContent): SiteSettings {
   const contact = of("contact").settings;
   const nav = of("navbar");
   const foot = of("footer");
+  const product = of("product-page");
   const word = (key: string) => str(foot.settings, key).trim();
   const announcements = bar.blocks.map((b) => ({ text: str(b.settings, "text"), href: str(b.settings, "href") || undefined })).filter((m) => m.text);
   const country = bar.settings.showCountry !== false;
   const place = str(foot.settings, "layout");
+  const icons = str(foot.settings, "social");
   const button = str(nav.settings, "buttonLabel").trim();
   return {
     announcements,
@@ -65,16 +87,28 @@ export function siteSettings(page: PageContent): SiteSettings {
         place === "none"
           ? null
           : { place: oneOf(place, ["middle", "top", "side"]), title: word("letterTitle"), text: word("letterText"), hint: word("letterHint"), button: word("letterButton") || "Subscribe", thanks: word("letterThanks") },
+      social: {
+        place: place === "none" || icons === "below" ? "below" : "letter",
+        links: icons === "none" ? [] : SOCIALS.flatMap(({ key, label }) => ({ key, label, href: socialUrl(key, word(key)) ?? "" })).filter((s) => s.href),
+      },
       name: word("name"),
       left: word("left"),
       right: word("right"),
     },
-    // A detail that isn't a real number, address or Instagram link is left out, never shown as a broken link.
+    productPage: {
+      words: Object.fromEntries(Object.keys(product.settings).map((key) => [key, str(product.settings, key).trim()])),
+      services: product.blocks.map((b) => ({ label: str(b.settings, "label").trim(), icon: str(b.settings, "icon") })).filter((s) => s.label),
+      sizes: { women: tableOf(str(product.settings, "sizeWomen")), men: tableOf(str(product.settings, "sizeMen")) },
+      background: product.settings.background,
+      colour: product.settings.colour,
+    },
+    // A detail that isn't a real number or email is left out, never shown as a broken link.
     contact: {
       whatsapp: keep(str(contact, "whatsapp"), isWhatsapp),
       phone: keep(str(contact, "phone"), isPhone),
       email: keep(str(contact, "email"), isEmail),
-      instagram: instagramUrl(str(contact, "instagram")) ?? "",
+      address: str(contact, "address").trim(),
+      hours: str(contact, "hours").trim(),
     },
   };
 }
@@ -116,8 +150,7 @@ export function siteCss(page: PageContent): string {
 
 /** wa.me link to the house, or null when no number is set. */
 export function whatsappLink(number: string, text: string): string | null {
-  let digits = number.replace(/\D/g, "");
-  if (digits.length === 10) digits = `91${digits}`;
-  if (digits.length < 10) return null;
+  const digits = whatsappDigits(number);
+  if (digits.length < 11) return null;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }

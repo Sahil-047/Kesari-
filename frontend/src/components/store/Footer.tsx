@@ -8,6 +8,7 @@ import { findProblems, pointOut, rules } from "@/lib/store/forms";
 import { NAV_TYPE } from "@/lib/store/shopFont";
 import { whatsappLink } from "@/lib/store/site";
 import FooterName from "./FooterName";
+import SocialLinks from "./SocialLinks";
 
 const LINK = "inline-flex min-h-10 items-center py-1.5 text-ui leading-snug text-ivory/80 transition-colors duration-300 hover:text-ivory lg:min-h-9 lg:py-1";
 
@@ -51,7 +52,7 @@ function wideOnPhone(columns: { links: unknown[] }[], long: boolean[]) {
  */
 export default function Footer() {
   const site = useSite();
-  const { letter, name, left, right } = site.footer;
+  const { letter, social, name, left, right } = site.footer;
   const columns = footerColumns(useCatalogue(), site);
   // More groups than two on each side do not fit beside the letter: it goes above them.
   const place = letter?.place === "middle" && columns.length > 4 ? "top" : (letter?.place ?? "top");
@@ -96,6 +97,7 @@ export default function Footer() {
                 </button>
               </form>
             )}
+            {social.place === "letter" ? <SocialLinks links={social.links} className={`mt-6 ${place === "side" ? "max-xl:justify-center xl:-ml-2.5" : "justify-center"}`} /> : null}
           </section>
         ) : null}
 
@@ -106,12 +108,14 @@ export default function Footer() {
               <ul className={wide[i] ? "max-md:grid max-md:grid-cols-2 max-md:gap-x-5" : ""}>
                 {c.links.map((l) => (
                   <li key={l.href + l.label} className={`min-w-0 ${l.href.startsWith("mailto:") ? "max-md:col-span-2" : ""}`}>
-                    {l.href.startsWith("/") ? (
+                    {!l.href ? (
+                      <p className="whitespace-pre-line text-balance py-2 text-ui leading-snug text-ivory/80">{l.label}</p>
+                    ) : l.href.startsWith("/") ? (
                       <Link href={l.href} className={LINK}>
                         {l.label}
                       </Link>
                     ) : (
-                      <a href={l.href} {...outside(l.href)} className={`${LINK} whitespace-normal [overflow-wrap:anywhere]`}>
+                      <a href={l.href} {...outside(l.href)} className={`${LINK} whitespace-pre-line text-balance [overflow-wrap:anywhere]`}>
                         {/* A long email breaks before the "@", not inside a word. */}
                         <span>
                           {l.label.split(/(?=@)/).map((part) => (
@@ -130,6 +134,7 @@ export default function Footer() {
           ))}
         </nav>
       </div>
+      {social.place === "below" ? <SocialLinks links={social.links} className="mt-10 justify-center" /> : null}
 
       <div className="mt-14 grid grid-cols-[auto_1fr] items-end gap-x-5 gap-y-6 pb-6 text-meta text-ivory/75 lg:mt-16 lg:grid-cols-[1fr_auto_1fr] lg:pb-8">
         {name ? <FooterName name={name} /> : null}

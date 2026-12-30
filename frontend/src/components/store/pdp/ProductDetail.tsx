@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QUIET, SOLID } from "@/components/store/sections/look";
 import { ClockIcon, HeartIcon, WhatsAppIcon } from "@/components/store/icons";
 import { useStore } from "@/context/StoreContext";
 import { useCatalogue, useSite } from "@/context/CatalogueContext";
 import { toast } from "@/lib/store/toast";
-import { sortDetails } from "@/lib/productDetails";
 import { SHOP } from "@/lib/store/shopFont";
 import { MADE_TO_ORDER_WEEKS, formatMoney } from "@/lib/store/region";
 import { whatsappLink } from "@/lib/store/site";
@@ -15,6 +14,7 @@ import AvailabilityLabel from "../AvailabilityLabel";
 import { shopPath, type Piece, type Size } from "@/lib/store/catalogue";
 import DeliveryEstimate from "./DeliveryEstimate";
 import Gallery from "./Gallery";
+import ProductInfo from "./ProductInfo";
 import SizeGuide from "./SizeGuide";
 
 const SIZES: Size[] = ["XS", "S", "M", "L", "XL"];
@@ -26,66 +26,18 @@ const pick = (on: boolean) =>
     on ? "bg-burgundy text-ivory" : "bg-champagne/45 hover:bg-champagne"
   }`;
 
-function Fold({ title, children, lines = false }: { title: string; children: ReactNode; lines?: boolean }) {
-  return (
-    <details className="acc bg-champagne/45">
-      <summary className="px-4 text-body text-ink lg:px-5">{title}</summary>
-      <div className={`grid px-4 text-body leading-relaxed text-ink-muted lg:px-5 ${lines ? "pb-2" : "gap-2 pb-5"}`}>{children}</div>
-    </details>
-  );
-}
-
-/** One line of the details: its name at the left, what it is beside it. */
-function DetailLine({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-x-5 border-t border-hairline py-3">
-      <dt className="break-words text-ui leading-snug text-ink-muted">{label}</dt>
-      <dd className="grid gap-1 break-words font-medium leading-snug text-ink">{children}</dd>
-    </div>
-  );
-}
-
-/** The Studio's free text, sorted into named lines, then loose notes, then care. */
-function ProductDetailsAccordion({ details }: { details: string[] }) {
-  const { groups, notes, care } = sortDetails(details);
-  if (!groups.length && !notes.length && !care.length) {
-    return <Fold title="Product details"><p>Please contact our team for product details.</p></Fold>;
-  }
-  return (
-    <Fold title="Product details" lines>
-      {groups.map((group, i) => (
-        <div key={i} className={i ? "mt-3" : ""}>
-          {group.title ? <h2 className="pb-2 text-ui font-semibold text-burgundy">{group.title}</h2> : null}
-          <dl>
-            {group.rows.map((row) => (
-              <DetailLine key={`${row.label}:${row.value}`} label={row.label}>{row.value}</DetailLine>
-            ))}
-          </dl>
-        </div>
-      ))}
-      {notes.length ? (
-        <ul className="grid list-disc gap-1.5 border-t border-hairline py-3 pl-4 leading-snug text-ink marker:text-gold">
-          {notes.map((note) => <li key={note} className="break-words pl-1">{note}</li>)}
-        </ul>
-      ) : null}
-      {care.length ? (
-        <dl>
-          <DetailLine label="Care">{care.map((line) => <span key={line}>{line}</span>)}</DetailLine>
-        </dl>
-      ) : null}
-    </Fold>
-  );
-}
-
 /** Product page: photographs on the left, everything to decide and order on the right. Related pieces are rendered by the page. */
 export default function ProductDetail({ piece }: { piece: Piece }) {
   const { price, region, addToBag, isSaved, toggleWishlist } = useStore();
-  const { contact } = useSite();
+  const { contact, productPage } = useSite();
   const cat = useCatalogue();
   const collection = piece.collection ? cat.collection(piece.collection) : undefined;
   const category = cat.category(piece.category);
   // Men's size guide for any category in the Menswear department (Kurta Sets, Sherwani…).
   const menswear = category?.gender === "men";
+
+  const sizeTable = menswear ? productPage.sizes.men : productPage.sizes.women;
+  const sizeLink = productPage.words.sizeLink || "View Size Guide";
 
   const [option, setOption] = useState(piece.priceOptions[0]?.id);
   const [size, setSize] = useState<Size | "Custom" | null>(null);
@@ -128,7 +80,6 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
   };
 
   const saved = isSaved(piece.slug);
-  const crafts = piece.crafts.map((c) => cat.craft(c)).filter(Boolean);
 
   // A panel taller than the screen scrolls to its end, then stays; a shorter one stays under the header.
   const panel = useRef<HTMLDivElement>(null);
@@ -225,9 +176,11 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
                 <span id="size-label" className={LEGEND}>
                   Size
                 </span>
-                <button type="button" onClick={() => setGuide(true)} className={QUIET}>
-                  Size guide
-                </button>
+                {sizeTable.length > 1 ? (
+                  <button type="button" onClick={() => setGuide(true)} className={`pdp-info ${QUIET} underline underline-offset-4`}>
+                    {sizeLink}
+                  </button>
+                ) : null}
               </div>
               <div className="grid grid-cols-5 gap-1.5">
                 {SIZES.map((s) => (
@@ -272,47 +225,8 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
 
           <div className="mt-6 grid gap-1.5">
             <DeliveryEstimate status={piece.status} />
-            <ProductDetailsAccordion details={piece.details ?? []} />
-            {piece.craftsmanship?.trim() ? (
-              <Fold title="Craftsmanship">
-                <p className="whitespace-break-spaces [overflow-wrap:anywhere] text-ink">{piece.craftsmanship}</p>
-              </Fold>
-            ) : null}
-            {crafts.length ? (
-              <Fold title="Embroidery">
-                {crafts.map((c) => (
-                  <p key={c!.slug}>
-                    <span className="text-burgundy">{c!.name}</span>
-                    {c!.line ? `: ${c!.line}` : ""}
-                  </p>
-                ))}
-              </Fold>
-            ) : null}
-            <Fold title="Care">
-              <p>Professional dry cleaning is recommended for embroidered and embellished garments. Store in a clean, dry place away from direct sunlight, moisture and excessive heat, and follow the specific care instructions.</p>
-              <Link href="/policies#care" className={QUIET}>
-                Garment Care Guide
-              </Link>
-            </Fold>
-            <Fold title="Shipping and returns">
-              <p>Complimentary shipping within India. International shipping is available to selected destinations, with applicable duties and taxes payable by the customer unless stated otherwise.</p>
-              <p>
-                {region.code !== "IN"
-                  ? "International orders are generally final sale, except for verified manufacturing defects, incorrect deliveries or where required by applicable law."
-                  : piece.status === null && size !== "Custom"
-                    ? "Please contact our team to confirm the return and exchange terms for this piece."
-                    : ready && size !== "Custom"
-                      ? "Eligible ready-to-ship pieces may be considered for exchange or store credit, subject to inspection, approval and availability."
-                      : "Once production begins, made-to-order and customised pieces are final sale, except for verified defects or where required by applicable law."}{" "}
-                Please report exchange requests or product issues within 48 hours of delivery.
-              </p>
-              <div className="flex flex-wrap gap-x-5">
-                <Link href="/policies#shipping" className={QUIET}>Shipping Policy</Link>
-                <Link href="/policies#returns" className={QUIET}>Return &amp; Exchange Policy</Link>
-                <Link href="/policies#international" className={QUIET}>International Shipping, Customs &amp; Duties</Link>
-              </div>
-            </Fold>
           </div>
+          <ProductInfo piece={piece} custom={size === "Custom"} enquiry={enquiry} />
 
           <Link href="/appointments" className={`mt-6 w-full ${SOLID}`}>
             Book a Private Consultation
@@ -348,7 +262,7 @@ export default function ProductDetail({ piece }: { piece: Piece }) {
         </div>
       </div>
 
-      {guide ? <SizeGuide menswear={menswear} onClose={() => setGuide(false)} /> : null}
+      {guide ? <SizeGuide title={productPage.words.sizeTitle || "Size guide"} table={sizeTable} note={productPage.words.sizeNote} menswear={menswear} onClose={() => setGuide(false)} /> : null}
     </>
   );
 }

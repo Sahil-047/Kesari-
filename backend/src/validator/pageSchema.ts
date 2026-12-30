@@ -14,29 +14,48 @@ function hasUnsafeKey(value: unknown): boolean {
   return false;
 }
 
-/* Contact details (the "contact" section of the site page): same rules as the Studio's lib/contact.ts. */
+/* Contact details and social links (the "contact" and "footer" sections of the site page): same rules as the Studio's lib/contact.ts. */
 const digitsOf = (v: string) => v.replace(/\D/g, "");
 const phoneLike = (v: string) => /^\+?[\d\s()-]+$/.test(v.trim());
+/** A number of 10 digits is Indian: its country code is added. */
+const whatsappDigits = (v: string) => digitsOf(v).replace(/^0+/, "").replace(/^\d{10}$/, "91$&");
 const CONTACT_RULES: Record<string, [(v: string) => boolean, string]> = {
-  whatsapp: [(v) => phoneLike(v) && digitsOf(v).length >= 10 && digitsOf(v).length <= 15, "Enter the WhatsApp number with country code"],
+  whatsapp: [(v) => phoneLike(v) && whatsappDigits(v).length >= 11 && whatsappDigits(v).length <= 15, "Enter the WhatsApp number with country code"],
   phone: [(v) => phoneLike(v) && digitsOf(v).length >= 7 && digitsOf(v).length <= 15, "Enter a valid phone number"],
   email: [(v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()), "Enter a valid email address"],
-  instagram: [
-    (v) => {
-      const t = v.trim();
-      if (/^@[A-Za-z0-9._]{1,30}$/.test(t)) return true;
-      try {
-        const url = new URL(/^(www\.)?instagram\.com\//i.test(t) ? `https://${t}` : t);
-        return url.protocol === "https:" && /(^|\.)instagram\.com$/i.test(url.hostname);
-      } catch {
-        return false;
-      }
-    },
-    "Enter the Instagram page link or @handle",
-  ],
+};
+/** The websites each social link may lead to, and whether an @name is enough. */
+const SOCIALS: Record<string, { label: string; hosts: string[]; names: boolean }> = {
+  instagram: { label: "Instagram", hosts: ["instagram.com"], names: true },
+  facebook: { label: "Facebook", hosts: ["facebook.com", "fb.com", "fb.me"], names: true },
+  youtube: { label: "YouTube", hosts: ["youtube.com", "youtu.be"], names: true },
+  pinterest: { label: "Pinterest", hosts: ["pinterest.com", "pin.it"], names: true },
+  linkedin: { label: "LinkedIn", hosts: ["linkedin.com"], names: false },
+  x: { label: "X", hosts: ["x.com", "twitter.com"], names: true },
 };
 
-/** The first contact detail that is not a usable number, address or link. */
+function isSocial({ hosts, names }: (typeof SOCIALS)[string], value: string) {
+  const v = value.trim();
+  if (/^@[\w.-]{1,50}$/.test(v)) return names;
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(v) ? v : `https://${v}`);
+    return /^https?:$/.test(url.protocol) && url.pathname !== "/" && hosts.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+
+/** The first social link of the footer that does not lead to its website. */
+function socialProblem(sections: { type?: string; settings?: Record<string, unknown> }[] = []) {
+  const settings = sections.find((s) => s.type === "footer")?.settings;
+  for (const [key, social] of Object.entries(SOCIALS)) {
+    const value = settings?.[key];
+    if (typeof value === "string" && value.trim() && !isSocial(social, value)) return `Footer: Paste the link to your ${social.label} page.`;
+  }
+  return null;
+}
+
+/** The first contact detail that is not a usable number or address. */
 function contactProblem(sections: { type?: string; settings?: Record<string, unknown> }[] = []) {
   for (const section of sections) {
     if (section.type !== "contact") continue;
@@ -49,8 +68,9 @@ function contactProblem(sections: { type?: string; settings?: Record<string, unk
 }
 
 /* The strip, navbar and footer (site page): links and colours that go into every page. Same rules as the store's lib/store/navigation.ts and lib/cms/design.ts. */
-const SITE_PARTS = ["announcement", "navbar", "footer"];
-const LINK_KEYS = ["href", "buttonHref"];
+const SITE_PARTS = ["announcement", "navbar", "footer", "product-page"];
+const PART_NAMES: Record<string, string> = { announcement: "Top message strip", navbar: "Navbar", footer: "Footer", "product-page": "Product page" };
+const LINK_KEYS = ["href", "buttonHref", "careHref", "shippingHref", "returnsHref", "abroadHref"];
 const COLOUR_KEYS = ["background", "colour"];
 const linkLike = (v: string) => /^(\/(?![/\\])|#|https?:\/\/|mailto:|tel:)/i.test(v.trim());
 
@@ -72,7 +92,7 @@ function sitePartProblem(sections: { type?: string; settings?: unknown; blocks?:
   for (const section of sections) {
     if (!SITE_PARTS.includes(section.type ?? "")) continue;
     const problem = linkOrColourProblem([section.settings, ...(section.blocks ?? []).map((b) => b.settings)]);
-    if (problem) return `${section.type === "announcement" ? "Top message strip" : section.type === "navbar" ? "Navbar" : "Footer"}: ${problem}.`;
+    if (problem) return `${PART_NAMES[section.type ?? ""]}: ${problem}.`;
   }
   return null;
 }
@@ -115,7 +135,7 @@ export const saveDraftSchema = yup.object({
     .required()
     .test("size", "Page content is too large", (c) => JSON.stringify(c).length <= MAX_CONTENT_BYTES)
     .test("contact", (c, ctx) => {
-      const problem = contactProblem(c?.sections) ?? sitePartProblem(c?.sections);
+      const problem = contactProblem(c?.sections) ?? socialProblem(c?.sections) ?? sitePartProblem(c?.sections);
       return problem ? ctx.createError({ message: problem }) : true;
     }),
 });

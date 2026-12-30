@@ -438,6 +438,16 @@ details.acc[open] > summary::after {
   transform: rotate(45deg);
 }
 
+/* The product page's sections: a line between them, plus when closed and minus when open. */
+details.acc.acc-line > summary::after {
+  color: var(--burgundy);
+}
+
+details.acc.acc-line[open] > summary::after {
+  content: "\2212";
+  transform: none;
+}
+
 .whatsapp-float {
   --above: 0rem;
   bottom: calc(1rem + var(--above) + env(safe-area-inset-bottom));

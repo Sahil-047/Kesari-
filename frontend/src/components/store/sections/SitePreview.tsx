@@ -16,16 +16,17 @@ import type { Catalogue } from "@/lib/store/catalogue";
 import Sections from "./Sections";
 
 /** Which part of the settings a piece of the page belongs to. */
-const PARTS = { ".site-strip": "announcement", ".site-nav": "navbar", ".site-footer": "footer", ".whatsapp-float": "contact" } as const;
+const PARTS = { ".site-strip": "announcement", ".site-nav": "navbar", ".site-footer": "footer", ".whatsapp-float": "contact", ".pdp-info": "product-page" } as const;
 
 /** A page without sections, to show the fonts chosen for it. */
 function sample(page: string | undefined, cat: Catalogue): ReactNode {
-  const piece = cat.pieces[0];
+  // One with sizes, so the size guide can be seen too.
+  const piece = cat.pieces.find((p) => p.sizing?.enabled) ?? cat.pieces[0];
   if (page === "shop") return <ListingPage title="All pieces" lockCategory nav={cat.shopNav()} pieces={cat.pieces} />;
   if (page === "product" && piece) return <ProductDetail key={piece.slug} piece={piece} />;
   if (page === "bag") return <BagView />;
   if (page === "appointments") return <AppointmentBooking headingLevel={1} />;
-  if (page === "help") return <Faq contact={{ whatsapp: "", phone: "", email: "", instagram: "" }} />;
+  if (page === "help") return <Faq contact={{ whatsapp: "", phone: "", email: "", address: "", hours: "" }} />;
   return null;
 }
 
@@ -37,7 +38,7 @@ function sample(page: string | undefined, cat: Catalogue): ReactNode {
 export default function SitePreview({ home, cat, selected, showing, onSelect }: { home: PageContent; cat: Catalogue; selected?: string; showing?: string; onSelect: (type: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   // The home page only follows the styles, so typing in a menu does not draw it again.
-  const kind = FONT_PAGES.find((p) => p.label === showing)?.value;
+  const kind = selected === "product-page" ? "product" : FONT_PAGES.find((p) => p.label === showing)?.value;
   const page = useMemo(() => {
     const other = sample(kind, cat);
     return other ? <div data-page={kind}>{other}</div> : <Sections page={home} cat={cat} />;

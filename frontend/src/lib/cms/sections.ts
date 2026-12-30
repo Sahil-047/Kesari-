@@ -9,7 +9,7 @@
  * components/store/sections. The API stores the JSON and checks its shape.
  */
 
-import { contactChecks } from "@/lib/contact";
+import { contactChecks, socialCheck, SOCIALS } from "@/lib/contact";
 import { withCrop, type Crop } from "@/lib/crop";
 import { FONT_PAGES, type FontChoice } from "./design";
 
@@ -243,13 +243,19 @@ export const SECTIONS: SectionDef[] = [
   {
     type: "footer",
     label: "Footer",
-    description: "Links, newsletter, big name, font and colours",
+    description: "Links, social media, newsletter, big name, font and colours",
     pages: ["site"],
     fixed: true,
     block: { type: "footer-column", label: "Column", fields: [] },
     blockGroup: "Links",
     maxBlocks: 6,
     fields: [
+      ...SOCIALS.map(({ key, label }) => text(key, label, { initial: "", check: socialCheck(key), group: "Social media icons" })),
+      select("social", "Place", [
+        { value: "letter", label: "Under the newsletter" },
+        { value: "below", label: "Under the links" },
+        { value: "none", label: "Hidden" },
+      ], { group: "Social media icons" }),
       select("layout", "Newsletter", [
         { value: "middle", label: "In the middle, links on both sides" },
         { value: "top", label: "On top, links below" },
@@ -295,14 +301,88 @@ export const SECTIONS: SectionDef[] = [
   {
     type: "contact",
     label: "Contact details",
-    description: "WhatsApp, phone, email and Instagram",
+    description: "WhatsApp, phone, email, address and hours",
     pages: ["site"],
     fixed: true,
     fields: [
       text("whatsapp", "WhatsApp number", { hint: "With country code, e.g. 919876543210", check: contactChecks.whatsapp }),
       text("phone", "Phone", { check: contactChecks.phone }),
       text("email", "Email", { check: contactChecks.email }),
-      text("instagram", "Instagram link", { check: contactChecks.instagram }),
+      area("address", "Address"),
+      area("hours", "Opening hours"),
+    ],
+  },
+  {
+    type: "product-page",
+    label: "Product page",
+    description: "Size guide, stylist, care, shipping and disclaimer on every product",
+    pages: ["site"],
+    fixed: true,
+    block: {
+      type: "service",
+      label: "Service",
+      fields: [
+        text("label", "Name"),
+        select("icon", "Icon", [
+          { value: "customise", label: "Needle and thread" },
+          { value: "delivery", label: "Delivery van" },
+          { value: "preview", label: "Video camera" },
+          { value: "fitting", label: "Measuring tape" },
+        ]),
+      ],
+    },
+    blockGroup: "Contact our stylist",
+    maxBlocks: 8,
+    fields: [
+      text("sizeLink", "Link beside the sizes", { initial: "View Size Guide", group: "Size guide" }),
+      text("sizeTitle", "Heading", { initial: "Size guide", group: "Size guide" }),
+      area("sizeWomen", "Womenswear sizes", { initial: "Size, Bust, Waist, Hip\nXS, 32, 26, 35\nS, 34, 28, 37\nM, 36, 30, 39\nL, 38, 32, 41\nXL, 40, 34, 43", hint: "One row on each line, with commas", group: "Size guide" }),
+      area("sizeMen", "Menswear sizes", { initial: "Size, Chest, Waist, Collar\nXS, 36, 30, 15\nS, 38, 32, 15.5\nM, 40, 34, 16\nL, 42, 36, 16.5\nXL, 44, 38, 17", hint: "One row on each line, with commas", group: "Size guide" }),
+      area("sizeNote", "Text below the sizes", {
+        initial: "Body measurements in inches, indicative. Every piece is finished by hand, so the atelier confirms your measurements before cutting. Between sizes, or outside this range, choose Custom size.",
+        group: "Size guide",
+      }),
+      text("detailsTitle", "Heading", { initial: "Product Details", group: "Product details" }),
+      area("detailsEmpty", "When a product has no details", { initial: "Please contact our team for product details.", hint: "Details are written on each product", group: "Product details" }),
+      text("stylistTitle", "Heading", { initial: "Contact Our Stylist", group: "Contact our stylist" }),
+      area("stylistText", "Text", { initial: "Speak to our stylists for further assistance and queries.", group: "Contact our stylist" }),
+      text("stylistChat", "WhatsApp button", { initial: "Chat With Us", hint: "Numbers, email and hours come from Contact details", group: "Contact our stylist" }),
+      text("careTitle", "Heading", { initial: "Care Guide", group: "Care guide" }),
+      area("careText", "Text", {
+        initial: "Professional dry cleaning is recommended for embroidered and embellished garments. Store in a clean, dry place away from direct sunlight, moisture and excessive heat, and follow the specific care instructions.",
+        group: "Care guide",
+      }),
+      text("careLabel", "Link", { initial: "Garment Care Guide", group: "Care guide" }),
+      link("careHref", "Link goes to", { initial: "/policies#care", group: "Care guide" }),
+      text("shippingTitle", "Heading", { initial: "Shipping & Return", group: "Shipping and return" }),
+      area("shippingText", "Shipping", {
+        initial: "Complimentary shipping within India. International shipping is available to selected destinations, with applicable duties and taxes payable by the customer unless stated otherwise.",
+        group: "Shipping and return",
+      }),
+      area("returnsReady", "Returns, ready to ship", { initial: "Eligible ready-to-ship pieces may be considered for exchange or store credit, subject to inspection, approval and availability.", group: "Shipping and return" }),
+      area("returnsMade", "Returns, made to order or custom size", {
+        initial: "Once production begins, made-to-order and customised pieces are final sale, except for verified defects or where required by applicable law.",
+        group: "Shipping and return",
+      }),
+      area("returnsAbroad", "Returns, outside India", {
+        initial: "International orders are generally final sale, except for verified manufacturing defects, incorrect deliveries or where required by applicable law.",
+        group: "Shipping and return",
+      }),
+      area("returnsUnknown", "Returns, availability not set", { initial: "Please contact our team to confirm the return and exchange terms for this piece.", group: "Shipping and return" }),
+      area("returnsReport", "After the returns text", { initial: "Please report exchange requests or product issues within 48 hours of delivery.", group: "Shipping and return" }),
+      text("shippingLabel", "First link", { initial: "Shipping Policy", group: "Shipping and return" }),
+      link("shippingHref", "First link goes to", { initial: "/policies#shipping", group: "Shipping and return" }),
+      text("returnsLabel", "Second link", { initial: "Return & Exchange Policy", group: "Shipping and return" }),
+      link("returnsHref", "Second link goes to", { initial: "/policies#returns", group: "Shipping and return" }),
+      text("abroadLabel", "Third link", { initial: "International Shipping, Customs & Duties", group: "Shipping and return" }),
+      link("abroadHref", "Third link goes to", { initial: "/policies#international", group: "Shipping and return" }),
+      text("disclaimerTitle", "Heading", { initial: "Disclaimer", group: "Disclaimer" }),
+      area("disclaimerText", "Text", {
+        initial: "Colours may look slightly different in person. Screens vary from one device to another, and the lighting and effects used in our photographs can also change how a shade appears.",
+        hint: "Blank hides the section",
+        group: "Disclaimer",
+      }),
+      ...LOOK,
     ],
   },
   /* Weddings: made for two, so each of these starts with the bride's side and the groom's. */
@@ -705,7 +785,7 @@ export const PAGES: { slug: PageSlug; title: string; path: string | null; descri
   { slug: "new-arrivals", title: "New arrivals", path: "/whats-new", description: "The video above your newest products" },
   { slug: "weddings", title: "Weddings", path: "/weddings", description: "The bride, the groom and every ceremony" },
   { slug: "world-of-kesari", title: "World of Kesari", path: "/world-of-kesari", description: "The photos, words and colours of your story" },
-  { slug: "site", title: "Navbar, footer and fonts", path: null, description: "Also the top message and contact details, on every page" },
+  { slug: "site", title: "Navbar, footer and fonts", path: null, description: "Also the product page, top message and contact details" },
 ];
 
 /* ----------------------------------------------------------- empty page */
@@ -753,6 +833,7 @@ export const AUTO_LISTS = [
   { value: "occasions-women", label: "Occasions, womenswear" },
   { value: "occasions-men", label: "Occasions, menswear" },
   { value: "contact", label: "Contact details" },
+  { value: "whatsapp", label: "WhatsApp number" },
 ] as const;
 /** Where a menu's photos come from. */
 export const PHOTO_LISTS = [
@@ -811,12 +892,23 @@ const FIRST_MENUS: (Partial<MenuItem> & LinkRow)[] = [
     phoneLink: true,
   },
 ];
+/** The footer's last two groups as they were first; saved like that, they show as they are now. */
+const HELP_BEFORE: LinkColumn = { title: "Help", list: "", links: [row("FAQs", "/faq"), row("Size guide", "/client-care#sizing"), row("Policies", "/policies")] };
+const CONTACT_BEFORE: LinkColumn = { title: "Contact", list: "contact", links: [row("Book a Private Consultation", "/appointments"), row("Client Care", "/client-care")] };
+const CLIENT_CARE: LinkColumn = { title: "Client Care", list: "whatsapp", links: HELP_BEFORE.links };
+const CONTACT: LinkColumn = { title: "Contact", list: "contact", links: [row("Book a Private Consultation", "/appointments")] };
 const FIRST_COLUMNS: LinkColumn[] = [
   { title: "Shop", list: "categories", links: [row("What's New", "/whats-new")] },
   { title: "House", list: "", links: [row("World of Kesari", "/world-of-kesari"), row("Weddings", "/weddings"), row("Collections", "/collections")] },
-  { title: "Help", list: "", links: [row("FAQs", "/faq"), row("Size guide", "/client-care#sizing"), row("Policies", "/policies")] },
-  { title: "Contact", list: "contact", links: [row("Book a Private Consultation", "/appointments"), row("Client Care", "/client-care")] },
+  CLIENT_CARE,
+  CONTACT,
 ];
+const isColumn = (b: Block, column: LinkColumn) => JSON.stringify(columnOf(b.settings)) === JSON.stringify(column);
+/** "Help" became "Client Care"; groups changed in the Studio stay as they were left. */
+function footerBlocks(blocks: Block[]): Block[] {
+  if (!blocks.some((b) => isColumn(b, HELP_BEFORE))) return blocks;
+  return blocks.map((b) => (isColumn(b, HELP_BEFORE) ? { ...b, settings: CLIENT_CARE } : isColumn(b, CONTACT_BEFORE) ? { ...b, settings: CONTACT } : b));
+}
 
 /**
  * What every page shares, always in this order: the top message, the navbar, the
@@ -827,11 +919,21 @@ export function siteSections(saved: Section[]): Section[] {
   const first: Record<string, { type: string; settings: Record<string, unknown> }[]> = {
     navbar: FIRST_MENUS.map((m) => ({ type: "menu-item", settings: menuItemOf(m) })),
     footer: FIRST_COLUMNS.map((c) => ({ type: "footer-column", settings: c })),
+    "product-page": [
+      { label: "Customisation", icon: "customise" },
+      { label: "Early Delivery", icon: "delivery" },
+      { label: "Product Preview", icon: "preview" },
+      { label: "Fitting Assistance", icon: "fitting" },
+    ].map((settings) => ({ type: "service", settings })),
   };
+  // The Instagram link used to be saved with the contact details.
+  const { instagram, ...details } = saved.find((s) => s.type === "contact")?.settings ?? {};
   return SECTIONS.filter((d) => d.pages.includes("site")).map(({ type, fields }) => {
     const found = saved.find((s) => s.type === type);
     const start = Object.fromEntries(fields.map((f) => [f.name, f.initial ?? (f.type === "image" ? null : "")]));
-    if (found) return { ...found, settings: { ...start, ...found.settings } };
+    if (type === "footer" && instagram) start.instagram = instagram;
+    if (found && type === "contact") return { ...found, settings: { ...start, ...details } };
+    if (found) return { ...found, settings: { ...start, ...found.settings }, blocks: type === "footer" ? footerBlocks(found.blocks) : found.blocks };
     return { id: type, type, enabled: true, settings: start, blocks: (first[type] ?? []).map((b, i) => ({ id: `${type}-${i + 1}`, ...b })) };
   });
 }
