@@ -1,7 +1,7 @@
 "use client";
 
 import TableSkeleton, { tableLoading } from "@/components/admin/TableSkeleton";
-import { ArrowDownOutlined, ArrowUpOutlined, PlusOutlined } from "@ant-design/icons";
+import { ArrowDownOutlined, ArrowUpOutlined, CopyOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert, App, Button, Drawer, Empty, Flex, Grid, Input, Popconfirm, Space, Table, Typography, type TableColumnsType } from "antd";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "@/lib/api/client";
@@ -22,6 +22,8 @@ export type MasterConfig = {
   defaults: Record<string, unknown>;
   columns?: { key: string; label: string; render: (row: Row) => ReactNode }[];
   thumb?: (row: Row) => { url: string; kind: string } | undefined;
+  /** Rows can be duplicated; these fields, not in the form, go with the copy. */
+  copy?: string[];
   /** Upload folder for media fields. */
   folder?: string;
   /** Rows form a two-level tree via `parent` (categories): children are listed under their parent. */
@@ -91,13 +93,20 @@ export default function MasterList({ config }: { config: MasterConfig }) {
     setValues(row === "new" ? { ...config.defaults } : { ...config.defaults, ...row });
   };
 
+  /** Opens a copy to rename; nothing is saved until it is added. */
+  const duplicate = (row: Row) => {
+    setEditing("new");
+    setFormError(null);
+    setValues({ ...config.defaults, ...row, name: `${row.name} (copy)` });
+  };
+
   const save = async () => {
     if (!editing) return;
     setSaving(true);
     setFormError(null);
     try {
       const body = toPayload(config, values);
-      if (editing === "new") await api.post(base, body);
+      if (editing === "new") await api.post(base, { ...Object.fromEntries((config.copy ?? []).filter((k) => values[k] != null).map((k) => [k, values[k]])), ...body });
       // With the version the drawer opened, so a save by someone else in between is not overwritten.
       else await api.patch(`${base}/${editing.id}`, body, { baseVersion: editing.updatedAt as string | undefined });
       message.success(editing === "new" ? `${config.singular} added` : "Saved · the site updates in a few seconds");
@@ -185,6 +194,13 @@ export default function MasterList({ config }: { config: MasterConfig }) {
         );
       },
     },
+    ...(config.copy
+      ? [{ key: "copy", width: 130, render: (_: unknown, r: Row) => (
+          <Button size="small" type="text" icon={<CopyOutlined />} onClick={(e) => (e.stopPropagation(), duplicate(r))} aria-label={`Duplicate ${r.name}`}>
+            Duplicate
+          </Button>
+        ) }]
+      : []),
   ];
 
   const sections = [...new Set(config.fields.map((f) => f.section ?? ""))];
@@ -203,7 +219,7 @@ export default function MasterList({ config }: { config: MasterConfig }) {
           columns={columns}
           dataSource={visible}
           pagination={false}
-          scroll={{ x: 640 + (config.columns?.length ?? 0) * 150 }}
+          scroll={{ x: 640 + (config.copy ? 130 : 0) + (config.columns?.length ?? 0) * 150 }}
           onRow={(r) => ({ onClick: () => open(r), style: { cursor: "pointer" } })}
           locale={{
             emptyText: loading ? <TableSkeleton /> : (

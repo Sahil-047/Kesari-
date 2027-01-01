@@ -13,6 +13,7 @@ import { escapeRegex, inList, searchFilter } from "../../util/helper/regex.js";
 import { resolveSlug } from "../../util/helper/slug.js";
 import { assertUnchanged } from "../../util/helper/unchanged.js";
 import type { IProduct } from "../../util/interface/catalogue.interface.js";
+import { saleProblem } from "../../util/helper/salePrice.js";
 import type { IStockHold } from "../../util/interface/house.interface.js";
 import type { BulkProductTagsInput, BulkStatusInput, DeleteProductTagInput, ListProductsQuery, ProductInput, RenameProductTagInput } from "../../validator/catalogueSchema.js";
 
@@ -59,6 +60,11 @@ class ProductUseCase {
     if (id && !(await CategoryModel.exists({ _id: id }))) {
       throw new CustomError("Choose a category from the master list");
     }
+  }
+
+  private assertSale(product: Parameters<typeof saleProblem>[0]) {
+    const problem = saleProblem(product);
+    if (problem) throw new CustomError(problem);
   }
 
   async list(query: ListProductsQuery) {
@@ -134,6 +140,7 @@ class ProductUseCase {
 
   async create(input: ProductInput) {
     await this.assertCategory(input.category);
+    this.assertSale(input);
     const slug = await resolveSlug(ProductModel, { explicit: input.slug, source: input.name ?? "" });
     const created = await ProductModel.create({ ...input, slug, tags: [...new Set(input.tags)] });
     revalidateStorefront(CacheTag.CATALOGUE);
@@ -144,6 +151,14 @@ class ProductUseCase {
     const product = await this.getOrThrow(id);
     assertUnchanged(baseVersion, product.updatedAt, "product");
     await this.assertCategory(input.category);
+    if ([input.onSale, input.priceInr, input.salePriceInr, input.priceOptions].some((v) => v !== undefined)) {
+      this.assertSale({
+        onSale: input.onSale ?? product.onSale,
+        priceInr: input.priceInr ?? product.priceInr,
+        salePriceInr: input.salePriceInr ?? product.salePriceInr,
+        priceOptions: input.priceOptions ?? product.priceOptions,
+      });
+    }
     if (input.slug && input.slug !== product.slug) {
       input.slug = await resolveSlug(ProductModel, { explicit: input.slug, source: product.name, excludeId: id });
     }

@@ -1,3 +1,4 @@
+import HelpNav from "./HelpNav";
 import Link from "next/link";
 import ContactDetails from "@/components/store/ContactDetails";
 import Photo from "@/components/store/Photo";
@@ -11,7 +12,7 @@ import type { SiteSettings } from "@/lib/store/site";
 export default function Faq({ contact, page }: { contact: SiteSettings["contact"]; page?: PageContent }) {
   const intro = page?.sections.find((s) => s.type === "faq-intro" && s.enabled)?.settings ?? {};
   const savedCategories = page?.sections.filter((s) => s.type === "faq-category" && s.enabled) ?? [];
-  const categories = savedCategories.length
+  const categories = page?.sections.length
     ? savedCategories.map((s, idx) => ({
         id: str(s.settings, "anchor").trim() || s.id || `group-${idx + 1}`,
         sectionId: s.id,
@@ -42,69 +43,72 @@ export default function Faq({ contact, page }: { contact: SiteSettings["contact"
   const closingQuote = str(intro, "closingQuote", FAQ_DEFAULTS.closingQuote).trim();
 
   return (
-    <div data-page="help" className="container-x max-w-4xl pb-16 pt-8 lg:pb-24 lg:pt-10">
-      <div data-section={page ? "faq-intro" : undefined}>
-        <header className="mb-5 text-center lg:mb-6">
-          <h1 className="display text-title ">{title}</h1>
-          {eyebrow ? <p className="eyebrow mt-3">{eyebrow}</p> : null}
-        </header>
+    <div data-page="help" className="container-x pb-20 pt-4 lg:pb-28">
+      <div className="mx-auto max-w-4xl [overflow-wrap:anywhere]">
+        <HelpNav current="/faq" />
+        <div data-section={page ? "faq-intro" : undefined}>
+          <header className="mb-6 text-center lg:mb-8">
+            <h1 className="display text-title ">{title}</h1>
+            {eyebrow ? <p className="eyebrow mt-3">{eyebrow}</p> : null}
+          </header>
 
-        <div className="relative aspect-video overflow-hidden rounded-lg bg-champagne lg:aspect-[12/5]">
-          <Photo
-            src={image}
-            alt="The Kesari Maharani bridal lehenga with gold embroidery and a red veil"
-            sizes="(max-width: 895px) 100vw, 896px"
-            position="50% 43%"
-            priority
-          />
-        </div>
-      </div>
-
-      <section aria-labelledby="faq-topics" className="mt-6 lg:mt-8">
-        <div className="mx-auto max-w-2xl text-center">
-          {topicsTitle ? <h2 id="faq-topics" className="display text-h3 ">{topicsTitle}</h2> : null}
-          {topicsIntro ? <p className="lede mt-3">{topicsIntro}</p> : null}
-        </div>
-
-        <div className="mt-6 border-t border-hairline lg:mt-8">
-          {categories.map((category) => (
-            <details key={category.id} id={category.id} data-section={category.sectionId} className="acc border-b border-hairline">
-              <summary className="min-h-16 gap-4 px-1 py-4 font-serif text-h4 font-semibold leading-snug text-burgundy hover:text-rose lg:min-h-[4.5rem] lg:px-2 ">
-                {category.title}
-              </summary>
-              <div className="mb-5 ml-3 border-l border-gold/40 pl-4 lg:mb-7 lg:ml-5 lg:pl-6">
-                {category.questions.map((faq) => (
-                  <details key={faq.id} id={`faq-question-${faq.id}`} className="acc border-t border-hairline first:border-t-0">
-                    <summary className="gap-4 py-3 text-lead font-semibold leading-snug text-ink hover:text-rose ">
-                      {faq.question}
-                    </summary>
-                    <div className="space-y-3 pb-5 pr-4 text-ink-muted lg:pr-8">
-                      {faq.answer.map((paragraph, index) => (
-                        <p key={index} className="lede">{paragraph}</p>
-                      ))}
-                      {faq.link ? (
-                        <Link href={faq.link.href} className="inline-flex min-h-11 items-center text-burgundy underline underline-offset-4 hover:text-rose">
-                          {faq.link.label}
-                        </Link>
-                      ) : null}
-                    </div>
-                  </details>
-                ))}
-              </div>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      <div className="mt-10 text-center lg:mt-12">
-        {footerTitle ? <h2 className="display text-h3">{footerTitle}</h2> : null}
-        <ContactDetails contact={contact} message="Hello Kesari, I would like some assistance from the Client Care team." />
-        {closingEyebrow || closingQuote ? (
-          <div className="mt-8">
-            {closingEyebrow ? <p className="eyebrow">{closingEyebrow}</p> : null}
-            {closingQuote ? <p className="mt-2 font-serif text-lead italic text-ink-muted">{closingQuote}</p> : null}
+          <div className="relative aspect-[5/2] overflow-hidden rounded-lg bg-champagne lg:aspect-[4/1]">
+            <Photo
+              src={image}
+              alt=""
+              sizes="(max-width: 895px) 100vw, 896px"
+              position="50% 43%"
+              priority
+            />
           </div>
-        ) : null}
+        </div>
+
+        <section aria-labelledby={topicsTitle ? "faq-topics" : undefined} className="mt-6 lg:mt-8">
+          <div className="mx-auto max-w-2xl text-center">
+            {topicsTitle ? <h2 id="faq-topics" className="display text-h3 ">{topicsTitle}</h2> : null}
+            {topicsIntro ? <p className="lede mt-3">{topicsIntro}</p> : null}
+          </div>
+
+          <div className="mt-8 lg:mt-10">
+            {categories.filter((category) => category.questions.length).map((category) => (
+              <section key={category.id} id={category.id} data-section={category.sectionId} className="scroll-mt-28 border-t border-gold/40 py-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 lg:py-8">
+                <h3 className="pb-3 font-serif text-h4 font-semibold leading-snug text-burgundy lg:pt-3">
+                  {category.title}
+                </h3>
+                <div>
+                  {category.questions.map((faq) => (
+                    <details key={faq.id} id={`faq-question-${faq.id}`} className="acc scroll-mt-28 border-t border-hairline first:border-t-0">
+                      <summary className="gap-4 py-3 text-lead font-semibold leading-snug text-ink hover:text-rose ">
+                        {faq.question}
+                      </summary>
+                      <div className="mb-4 space-y-3 border-l border-gold/45 pl-4 pr-4 text-ink-muted lg:pr-8">
+                        {faq.answer.map((paragraph, index) => (
+                          <p key={index} className="lede">{paragraph}</p>
+                        ))}
+                        {faq.link ? (
+                          <Link href={faq.link.href} className="inline-flex min-h-11 items-center text-burgundy underline underline-offset-4 hover:text-rose">
+                            {faq.link.label}
+                          </Link>
+                        ) : null}
+                      </div>
+                    </details>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </section>
+
+        <div className="mt-8 border-y border-gold/30 bg-champagne/40 px-5 py-9 text-center">
+          {footerTitle ? <h2 className="display text-h3">{footerTitle}</h2> : null}
+          <ContactDetails contact={contact} message="Hello Kesari, I would like some assistance from the Client Care team." />
+          {closingEyebrow || closingQuote ? (
+            <div className="mt-8">
+              {closingEyebrow ? <p className="eyebrow">{closingEyebrow}</p> : null}
+              {closingQuote ? <p className="mt-2 font-serif text-lead italic text-ink-muted">{closingQuote}</p> : null}
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );

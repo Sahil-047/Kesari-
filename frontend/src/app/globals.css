@@ -456,16 +456,10 @@ details.acc.acc-line[open] > summary::after {
 /* Room for the PDP's sticky purchase bar on mobile. */
 @media (max-width: 1023px) {
   body:has(.pdp-sticky) footer {
-    padding-bottom: 5.5rem;
-  }
-  body:has(.pdp-sticky > :nth-child(2)) footer {
-    padding-bottom: 9rem;
+    padding-bottom: calc(var(--pdp-bar-h, 7.375rem) + 1.75rem);
   }
   body:has(.pdp-sticky) .whatsapp-float {
-    --above: 3.75rem;
-  }
-  body:has(.pdp-sticky > :nth-child(2)) .whatsapp-float {
-    --above: 7.375rem;
+    --above: var(--pdp-bar-h, 7.375rem);
   }
 }
 

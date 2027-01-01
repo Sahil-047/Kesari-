@@ -217,17 +217,21 @@ export default function PageEditor() {
         {sections.map((s, i) => {
           const d = SECTION_BY_TYPE.get(s.type);
           const shown = resolveSection(s, find);
-          const label = d?.label ?? s.type;
+          const named = s.type === "faq-category" || s.type === "policy-section";
+          const label = (named && str(s.settings, "title").trim()) || d?.label || s.type;
+          const detail = s.type === "faq-category" ? s.blocks.length + (s.blocks.length === 1 ? " question" : " questions")
+            : s.type === "policy-section" ? str(s.settings, "body").slice(0, 75)
+            : str(shown.settings, "title") || str(shown.settings, "quote") || d?.description;
           const chosen = [s.settings.products, s.settings.bride, s.settings.groom].flatMap((v) => (Array.isArray(v) ? v : []));
           const picture = pictureOf(shown) ?? masters?.products.find((p) => p.slug === chosen[0])?.photos[0];
           return (
             <li key={s.id} className="pb-section" data-hidden={!s.enabled || undefined} data-fixed={d?.fixed} {...(d?.fixed ? {} : drag(i))}>
               {!d?.fixed && <HolderOutlined className="pb-grip" aria-hidden />}
               <button type="button" className="pb-section-main" onClick={() => setSelected(s.id)}>
-                {!d?.fixed && <Thumb media={picture} size={44} />}
+                {!named && !d?.fixed && <Thumb media={picture} size={44} />}
                 <span>
                   <strong>{label}</strong>
-                  <small>{[!s.enabled && "Hidden", str(shown.settings, "title") || str(shown.settings, "quote") || d?.description].filter(Boolean).join(" · ")}</small>
+                  <small>{[!s.enabled && "Hidden", detail].filter(Boolean).join(" · ")}</small>
                 </span>
                 <RightOutlined aria-hidden />
               </button>
@@ -240,7 +244,11 @@ export default function PageEditor() {
           );
         })}
       </ol>
-      {addable.length > 0 && (
+      {addable.length === 1 && (slug === "faq" || slug === "policies") ? (
+        <Button block icon={<PlusOutlined />} onClick={() => add(addable[0].type)}>
+          {slug === "faq" ? "Add topic" : "Add policy"}
+        </Button>
+      ) : addable.length > 0 && (
         <Dropdown
           trigger={["click"]}
           menu={{

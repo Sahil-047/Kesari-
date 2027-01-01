@@ -7,10 +7,11 @@ import { api } from "@/lib/api/client";
 import { failed, failure, findProblems, pointOut, problemsFrom, rules, type Problems } from "@/lib/store/forms";
 import { toast } from "@/lib/store/toast";
 import { useCatalogue, useSite } from "@/context/CatalogueContext";
-import { STATUS_LABEL } from "@/lib/store/catalogue";
+import { chosenPrice, STATUS_LABEL, type Piece } from "@/lib/store/catalogue";
 import { whatsappLink } from "@/lib/store/site";
 import Field from "./Field";
 import Photo from "./Photo";
+import Price from "./Price";
 import ShopGrid from "./ShopGrid";
 import { PlusIcon, WhatsAppIcon } from "./icons";
 import { BODY, QUIET, SOLID, TITLE } from "./sections/look";
@@ -24,13 +25,14 @@ const STEP = "grid h-11 w-11 place-items-center text-burgundy transition-colors 
 
 /** Bag: the pieces chosen on the left, a short request form on the right (website or WhatsApp). */
 export default function BagView() {
-  const { ready, region, bag, removeFromBag, restoreToBag, setQuantity, emptyBag, price } = useStore();
+  const { ready, region, bag, removeFromBag, restoreToBag, setQuantity, emptyBag } = useStore();
   const { contact } = useSite();
   const cat = useCatalogue();
   const lines = bag.map((l, index) => ({ line: l, index, piece: cat.piece(l.slug) })).filter((x) => x.piece);
-  const unit = (line: { price?: number }, piece: { price: number }) => line.price ?? piece.price;
-  const total = lines.reduce((n, { line, piece }) => n + unit(line, piece!) * line.quantity, 0);
-  const onRequest = lines.some(({ line, piece }) => !unit(line, piece!));
+  // Today's price, as the order will have it: a sale may have started or ended since the piece was added.
+  const unit = (line: BagLine, piece: Piece): { price: number; was?: number } => chosenPrice(piece, line.choice, line.addOns) ?? { price: line.price ?? piece.price };
+  const total = lines.reduce((n, { line, piece }) => n + unit(line, piece!).price * line.quantity, 0);
+  const onRequest = lines.some(({ line, piece }) => !unit(line, piece!).price);
 
   const [sending, setSending] = useState(false);
   const [problems, setProblems] = useState<Problems>({});
@@ -157,7 +159,7 @@ export default function BagView() {
                 >
                   {piece!.name}
                 </Link>
-                <p className="price mt-2 text-lead tabular-nums text-ink ">{price(unit(line, piece!) * line.quantity)}</p>
+                <Price now={unit(line, piece!).price * line.quantity} was={(unit(line, piece!).was ?? 0) * line.quantity} className="mt-2 text-lead text-ink" />
                 <div className="mt-3 grid gap-0.5 text-body text-ink-muted sm:mt-5 ">
                   {line.size ? <p>{line.size === "Custom" ? "Custom size" : `Size ${line.size}`}</p> : null}
                   {line.option ? <p>{line.option}</p> : null}
@@ -188,7 +190,9 @@ export default function BagView() {
         <div className="self-start bg-champagne/45 lg:sticky lg:top-[min(calc(var(--header-h)+0.375rem),calc(100svh-47rem))] px-4 py-8 sm:px-7 lg:px-9 lg:py-9">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <h2 className="text-body text-ink">Estimated total</h2>
-            <p className="price text-h3 font-medium tabular-nums tracking-[-0.02em] text-burgundy">{price(total)}</p>
+            <div className="text-right">
+              <Price now={total} className="text-h3 font-medium tracking-[-0.02em] text-burgundy" />
+            </div>
           </div>
           {total && onRequest ? <p className="mt-1.5 text-ui text-ink">Plus the pieces priced on request.</p> : null}
           <p className="mt-1.5 text-ui leading-relaxed text-ink-muted">

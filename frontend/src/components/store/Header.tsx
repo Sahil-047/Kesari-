@@ -59,6 +59,9 @@ export default function Header({ showing }: { showing?: string }) {
   const site = useSite();
   const bar = site.navbar;
   const nav = useMemo(() => resolveNav(cat, site), [cat, site]);
+  // More than six menus (a sale or two): their letters shrink with the room there is, so they stay on one line.
+  const ems = nav.reduce((n, s) => n + s.label.length * 0.555, (nav.length - 1) * 0.9);
+  const navSize = nav.length > 6 ? `max(12.5px, min(1em, ${(100 / ems).toFixed(3)}cqw))` : undefined;
   const find = (id: string | null | undefined) => nav.find((s) => s.id === id && opens(s));
   const [openId, setOpen] = useState<string | null>(null);
   // The menu in the panel; it outlasts `openId` while the panel animates away.
@@ -220,14 +223,15 @@ export default function Header({ showing }: { showing?: string }) {
               ) : null}
             </div>
 
-            <nav aria-label="Main" className="hidden xl:block">
+            <nav aria-label="Main" className={`hidden xl:block ${navSize ? "w-full [container-type:inline-size]" : ""}`}>
               {/* More menus than fit on the line go on to a second one. */}
-              <ul className={`flex flex-wrap items-center gap-x-[1.15rem] ${bar.layout === "centre" ? "" : "justify-center"}`}>
+              <ul className={`flex flex-wrap items-center gap-x-[1.15rem] text-ui ${bar.layout === "centre" ? "" : "justify-center"}`} style={navSize ? { columnGap: `calc(0.9 * ${navSize})` } : undefined}>
                 {nav.map((s) => (
                   <li key={s.id} onPointerEnter={(e) => hoverShow(e, s)}>
                     <Link
                       href={s.href}
                       {...outside(s.href)}
+                      style={navSize ? { fontSize: navSize } : undefined}
                       onFocus={(e) => e.currentTarget.matches(":focus-visible") && show(s)}
                       aria-expanded={opens(s) ? open?.id === s.id : undefined}
                       aria-haspopup={opens(s) ? "true" : undefined}

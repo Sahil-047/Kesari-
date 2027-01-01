@@ -1,4 +1,4 @@
-import { colourOf, designCss, FONT_PAGES, isDark } from "@/lib/cms/design";
+import { colourOf, designCss, FONT_PAGES, isDark, productTypeCss } from "@/lib/cms/design";
 import { columnOf, fontChoice, mediaUrl, menuItemOf, siteSections, str, type LinkColumn, type MenuItem, type PageContent } from "@/lib/cms/sections";
 import { isEmail, isPhone, isWhatsapp, SOCIALS, socialUrl, whatsappDigits, type SocialKey } from "@/lib/contact";
 
@@ -118,6 +118,7 @@ export function siteCss(page: PageContent): string {
   const parts = new Map(siteSections(page.sections).map((s) => [s.type, s.settings]));
   const of = (type: string) => parts.get(type) ?? {};
   const [strip, navbar, footer, fonts] = ["announcement", "navbar", "footer", "fonts"].map(of);
+  const product = of("product-page");
   return designCss({
     title: fontChoice(fonts, "title"),
     headings: fontChoice(fonts, "headings"),
@@ -145,7 +146,7 @@ export function siteCss(page: PageContent): string {
       scrollsAway: navbar.scroll === "away",
     },
     footer: { font: fontChoice(footer, "font"), nameFont: fontChoice(footer, "nameFont"), background: footer.background, colour: footer.colour },
-  });
+  }) + productTypeCss((name) => fontChoice(product, name));
 }
 
 /** wa.me link to the house, or null when no number is set. */

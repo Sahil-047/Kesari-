@@ -1,11 +1,12 @@
 "use client";
 
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import { App, Button, Collapse, Input, InputNumber, Switch, Typography } from "antd";
+import { App, Button, Collapse, Input, InputNumber, Select, Switch, Typography } from "antd";
 import { useId, useState, type KeyboardEvent, type MouseEvent } from "react";
 import Field, { LinkPicker } from "@/components/admin/studio/Field";
 import { Thumb } from "@/components/admin/studio/MediaField";
 import { useMasters, type AdminCategory, type MasterProduct, type MediaRef } from "@/lib/admin/catalogue";
+import { PRODUCT_TYPE } from "@/lib/cms/design";
 import { fieldProblem, fontChoice, LEGACY_SOURCES, newBlock, resolveSettings, SECTION_BY_TYPE, str, type Block, type FieldDef, type Section, type SourceProduct } from "@/lib/cms/sections";
 import { ColourField, FontField, RangeField, Row, SpaceField } from "./controls";
 import { FooterColumns, MenuItems } from "./MenuEditor";
@@ -62,6 +63,7 @@ function Fields({ fields, settings, onPatch, onProduct }: { fields: FieldDef[]; 
         );
       case "text":
       case "textarea": {
+        if (f.policyFormat) return <PolicyText key={f.name} id={id} value={str(settings, f.name)} onChange={set} />;
         const problem = fieldProblem(f, value);
         const shared = {
           id,
@@ -151,6 +153,35 @@ function Fields({ fields, settings, onPatch, onProduct }: { fields: FieldDef[]; 
 }
 
 /* ---------------------------------------------------------------- blocks */
+
+function PolicyText({ id, value, onChange }: { id: string; value: string; onChange: (text: string) => void }) {
+  function insert(marker: string) {
+    const input = document.getElementById(id) as HTMLTextAreaElement;
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const before = value.slice(0, start).trimEnd();
+    const after = value.slice(end).trimStart();
+    const prefix = before ? before + "\n\n" : "";
+    const lines = value.slice(start, end).trim().split(/\n+/).map((line) => line.replace(/^(##|-)\s+/, ""));
+    const body = marker + lines.join(marker === "- " ? "\n- " : " ");
+    onChange(prefix + body + (after ? "\n\n" + after : ""));
+    requestAnimationFrame(() => {
+      input.focus();
+      const cursor = prefix.length + body.length;
+      input.setSelectionRange(cursor, cursor);
+    });
+  }
+  return (
+    <Row label="Policy text" htmlFor={id}>
+      <div className="pb-sub-head">
+        <Button size="small" onClick={() => insert("## ")}>Subheading</Button>
+        <Button size="small" onClick={() => insert("- ")}>Bullet list</Button>
+      </div>
+      <Input.TextArea id={id} value={value} autoSize={{ minRows: 8, maxRows: 18 }} onChange={(e) => onChange(e.target.value)} />
+      <p className="pb-quiet">Select text to format it. Leave a blank line between paragraphs.</p>
+    </Row>
+  );
+}
 
 type BlocksProps = { section: Section; max: number; onChange: (blocks: Block[]) => void; onOpen?: (id: string | null) => void };
 const patchBlock = (blocks: Block[], id: string, patch: Settings) => blocks.map((b) => (b.id === id ? { ...b, settings: { ...b.settings, ...patch } } : b));
@@ -339,7 +370,23 @@ function Rows({ section, max, onChange }: BlocksProps) {
               <Button size="small" type="text" icon={<DeleteOutlined />} onClick={() => onChange(blocks.filter((x) => x.id !== b.id))} aria-label={`Remove ${word} ${i + 1}`} />
             </span>
           </div>
-          <Fields fields={def.fields} settings={b.settings} onPatch={(p) => onChange(patchBlock(blocks, b.id, p))} onProduct={(slug) => chooseProduct(b.id, slug)} />
+          {section.type === "faq-category" ? (
+            <Collapse ghost defaultActiveKey={str(b.settings, "question") ? [] : ["edit"]} items={[{
+              key: "edit",
+              label: str(b.settings, "question") || "New question",
+              children: (
+                <div className="pb-fields">
+                  <Fields fields={def.fields.slice(0, 2)} settings={b.settings} onPatch={(p) => onChange(patchBlock(blocks, b.id, p))} />
+                  <Collapse ghost defaultActiveKey={b.settings.linkHref || b.settings.linkLabel ? ["link"] : []} items={[{
+                    key: "link", label: "Answer link (optional)",
+                    children: <Fields fields={def.fields.slice(2)} settings={b.settings} onPatch={(p) => onChange(patchBlock(blocks, b.id, p))} />,
+                  }]} />
+                </div>
+              ),
+            }]} />
+          ) : (
+            <Fields fields={def.fields} settings={b.settings} onPatch={(p) => onChange(patchBlock(blocks, b.id, p))} onProduct={(slug) => chooseProduct(b.id, slug)} />
+          )}
         </div>
       ))}
       {blocks.length < max && (
@@ -362,6 +409,31 @@ function Blocks(props: BlocksProps) {
 /* --------------------------------------------------------------- section */
 
 const hasValue = (v: unknown) => (typeof v === "string" ? v !== "" : Boolean((v as { url?: string } | null)?.url));
+
+/** Keep the product editor short even when a single accordion needs its own type. */
+function ProductTypography({ settings, onPatch, onOpen }: { settings: Settings; onPatch: (patch: Settings) => void; onOpen?: (id: string) => void }) {
+  const id = useId();
+  const [part, setPart] = useState(PRODUCT_TYPE[0].name);
+  return (
+    <>
+      <Row label="Text to style" htmlFor={id}>
+        <Select
+          id={id}
+          showSearch
+          optionFilterProp="label"
+          value={part}
+          options={PRODUCT_TYPE.map(({ name, label }) => ({ value: name, label }))}
+          onChange={(name) => {
+            setPart(name);
+            onOpen?.(name);
+          }}
+        />
+      </Row>
+      <FontField key={part} value={fontChoice(settings, part)} follows="Inherit font" onChange={(v) => onPatch({ [part]: v })} />
+      <p className="pb-quiet">Applies to every product. Individual accordion styles take priority over shared styles.</p>
+    </>
+  );
+}
 
 /** Everything there is to set on one section. `onChange` receives an updater, so late changes (Undo) never drop newer edits. */
 export default function SectionForm({ section, onChange, onOpen }: { section: Section; onChange: (update: (s: Section) => Section) => void; onOpen?: (id: string | null) => void }) {
@@ -405,7 +477,8 @@ export default function SectionForm({ section, onChange, onOpen }: { section: Se
   };
 
   const blocks = def.block && <Blocks section={section} max={def.maxBlocks ?? 50} onChange={(list) => onChange((s) => ({ ...s, blocks: list }))} onOpen={onOpen} />;
-  const groups = [...new Set([...(def.block && def.blockGroup ? [def.blockGroup] : []), ...def.fields.flatMap((f) => f.group ?? [])])];
+  const productPage = section.type === "product-page";
+  const groups = [...new Set([...(productPage ? ["Typography"] : []), ...(def.block && def.blockGroup ? [def.blockGroup] : []), ...def.fields.flatMap((f) => f.group ?? [])])];
   const loose = def.fields.filter((f) => !f.group);
   const grouped = groups.length > 0 && (
       <Collapse
@@ -415,14 +488,18 @@ export default function SectionForm({ section, onChange, onOpen }: { section: Se
         defaultActiveKey={def.fixed && !loose.length ? groups[0] : undefined}
         // Leaving the menus also closes the one held open in the preview; the fonts show the page they are for.
         destroyOnHidden
-        onChange={(keys) => onOpen?.(section.type === "fonts" ? (keys[0] ?? null) : null)}
+        onChange={(keys) => onOpen?.(section.type === "fonts" || productPage ? (keys[0] ?? null) : null)}
         items={groups.map((g) => ({
           key: g,
           label: g,
           children: (
             <div className="pb-fields">
               {g === def.blockGroup && blocks}
-              <Fields fields={def.fields.filter((f) => f.group === g)} settings={section.settings} onPatch={patch} />
+              {productPage && g === "Typography" ? (
+                <ProductTypography settings={section.settings} onPatch={patch} onOpen={onOpen} />
+              ) : (
+                <Fields fields={def.fields.filter((f) => f.group === g)} settings={section.settings} onPatch={patch} />
+              )}
             </div>
           ),
         }))}

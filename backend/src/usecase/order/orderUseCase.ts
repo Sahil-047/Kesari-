@@ -13,6 +13,7 @@ import type {
 } from "../../validator/orderSchema.js";
 import type { IProduct } from "../../util/interface/catalogue.interface.js";
 import type { IStockHold } from "../../util/interface/house.interface.js";
+import { sellingPrice } from "../../util/helper/salePrice.js";
 import ProductUseCase, { stockShortage } from "../product/productUseCase.js";
 
 type Line = { priceInr: number; quantity: number };
@@ -119,7 +120,7 @@ class OrderUseCase {
         return addOn;
       });
       // No price set: the line stays at 0 (not just its add-ons) until the house quotes it.
-      const base = (chosen?.priceInr ?? product.priceInr) || 0;
+      const base = sellingPrice(product.onSale, chosen ?? product);
       return {
         product: String(product.id),
         slug,

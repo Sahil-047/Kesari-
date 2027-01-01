@@ -91,6 +91,8 @@ export interface ICollection extends Document {
   products: Types.ObjectId[];
   /** The menus that list it; none keeps it out of them all. */
   menus: (typeof COLLECTION_MENUS)[number][];
+  /** Has a link of its own in the navbar, e.g. a sale. */
+  inNavbar: boolean;
   isActive: boolean;
   sortOrder: number;
   seo?: ISeo;
@@ -101,6 +103,7 @@ export interface ICollection extends Document {
 export interface IPriceOption {
   label: string;
   priceInr: number;
+  salePriceInr?: number;
 }
 
 export interface IAddOn {
@@ -129,6 +132,9 @@ export interface IProduct extends Document {
   status: ProductStatusEnum;
   availability: AvailabilityEnum | null;
   priceInr: number;
+  /** The sale prices, its own and its options', count only while this is on. */
+  onSale: boolean;
+  salePriceInr: number;
   description: string;
   craftsmanship: string;
   details: string[];

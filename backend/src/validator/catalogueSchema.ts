@@ -118,6 +118,7 @@ export const collectionSchemas = pair(
     looks: yup.array(look.required()).max(24),
     products: idList(),
     menus: yup.array(yup.string().oneOf([...COLLECTION_MENUS]).required()).max(COLLECTION_MENUS.length),
+    inNavbar: yup.boolean(),
     isActive: yup.boolean(),
     sortOrder: yup.number().integer(),
     seo: seo(),
@@ -159,6 +160,8 @@ export const productSchemas = pair(
     availability: yup.string().oneOf(Object.values(AvailabilityEnum)).nullable(),
     /** Optional: 0 or left out means the shop shows "Price on request". */
     priceInr: yup.number().integer().min(0),
+    onSale: yup.boolean(),
+    salePriceInr: yup.number().integer().min(0),
     description: yup.string().max(4000),
     craftsmanship: yup.string().max(4000),
     details: textList(),
@@ -169,7 +172,7 @@ export const productSchemas = pair(
     fabrics: idList(),
     colour: objectId().nullable().optional(),
     priceOptions: yup
-      .array(yup.object({ label: yup.string().trim().min(1).max(80).required(), priceInr: yup.number().integer().min(0).required() }))
+      .array(yup.object({ label: yup.string().trim().min(1).max(80).required(), priceInr: yup.number().integer().min(0).required(), salePriceInr: yup.number().integer().min(0).optional() }))
       .max(10),
     addOns: yup
       .array(yup.object({ name: yup.string().trim().min(1).max(80).required(), priceInr: yup.number().integer().min(0).required() }))

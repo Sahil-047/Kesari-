@@ -1121,8 +1121,16 @@ html:has(.studio) body {
   gap: 8px;
   align-items: center;
 }
+.pe-row[data-sale] {
+  grid-template-columns: minmax(0, 1fr) 120px 120px 32px;
+}
 .pe-row-price {
   width: 100%;
+}
+.studio-sale {
+  display: block;
+  font-size: 12px;
+  opacity: 0.7;
 }
 /* Pasted product details, as the product page sorts them */
 .pe-details-preview {
@@ -1228,6 +1236,9 @@ html:has(.studio) body {
   }
   .pe-row {
     grid-template-columns: minmax(0, 1fr) 32px;
+  }
+  .pe-row[data-sale] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px;
   }
   .pe-row > .ant-input {
     grid-column: 1 / -1;

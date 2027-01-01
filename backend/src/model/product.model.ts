@@ -17,6 +17,7 @@ const priceOptionSchema = new Schema(
   {
     label: { type: String, required: true, trim: true, maxlength: 80 },
     priceInr: { type: Number, required: true, min: 0 },
+    salePriceInr: { type: Number, default: 0, min: 0 },
   },
   { _id: false },
 );
@@ -52,6 +53,9 @@ const productSchema = new Schema<IProduct>(
     },
     // 0 = no price set: the shop shows "Price on request".
     priceInr: { type: Number, default: 0, min: 0 },
+    // Sale prices, its own and its options', count only while it is on sale.
+    onSale: { type: Boolean, default: false },
+    salePriceInr: { type: Number, default: 0, min: 0 },
     description: { type: String, default: "", maxlength: 4000 },
     craftsmanship: { type: String, default: "", maxlength: 4000 },
     details: { type: [String], default: [] },

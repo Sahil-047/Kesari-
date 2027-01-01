@@ -5,6 +5,7 @@ import { useStore } from "@/context/StoreContext";
 import AvailabilityLabel from "./AvailabilityLabel";
 import type { Piece } from "@/lib/store/catalogue";
 import Photo from "./Photo";
+import Price from "./Price";
 import { HeartIcon } from "./icons";
 
 export default function ProductCard({
@@ -23,7 +24,7 @@ export default function ProductCard({
   /** The photo touches its neighbours, so on a phone the words stand in from its sides. */
   edge?: boolean;
 }) {
-  const { price, isSaved, toggleWishlist } = useStore();
+  const { isSaved, toggleWishlist } = useStore();
   const saved = isSaved(piece.slug);
   // The same photo can be attached twice; the hover view must be a different one.
   const second = piece.images.find((src) => src !== piece.images[0]);
@@ -66,7 +67,7 @@ export default function ProductCard({
           className="block text-body leading-[max(1.5rem,1.3em)] text-ink after:absolute after:inset-0 lg:pt-3 "
         >
           <h2 className="piece-name truncate text-body leading-[max(1.5rem,1.3em)]" title={piece.name}>{piece.name}</h2>
-          <p className="price mt-1 text-body leading-[max(1.5rem,1.3em)] tabular-nums">{price(piece.price)}</p>
+          <Price now={piece.price} was={piece.was} className="mt-1 text-body leading-[max(1.5rem,1.3em)]" />
           <AvailabilityLabel status={piece.status} />
         </Link>
       </div>

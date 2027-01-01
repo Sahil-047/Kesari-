@@ -25,6 +25,7 @@ const collectionSchema = new Schema<ICollection>(
     looks: { type: [lookSchema], default: [] },
     products: [{ type: Schema.Types.ObjectId, ref: "Product" }],
     menus: { type: [{ type: String, enum: COLLECTION_MENUS }], default: () => [...COLLECTION_MENUS] },
+    inNavbar: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true, index: true },
     sortOrder: { type: Number, default: 0 },
     seo: { type: seoSchema },

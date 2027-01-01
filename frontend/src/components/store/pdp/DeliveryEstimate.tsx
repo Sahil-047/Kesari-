@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { VanIcon } from "@/components/store/icons";
 import CountrySelect from "@/components/store/CountrySelect";
 import { nudge } from "@/lib/store/forms";
 import { useStore } from "@/context/StoreContext";
@@ -39,9 +40,11 @@ export default function DeliveryEstimate({ status }: { status: Status | null }) 
   };
 
   return (
-    <div className="bg-champagne/45 px-4 pb-4 pt-1 lg:px-5">
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-body font-medium leading-snug text-ink">Delivery destination</p>
+    <div className="bg-champagne/35 px-4 pb-4 pt-1.5 lg:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <p className="flex items-center gap-2 text-body font-medium leading-snug text-ink">
+          <VanIcon className="size-5 shrink-0 text-burgundy" /> Delivery destination
+        </p>
         <CountrySelect />
       </div>
       <p className="text-ui leading-relaxed text-ink-muted">
@@ -53,7 +56,7 @@ export default function DeliveryEstimate({ status }: { status: Status | null }) 
       </p>
       {ready && region.code === "IN" ? (
         <>
-          <form onSubmit={check} className="mt-2 flex">
+          <form onSubmit={check} className="mt-3 flex border border-hairline">
             <input
               id="pincode"
               value={pin}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Photo from "@/components/store/Photo";
+import Price from "@/components/store/Price";
 import { CloseIcon } from "@/components/store/icons";
 import { useCatalogue } from "@/context/CatalogueContext";
 import { useStore } from "@/context/StoreContext";
@@ -76,7 +77,7 @@ export default function Lookbook({ s }: { s: Section }) {
                     </Link>
                     <div className="section-own pointer-events-none absolute left-6 top-0 w-52 -translate-y-1/2 translate-x-1 bg-ivory px-4 py-3 opacity-0 transition duration-300 group-hover/hs:translate-x-0 group-hover/hs:opacity-100 group-focus-within/hs:translate-x-0 group-focus-within/hs:opacity-100">
                       <p className="piece-name text-ui leading-tight text-ink">{f.piece.name}</p>
-                      <p className="price mt-0.5 text-meta tabular-nums text-ink-muted">{price(f.piece.price)}</p>
+                      <Price now={f.piece.price} was={f.piece.was} className="mt-0.5 text-meta text-ink-muted" />
                     </div>
                   </div>
                 ) : null}
@@ -87,7 +88,7 @@ export default function Lookbook({ s }: { s: Section }) {
                   className="flex flex-wrap items-baseline justify-between gap-x-4 px-3 pt-3 text-ui leading-[max(1.5rem,1.3em)] text-ink transition-colors duration-300 hover:text-burgundy lg:px-3.5"
                 >
                   <span className="piece-name text-ui leading-[max(1.5rem,1.3em)]">{f.piece.name}</span>
-                  <span className="price text-ui leading-[max(1.5rem,1.3em)] tabular-nums">{price(f.piece.price)}</span>
+                  <Price now={f.piece.price} was={f.piece.was} className="text-ui leading-[max(1.5rem,1.3em)]" />
                 </Link>
               ) : null}
             </li>
@@ -107,7 +108,6 @@ export default function Lookbook({ s }: { s: Section }) {
 }
 
 function LookDialog({ frame, onClose }: { frame: Frame; onClose: () => void }) {
-  const { price } = useStore();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -137,7 +137,7 @@ function LookDialog({ frame, onClose }: { frame: Frame; onClose: () => void }) {
           {frame.piece ? (
             <div className="py-5">
               <p className="piece-name text-h3 font-medium leading-tight tracking-[-0.02em] text-burgundy">{frame.piece.name}</p>
-              <p className="price mt-1 text-body text-ink-muted">{price(frame.piece.price)}</p>
+              <Price now={frame.piece.price} was={frame.piece.was} className="mt-1 text-body text-ink-muted" />
               <p className="mt-3 line-clamp-3 text-ui text-ink-muted">{frame.piece.description}</p>
               <Link href={`/product/${frame.piece.slug}`} className={`mt-6 ${SOLID}`}>
                 Shop the look

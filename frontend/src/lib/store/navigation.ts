@@ -92,7 +92,9 @@ export const outside = (href: string) => (/^https?:/i.test(href) ? { target: "_b
 export function resolveNav(cat: Cat, site: SiteSettings): NavSection[] {
   // A department's menu waits until the department has a category.
   const empty = (list: string) => (list === "women" || list === "men") && !cat.topCategories.some((c) => c.gender === list);
-  return site.navbar.menus
+  const menus: NavSection[] = site.navbar.menus
+    // The Collections menu waits until there is a collection.
+    .filter((m) => cat.collections.length || m.href !== "/collections")
     .filter((m) => !(m.columns.some((c) => empty(c.list)) && m.columns.every((c) => empty(c.list) || c.list.startsWith("occasions"))))
     .map((m) => {
       const own = m.photos === "own";
@@ -108,11 +110,17 @@ export function resolveNav(cat: Cat, site: SiteSettings): NavSection[] {
           ? m.images.filter((p) => p.image?.url).map((p) => ({ label: p.label, href: safeHref(p.href) || "/shop", image: withCrop(p.image!.url, p.image!.crop), eyebrow: "" }))
           : m.photos
             ? cat.collections
-                .filter((c) => c.menus.includes(m.photos as CollectionMenu))
+                .filter((c) => m.photos === "all" || c.menus.includes(m.photos as CollectionMenu))
                 .map((c) => ({ label: c.name, href: `/collections/${c.slug}`, image: c.hero, eyebrow: c.eyebrow || "Collection" }))
             : [],
       };
     });
+  // A collection with a link of its own, like a sale, stands after the Collections menu.
+  const own = cat.collections
+    .filter((c) => c.inNavbar && !menus.some((m) => m.href === `/collections/${c.slug}`))
+    .map((c): NavSection => ({ id: `collection-${c.slug}`, label: c.name, href: `/collections/${c.slug}`, columns: [], photos: [], collections: false, phoneLink: true }));
+  const at = menus.findIndex((m) => m.href === "/collections");
+  return at < 0 ? [...menus, ...own] : [...menus.slice(0, at + 1), ...own, ...menus.slice(at + 1)];
 }
 
 /** The footer's groups of links; one with nothing in it is left out. The WhatsApp number stands in one place only. */

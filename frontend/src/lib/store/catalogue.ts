@@ -25,7 +25,8 @@ export type Media = {
   crop?: Crop;
 };
 
-export type PriceOption = { id: string; label: string; price: number };
+/** `price` is what it costs now; `was` is the price before the sale, while there is one. */
+export type PriceOption = { id: string; label: string; price: number; was?: number };
 export type AddOn = { id: string; name: string; price: number };
 export type Sizing = { enabled: boolean; allowCustom: boolean; stock: { size: Size; quantity: number }[] };
 
@@ -37,7 +38,10 @@ export type Piece = {
   /** Category slug. */
   category: string;
   garmentType: string;
+  /** What it costs now. */
   price: number;
+  /** The price before the sale, while it is on sale. */
+  was?: number;
   description: string;
   craftsmanship?: string;
   details?: string[];
@@ -121,6 +125,8 @@ export type Collection = {
   /** Hand-ordered product slugs. */
   products?: string[];
   menus: CollectionMenu[];
+  /** Has a link of its own in the navbar. */
+  inNavbar?: boolean;
 };
 
 export type Craft = { slug: string; name: string; line: string; story: string; image: string };
@@ -191,6 +197,7 @@ export type ApiCatalogue = {
     looks: { image: ApiMedia; product: string | null; caption: string }[];
     products: string[];
     menus?: CollectionMenu[];
+    inNavbar?: boolean;
   }[];
   products: {
     code: string;
@@ -200,6 +207,8 @@ export type ApiCatalogue = {
     garmentType: string;
     availability: Status | null;
     priceInr: number;
+    /** 0 unless it is on sale. */
+    salePriceInr?: number;
     description: string;
     craftsmanship?: string;
     details: string[];
@@ -210,7 +219,7 @@ export type ApiCatalogue = {
     colour: string | null;
     filterTags?: string[];
     collection: string | null;
-    priceOptions: { label: string; priceInr: number }[];
+    priceOptions: { label: string; priceInr: number; salePriceInr?: number }[];
     addOns: { name: string; priceInr: number }[];
     sizing?: Sizing;
     isNew: boolean;
@@ -228,6 +237,9 @@ const joinPrintedLines = (text: string) =>
   text
     .replace(/[^\S\n]*\r?\n/g, "\n")
     .replace(/^(.{40,100})\n(?=\S)/gm, (_, line: string) => (/\w-$/.test(line) ? line : `${line} `));
+
+/** What it costs now, and the price before the sale. */
+const priced = (p?: { priceInr: number; salePriceInr?: number }) => (p?.salePriceInr ? { price: p.salePriceInr, was: p.priceInr } : { price: p?.priceInr ?? 0 });
 
 /** Maps the API payload into the storefront shape (names for filters, slugs for links). */
 export function fromApi(api: ApiCatalogue): CatalogueData {
@@ -273,6 +285,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       looks: c.looks.map((l) => ({ image: picture(l.image), piece: l.product ?? "", caption: l.caption })),
       products: c.products,
       menus: c.menus ?? COLLECTION_MENUS.map((m) => m.value),
+      inNavbar: Boolean(c.inNavbar),
     })),
     frames,
     pieces: api.products.map((p) => ({
@@ -282,7 +295,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       category: p.category,
       garmentType: p.garmentType,
       // Optional: without its own price a piece shows its first option's, else 0 ("Price on request").
-      price: p.priceInr || p.priceOptions[0]?.priceInr || 0,
+      ...priced(p.priceInr ? p : p.priceOptions[0]),
       description: joinPrintedLines(p.description),
       craftsmanship: joinPrintedLines(p.craftsmanship ?? ""),
       details: p.details,
@@ -297,7 +310,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
       tags: p.filterTags ?? [],
       collection: p.collection ?? undefined,
       isNew: p.isNew,
-      priceOptions: p.priceOptions.map((o) => ({ id: slugId(o.label), label: o.label, price: o.priceInr })),
+      priceOptions: p.priceOptions.map((o) => ({ id: slugId(o.label), label: o.label, ...priced(o) })),
       addOns: p.addOns.map((a) => ({ id: slugId(a.name), name: a.name, price: a.priceInr })),
       sizing: p.sizing,
       seo: p.seo,
@@ -392,6 +405,20 @@ export function createCatalogue(data: CatalogueData) {
 }
 
 export type Catalogue = ReturnType<typeof createCatalogue>;
+
+/**
+ * One piece as chosen, at today's prices: its option with its add-ons. Nothing when the
+ * option or an add-on is no longer offered.
+ */
+export function chosenPrice(piece: Piece, option?: string, addOns: string[] = []): { price: number; was?: number } | null {
+  const base = option ? piece.priceOptions.find((o) => o.label === option) : piece;
+  const extras = addOns.map((name) => piece.addOns.find((a) => a.name === name));
+  if (!base || extras.some((a) => !a)) return null;
+  // Without a price the whole piece is on request: never show the add-ons alone as its price.
+  if (!base.price) return { price: 0 };
+  const more = extras.reduce((n, a) => n + a!.price, 0);
+  return { price: base.price + more, ...(base.was && { was: base.was + more }) };
+}
 
 /* -------------------------------------------------------------- reference */
 

@@ -12,7 +12,7 @@ import { Thumb } from "@/components/admin/studio/MediaField";
 import ProductSearch, { filterQuery, NO_FILTERS, readFilters, type ProductFilters } from "@/components/admin/studio/ProductSearch";
 import ProductTags, { PRODUCT_TAG_MAX_LENGTH } from "@/components/admin/studio/ProductTags";
 import { productPrice } from "@/lib/admin/format";
-import { invalidateMasters, STATUS_LABEL, useMasters, type AdminProduct, type ProductStatus } from "@/lib/admin/catalogue";
+import { sellingPrice, invalidateMasters, STATUS_LABEL, useMasters, type AdminProduct, type ProductStatus } from "@/lib/admin/catalogue";
 import { api, ApiRequestError, type CursorMeta } from "@/lib/api/client";
 
 const TONE = { active: "solid", draft: "muted", archived: "soft" } as const;
@@ -264,7 +264,7 @@ export default function ProductsPage() {
     { key: "status", title: "Status", width: 110, render: (_, p) => <StatusTag tone={TONE[p.status]}>{STATUS_LABEL[p.status]}</StatusTag> },
     { key: "availability", title: "Availability", width: 140, render: (_, p) => <span className="studio-nowrap">{p.availability === "ready" ? "Ready to ship" : p.availability === "made-to-order" ? "Made to order" : "—"}</span> },
     { key: "category", title: "Category", width: 150, ellipsis: true, render: (_, p) => categoryPath(p) },
-    { key: "price", title: "Price", width: 120, align: "right", render: (_, p) => <span className="studio-num studio-nowrap">{productPrice(p.priceInr || p.priceOptions?.[0]?.priceInr)}</span> },
+    { key: "price", title: "Price", width: 120, align: "right", render: (_, p) => <span className="studio-num studio-nowrap">{productPrice(sellingPrice(p) || (p.priceOptions?.[0] && sellingPrice({ ...p.priceOptions[0], onSale: p.onSale })))}{p.onSale && <small className="studio-sale">On sale</small>}</span> },
     {
       key: "actions",
       width: 56,

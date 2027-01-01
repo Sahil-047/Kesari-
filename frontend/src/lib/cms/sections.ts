@@ -11,7 +11,7 @@
 
 import { contactChecks, socialCheck, SOCIALS } from "@/lib/contact";
 import { withCrop, type Crop } from "@/lib/crop";
-import { FONT_PAGES, type FontChoice } from "./design";
+import { FONT_PAGES, PRODUCT_TYPE, type FontChoice } from "./design";
 import { APPOINTMENTS_DEFAULTS, appointmentsStart, CLIENT_CARE_DEFAULTS, clientCareStart, FAQ_DEFAULTS, faqStart, POLICIES_DEFAULTS, policiesStart } from "./helpPages";
 import { styleFields } from "./sectionStyle";
 
@@ -54,6 +54,7 @@ export type FieldDef = {
   from?: AutoFrom;
   /** Rarely needed: kept under "More options" in the Studio. */
   more?: boolean;
+  policyFormat?: boolean;
   /** Fields of one group fold under its name. */
   group?: string;
   /** What a font does while none is chosen, where it follows another part. */
@@ -325,7 +326,7 @@ export const SECTIONS: SectionDef[] = [
   {
     type: "product-page",
     label: "Product page",
-    description: "Size guide, stylist, care, shipping and disclaimer on every product",
+    description: "Typography, prices, size guide and expandable details on every product",
     pages: ["site"],
     fixed: true,
     block: {
@@ -344,6 +345,9 @@ export const SECTIONS: SectionDef[] = [
     blockGroup: "Contact our stylist",
     maxBlocks: 8,
     fields: [
+      ...PRODUCT_TYPE.map(({ name, label }) => font(name, label, { group: "Typography" })),
+      text("taxNote", "Text under every price", { initial: "Inc. Tax & GST", hint: "Blank hides it", group: "Prices" }),
+      text("saleLabel", "Word beside a sale price", { initial: "Sale", hint: "Blank hides it", group: "Prices" }),
       text("sizeLink", "Link beside the sizes", { initial: "View Size Guide", group: "Size guide" }),
       text("sizeTitle", "Heading", { initial: "Size guide", group: "Size guide" }),
       area("sizeWomen", "Womenswear sizes", { initial: "Size, Bust, Waist, Hip\nXS, 32, 26, 35\nS, 34, 28, 37\nM, 36, 30, 39\nL, 38, 32, 41\nXL, 40, 34, 43", hint: "One row on each line, with commas", group: "Size guide" }),
@@ -769,19 +773,19 @@ export const SECTIONS: SectionDef[] = [
     fixed: true,
     single: true,
     fields: [
-      says("title", "Heading", FAQ_DEFAULTS.title),
-      says("eyebrow", "Small line above heading", FAQ_DEFAULTS.eyebrow),
-      image("image", "Banner photo"),
-      says("topicsTitle", "Topics heading", FAQ_DEFAULTS.topicsTitle),
-      says("topicsIntro", "Topics intro", FAQ_DEFAULTS.topicsIntro, "textarea"),
-      says("footerTitle", "Bottom heading", FAQ_DEFAULTS.footerTitle),
-      says("closingEyebrow", "Closing small line", FAQ_DEFAULTS.closingEyebrow),
-      says("closingQuote", "Closing quote", FAQ_DEFAULTS.closingQuote),
+      { ...says("title", "Heading", FAQ_DEFAULTS.title), group: "Page heading and photo" },
+      { ...says("eyebrow", "Small line above heading", FAQ_DEFAULTS.eyebrow), group: "Page heading and photo" },
+      { ...image("image", "Banner photo"), group: "Page heading and photo" },
+      { ...says("topicsTitle", "Topics heading", FAQ_DEFAULTS.topicsTitle), group: "Topic introduction" },
+      { ...says("topicsIntro", "Topics intro", FAQ_DEFAULTS.topicsIntro, "textarea"), group: "Topic introduction" },
+      { ...says("footerTitle", "Bottom heading", FAQ_DEFAULTS.footerTitle), group: "Contact and closing note" },
+      { ...says("closingEyebrow", "Closing small line", FAQ_DEFAULTS.closingEyebrow), group: "Contact and closing note" },
+      { ...says("closingQuote", "Closing quote", FAQ_DEFAULTS.closingQuote), group: "Contact and closing note" },
     ],
   },
   {
     type: "faq-category",
-    label: "Question group",
+    label: "FAQ topic",
     description: "A topic heading with its questions and answers",
     pages: ["faq"],
     fields: [text("title", "Topic heading"), text("anchor", "Link anchor (optional)", { group: "More options" })],
@@ -804,11 +808,11 @@ export const SECTIONS: SectionDef[] = [
     fixed: true,
     single: true,
     fields: [
-      says("eyebrow", "Small line above heading", POLICIES_DEFAULTS.eyebrow),
-      says("title", "Heading", POLICIES_DEFAULTS.title),
-      says("lede", "Intro text", POLICIES_DEFAULTS.lede, "textarea"),
-      says("contactTitle", "Contact box heading", POLICIES_DEFAULTS.contactTitle),
-      says("contactNote", "Contact box text", POLICIES_DEFAULTS.contactNote, "textarea"),
+      { ...says("eyebrow", "Small line above heading", POLICIES_DEFAULTS.eyebrow), group: "Page introduction" },
+      { ...says("title", "Heading", POLICIES_DEFAULTS.title), group: "Page introduction" },
+      { ...says("lede", "Intro text", POLICIES_DEFAULTS.lede, "textarea"), group: "Page introduction" },
+      { ...says("contactTitle", "Contact box heading", POLICIES_DEFAULTS.contactTitle), group: "Contact" },
+      { ...says("contactNote", "Contact box text", POLICIES_DEFAULTS.contactNote, "textarea"), group: "Contact" },
     ],
   },
   {
@@ -818,7 +822,7 @@ export const SECTIONS: SectionDef[] = [
     pages: ["policies"],
     fields: [
       text("title", "Section heading"),
-      area("body", "Content (start a line with ## for a subheading, or - for bullet points)"),
+      { ...area("body", "Policy text"), policyFormat: true },
       text("anchor", "Link anchor (e.g. care, shipping)", { group: "More options" }),
     ],
   },
@@ -830,13 +834,13 @@ export const SECTIONS: SectionDef[] = [
     fixed: true,
     single: true,
     fields: [
-      says("title", "Heading", CLIENT_CARE_DEFAULTS.title),
-      says("sizeGuideTitle", "Size guide heading", CLIENT_CARE_DEFAULTS.sizeGuideTitle),
-      says("sizeGuideNote", "Note below size tables", CLIENT_CARE_DEFAULTS.sizeGuideNote, "textarea"),
-      says("madeToMeasureTitle", "Made-to-measure heading", CLIENT_CARE_DEFAULTS.madeToMeasureTitle),
-      says("madeToMeasureBody", "Made-to-measure text (blank line between paragraphs)", CLIENT_CARE_DEFAULTS.madeToMeasureBody, "textarea"),
-      says("contactTitle", "Contact box heading", CLIENT_CARE_DEFAULTS.contactTitle),
-      says("contactNote", "Contact box text", CLIENT_CARE_DEFAULTS.contactNote, "textarea"),
+      { ...says("title", "Heading", CLIENT_CARE_DEFAULTS.title), group: "Page title" },
+      { ...says("sizeGuideTitle", "Size guide heading", CLIENT_CARE_DEFAULTS.sizeGuideTitle), group: "Size guide" },
+      { ...says("sizeGuideNote", "Note below size tables", CLIENT_CARE_DEFAULTS.sizeGuideNote, "textarea"), group: "Size guide" },
+      { ...says("madeToMeasureTitle", "Made-to-measure heading", CLIENT_CARE_DEFAULTS.madeToMeasureTitle), group: "Made-to-measure" },
+      { ...says("madeToMeasureBody", "Made-to-measure text (blank line between paragraphs)", CLIENT_CARE_DEFAULTS.madeToMeasureBody, "textarea"), group: "Made-to-measure" },
+      { ...says("contactTitle", "Contact box heading", CLIENT_CARE_DEFAULTS.contactTitle), group: "Contact" },
+      { ...says("contactNote", "Contact box text", CLIENT_CARE_DEFAULTS.contactNote, "textarea"), group: "Contact" },
     ],
   },
   {
@@ -956,6 +960,7 @@ export const AUTO_LISTS = [
 /** Where a menu's photos come from. */
 export const PHOTO_LISTS = [
   { value: "", label: "No photos" },
+  { value: "all", label: "All collections" },
   { value: "shop", label: "Collections shown in Shop" },
   { value: "women", label: "Collections shown in Womenswear" },
   { value: "men", label: "Collections shown in Menswear" },
@@ -987,6 +992,26 @@ export const menuItemOf = (s: Record<string, unknown>): MenuItem => ({
 });
 
 const row = (label: string, href: string): LinkRow => ({ label, href });
+/** Every visible collection, by itself: a new one appears without editing the menu. */
+const COLLECTIONS_MENU: Partial<MenuItem> & LinkRow = {
+  ...row("Collections", "/collections"),
+  columns: [{ title: "Collections", list: "collections", links: [row("All collections", "/collections")] }],
+  photos: "all",
+};
+/**
+ * A navbar saved before there was a Collections menu gets it once, before Weddings. `collectionsMenu`
+ * is saved with the navbar, so a menu taken out in the Studio stays out.
+ */
+function navbarWithCollections(nav: Section): Section {
+  if (nav.settings.collectionsMenu) return nav;
+  const settings = { ...nav.settings, collectionsMenu: true };
+  const goes = (b: Block, to: string) => menuItemOf(b.settings).href === to;
+  if (nav.blocks.length >= 12 || nav.blocks.some((b) => goes(b, "/collections"))) return { ...nav, settings };
+  const at = nav.blocks.findIndex((b) => goes(b, "/weddings"));
+  const blocks = [...nav.blocks];
+  blocks.splice(at < 0 ? blocks.length : at, 0, { id: "menu-collections", type: "menu-item", settings: menuItemOf(COLLECTIONS_MENU) });
+  return { ...nav, settings, blocks };
+}
 const FIRST_MENUS: (Partial<MenuItem> & LinkRow)[] = [
   { ...row("Shop", "/shop"), columns: [{ title: "Categories", list: "categories", links: [row("All pieces", "/shop")] }], photos: "shop" },
   row("What's New", "/whats-new"),
@@ -1000,6 +1025,7 @@ const FIRST_MENUS: (Partial<MenuItem> & LinkRow)[] = [
     columns: [{ title: "Categories", list: "men", links: [row("All menswear", "/shop/menswear")] }, { title: "Occasion", list: "occasions-men", links: [] }],
     photos: "men",
   },
+  COLLECTIONS_MENU,
   row("Weddings", "/weddings"),
   {
     ...row("World of Kesari", "/world-of-kesari"),
@@ -1050,7 +1076,9 @@ export function siteSections(saved: Section[]): Section[] {
     const found = saved.find((s) => s.type === type);
     const start = Object.fromEntries(fields.map((f) => [f.name, f.initial ?? (f.type === "image" ? null : "")]));
     if (type === "footer" && instagram) start.instagram = instagram;
+    if (type === "navbar" && !found) start.collectionsMenu = true;
     if (found && type === "contact") return { ...found, settings: { ...start, ...details } };
+    if (found && type === "navbar") return navbarWithCollections({ ...found, settings: { ...start, ...found.settings } });
     if (found) return { ...found, settings: { ...start, ...found.settings }, blocks: type === "footer" ? footerBlocks(found.blocks) : found.blocks };
     return { id: type, type, enabled: true, settings: start, blocks: (first[type] ?? []).map((b, i) => ({ id: `${type}-${i + 1}`, ...b })) };
   });
@@ -1112,7 +1140,11 @@ export function newBlock(section: Section, settings: Record<string, unknown> = {
 /** The same section again, with fresh ids. */
 export function copySection(section: Section): Section {
   const id = (type: string) => `${type}-${Math.random().toString(36).slice(2, 8)}`;
-  return { ...structuredClone(section), id: id(section.type), blocks: section.blocks.map((b) => ({ ...structuredClone(b), id: id(b.type) })) };
+  const copy = structuredClone(section);
+  copy.id = id(section.type);
+  if (["faq-category", "policy-section"].includes(section.type)) copy.settings.anchor = "";
+  for (const block of copy.blocks) block.id = id(block.type);
+  return copy;
 }
 
 const VIDEO_START: PageContent = { sections: [{ id: "video-banner", type: "video-banner", enabled: true, settings: { video: null, image: null, focus: "middle" }, blocks: [] }] };

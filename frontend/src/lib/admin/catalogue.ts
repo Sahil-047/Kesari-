@@ -62,6 +62,7 @@ export type AdminCollection = {
   looks: { image: MediaRef; product?: string; caption?: string }[];
   products: string[];
   menus: CollectionMenu[];
+  inNavbar: boolean;
   isActive: boolean;
   sortOrder: number;
 };
@@ -78,6 +79,9 @@ export type AdminProduct = {
   status: ProductStatus;
   availability: "ready" | "made-to-order" | null;
   priceInr: number;
+  /** The sale prices count only while this is on. */
+  onSale: boolean;
+  salePriceInr: number;
   description: string;
   craftsmanship: string;
   details: string[];
@@ -87,7 +91,7 @@ export type AdminProduct = {
   occasions: string[];
   fabrics: string[];
   colour?: string;
-  priceOptions: { label: string; priceInr: number }[];
+  priceOptions: { label: string; priceInr: number; salePriceInr?: number }[];
   addOns: { name: string; priceInr: number }[];
   sizing: { enabled: boolean; allowCustom: boolean; stock: { size: string; quantity: number }[] };
   newArrival: boolean;
@@ -160,12 +164,16 @@ type Masters = {
   products: MasterProduct[];
 };
 
+/** What the customer pays: the sale price while the product is on sale (backend util/helper/salePrice.ts). */
+export const sellingPrice = ({ priceInr, onSale, salePriceInr = 0 }: { priceInr: number; onSale?: boolean; salePriceInr?: number }) => (onSale && salePriceInr > 0 && salePriceInr < priceInr ? salePriceInr : priceInr);
+
 /** What pickers need to know about a product: enough to show it and reuse its photos. */
 export type MasterProduct = {
   id: string;
   name: string;
   slug: string;
   status: ProductStatus;
+  /** What the customer pays. */
   priceInr: number;
   /** Category id. */
   category: string;
@@ -206,7 +214,7 @@ function load(): Promise<Masters> {
         name: p.name,
         slug: p.slug,
         status: p.status,
-        priceInr: p.priceInr,
+        priceInr: sellingPrice(p),
         category: typeof p.category === "string" ? p.category : (p.category?.id ?? ""),
         photos,
         film: p.media.find((m) => m.kind === "video"),

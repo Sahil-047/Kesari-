@@ -11,11 +11,13 @@ import { CloseIcon, HeartIcon } from "./icons";
 
 /** A menu's lists on a phone: its own page first when no list has it, its links, then its photos as links. */
 function lists(s: NavSection): NavColumn[] {
-  const listed = s.columns.some((c) => c.links.some((l) => l.href === s.href));
+  const inColumns = (href: string) => s.columns.some((c) => c.links.some((l) => l.href === href));
+  const listed = inColumns(s.href);
+  const photos = s.photos.filter((p) => p.label && !inColumns(p.href));
   return [
     ...(listed || s.href === "/" ? [] : [{ title: "", links: [{ label: s.label, href: s.href }] }]),
     ...s.columns,
-    ...(s.photos.length ? [{ title: s.collections ? "Collections" : "", links: s.photos.filter((p) => p.label) }] : []),
+    ...(photos.length ? [{ title: s.collections ? "Collections" : "", links: photos }] : []),
   ];
 }
 

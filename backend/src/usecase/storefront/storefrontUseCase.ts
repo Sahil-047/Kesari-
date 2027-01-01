@@ -7,6 +7,7 @@ import TermModel from "../../model/term.model.js";
 import { COLLECTION_MENUS, TermKindEnum } from "../../util/enum/catalogue.enum.js";
 import { AvailabilityEnum, ProductStatusEnum } from "../../util/enum/product.enum.js";
 import type { IMediaRef } from "../../util/interface/catalogue.interface.js";
+import { salePriceOf } from "../../util/helper/salePrice.js";
 import ShopFilterUseCase from "../product/shopFilterUseCase.js";
 
 type Id = Types.ObjectId | string | undefined | null;
@@ -97,6 +98,7 @@ class StorefrontUseCase {
         craft: termById.get(key(c.craft))?.slug ?? null,
         // One saved before menus could be chosen is in all of them.
         menus: c.menus ?? COLLECTION_MENUS,
+        inNavbar: Boolean(c.inNavbar),
         looks: (c.looks ?? []).map((l) => ({
           image: media(l.image),
           product: productById.get(key(l.product))?.slug ?? null,
@@ -115,6 +117,8 @@ class StorefrontUseCase {
           garmentType: p.garmentType,
           availability: p.availability === undefined ? AvailabilityEnum.MADE_TO_ORDER : p.availability,
           priceInr: p.priceInr,
+          // 0 unless it is on sale, so a sale price being prepared stays in the Studio.
+          salePriceInr: salePriceOf(p.onSale, p),
           description: p.description,
           craftsmanship: p.craftsmanship ?? "",
           details: p.details ?? [],
@@ -125,7 +129,7 @@ class StorefrontUseCase {
           filterTags: (p.tags ?? []).filter((t) => filterable.has(t)),
           colour: termById.get(key(p.colour))?.slug ?? null,
           collection: firstCollection.get(key(p._id)) ?? null,
-          priceOptions: p.priceOptions ?? [],
+          priceOptions: (p.priceOptions ?? []).map((o) => ({ label: o.label, priceInr: o.priceInr, salePriceInr: salePriceOf(p.onSale, o) })),
           addOns: p.addOns ?? [],
           sizing: p.sizing,
           isNew: Boolean(p.newArrival),

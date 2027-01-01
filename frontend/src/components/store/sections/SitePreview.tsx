@@ -10,7 +10,7 @@ import Header from "@/components/store/Header";
 import ListingPage from "@/components/store/ListingPage";
 import ProductDetail from "@/components/store/pdp/ProductDetail";
 import WhatsAppButton from "@/components/store/WhatsAppButton";
-import { FONT_PAGES } from "@/lib/cms/design";
+import { FONT_PAGES, PRODUCT_FOLDS, PRODUCT_TYPE } from "@/lib/cms/design";
 import type { PageContent } from "@/lib/cms/sections";
 import type { Catalogue } from "@/lib/store/catalogue";
 import Sections from "./Sections";
@@ -54,6 +54,32 @@ export default function SitePreview({ home, cat, selected, showing, onSelect }: 
   useEffect(() => {
     if (kind) ref.current?.ownerDocument.defaultView?.scrollTo({ top: 0 });
   }, [kind]);
+
+  // Reveal the part being edited in this frame only. The live page keeps native disclosure behaviour.
+  useEffect(() => {
+    const panel = ref.current?.querySelector(".pdp-panel");
+    if (selected !== "product-page" || !panel || !showing) return;
+    const fold = PRODUCT_FOLDS.find(([, title]) => title === showing);
+    const target = PRODUCT_TYPE.find(({ name }) => name === showing)?.target;
+    const groups: Record<string, string> = {
+      "Size guide": "#size-picker",
+      Prices: ".price",
+      Colours: ".pdp-info",
+      Typography: ".piece-name",
+    };
+    const selector = fold ? `[data-fold="${fold[0]}"]` : target ?? groups[showing];
+    if (!selector) return;
+    const element = panel.querySelector(selector);
+    if (!element) return;
+    const details = element.closest("details");
+    if (details) details.open = true;
+    const frame = panel.ownerDocument.defaultView!;
+    const request = frame.requestAnimationFrame(() => {
+      const rect = (details ?? element).getBoundingClientRect();
+      frame.scrollBy({ top: rect.top - Math.min(frame.innerHeight * 0.3, 180) });
+    });
+    return () => frame.cancelAnimationFrame(request);
+  }, [selected, showing, cat]);
 
   const onClick = (e: MouseEvent) => {
     const at = e.target as HTMLElement;

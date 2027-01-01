@@ -1,6 +1,7 @@
 "use client";
 
 import { DeleteOutlined, PlusOutlined, WhatsAppOutlined } from "@ant-design/icons";
+import { sellingPrice } from "@/lib/admin/catalogue";
 import { api, ApiRequestError } from "@/lib/api/client";
 import type { ApiOrder, ApiOrderItem, ApiProduct } from "@/lib/api/types";
 import {
@@ -126,7 +127,7 @@ export default function OrderForm({
     const p = products.find((x) => x.id === id);
     // A different piece drops the size and option chosen for the old one.
     if (!p) return setLine(i, { product: undefined, slug: undefined, size: undefined, option: undefined });
-    setLine(i, { product: p.id, slug: p.slug, name: p.name, priceInr: p.priceInr, image: p.media?.find((m) => m.kind === "image")?.url, size: undefined, option: undefined });
+    setLine(i, { product: p.id, slug: p.slug, name: p.name, priceInr: sellingPrice(p), image: p.media?.find((m) => m.kind === "image")?.url, size: undefined, option: undefined });
   };
 
   const save = async () => {
@@ -291,7 +292,7 @@ export default function OrderForm({
                           // A deleted product reads as a custom item, not a raw id.
                           value={products.some((p) => p.id === item.product) ? item.product : undefined}
                           onChange={(v) => pickProduct(i, v)}
-                          options={products.map((p) => ({ value: p.id, label: `${p.name} · ${productPrice(p.priceInr)}` }))}
+                          options={products.map((p) => ({ value: p.id, label: `${p.name} · ${productPrice(sellingPrice(p))}` }))}
                         />
                       </Form.Item>
                       <Input placeholder="Item name" value={item.name} onChange={(e) => setLine(i, { name: e.target.value })} />

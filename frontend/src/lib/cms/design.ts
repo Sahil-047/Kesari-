@@ -163,6 +163,44 @@ const BUTTONS = ".btn,.text-link,.action";
 /** The small lines above headings, status labels and captions of the pages (not of the navbar or footer). */
 const LINES = `:where(main) :is(.small-line,.eyebrow,.chip,.field-label,${sized("fine", "meta")})`;
 
+/** Selectors shared by the Studio preview and storefront. More specific choices
+ * follow shared ones, so resetting one part restores the wider setting. */
+export const PRODUCT_FOLDS = [
+  ["details", "Product details"],
+  ["stylist", "Contact our stylist"],
+  ["care", "Care guide"],
+  ["shipping", "Shipping and return"],
+  ["disclaimer", "Disclaimer"],
+] as const;
+
+const foldText = ":is(.pdp-body, .pdp-body :where(dt,dd,h2,p,li,a))";
+export const PRODUCT_TYPE = [
+  { name: "nameFont", label: "Product name", target: ".piece-name" },
+  { name: "priceFont", label: "Price", target: ".price" },
+  { name: "metaFont", label: "Breadcrumb, tax and availability", target: ":is(.pdp-meta, .tax-note, .pdp-status, .pdp-status > *)" },
+  { name: "descriptionFont", label: "Description", target: ".pdp-description" },
+  { name: "optionsFont", label: "Sizes, options and add-ons", target: "fieldset :is(label,legend,button,#size-label,p)" },
+  { name: "deliveryFont", label: "Delivery estimate", target: ".pdp-delivery :is(p,button,input)" },
+  { name: "actionsFont", label: "Consultation, cart and enquiry", target: ":is(.pdp-consult, .pdp-sticky > .action)" },
+  { name: "foldHeadingFont", label: "All accordion headings", target: "details[data-fold] > summary" },
+  { name: "foldTextFont", label: "All accordion text", target: foldText },
+  ...PRODUCT_FOLDS.flatMap(([id, title]) => [
+    { name: `${id}HeadingFont`, label: `${title} · heading`, target: `details[data-fold="${id}"] > summary` },
+    { name: `${id}TextFont`, label: `${title} · text`, target: `details[data-fold="${id}"] ${foldText}` },
+  ]),
+  { name: "servicesFont", label: "Stylist services", target: "details[data-fold] .pdp-services li" },
+  { name: "contactFont", label: "Stylist contact buttons", target: "details[data-fold] .pdp-contacts a" },
+  { name: "hoursFont", label: "Opening hours", target: "details[data-fold] .pdp-hours" },
+];
+
+export function productTypeCss(choice: (name: string) => FontChoice): string {
+  return PRODUCT_TYPE.map(({ name, target }) => {
+    const selector = `[data-page="product"] .pdp-panel ${target}`;
+    const type = choice(name);
+    return rule(selector, heading(type)) + sizes(selector, type, ["--size-text", "--size-small", "--size-button"]);
+  }).join("");
+}
+
 /** The fonts of one page or one section, over those of the whole site. */
 export type PartFonts = { headings: FontChoice; text: FontChoice; buttons: FontChoice };
 

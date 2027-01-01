@@ -37,6 +37,8 @@ export type ApiProduct = {
   category: string;
   craft: string;
   priceInr: number;
+  onSale?: boolean;
+  salePriceInr?: number;
   blouseName?: string;
   blousePriceInr?: number;
   dupattaName?: string;

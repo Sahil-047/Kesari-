@@ -145,7 +145,7 @@ export function styleCss(selector: string, { type, settings: s }: Section, layou
   const not = ":not(.section-own *)";
   if (ground) css.push(rule(`${selector},${selector} .section-panel`, [`background-color:${ground}`]));
   if (headings) css.push(rule(`${selector} :is(h1,h2,h3)${not}`, [`color:${headings}`]));
-  if (text) css.push(rule(`${selector} :is(p,figcaption,.piece-name,.price,a:not(.action))${not}`, [`color:${text}`]));
+  if (text) css.push(rule(`${selector} :is(p,figcaption,.piece-name,.price,.price s,.tax-note,a:not(.action))${not}`, [`color:${text}`]));
 
   const button = colourOf(value("buttonGround"));
   const label = colourOf(value("buttonText")) || (button ? (isDark(button) ? CREAM : BURGUNDY) : "");

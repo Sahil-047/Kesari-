@@ -26,6 +26,8 @@ const EMPTY: Values = {
   status: "draft",
   availability: "made-to-order",
   priceInr: 0,
+  onSale: false,
+  salePriceInr: 0,
   description: "",
   craftsmanship: "",
   details: "",
@@ -53,6 +55,7 @@ const FIELD_LABELS: Record<string, string> = {
   status: "Visibility",
   availability: "Availability",
   priceInr: "Price",
+  salePriceInr: "Sale price",
   description: "Description",
   craftsmanship: "Craftsmanship",
   details: "Product details",
@@ -140,9 +143,13 @@ function FormField({ label, htmlFor, note, children }: { label: string; htmlFor?
   );
 }
 
+/** A sale price has to be lower than the price. */
+const tooHigh = ({ priceInr, salePriceInr = 0 }: { priceInr: number; salePriceInr?: number }) => salePriceInr > 0 && salePriceInr >= priceInr;
+
 /** Rows of "name + price" (price options, add-ons) with add and remove. */
-function PriceRows<T extends { priceInr: number }>({
+function PriceRows<T extends { priceInr: number; salePriceInr?: number }>({
   rows,
+  sale,
   nameOf,
   withName,
   onChange,
@@ -152,6 +159,8 @@ function PriceRows<T extends { priceInr: number }>({
   removeLabel,
 }: {
   rows: T[];
+  /** Each row has a sale price too. */
+  sale?: boolean;
   nameOf: (row: T) => string;
   withName: (row: T, name: string) => T;
   onChange: (rows: T[]) => void;
@@ -164,7 +173,7 @@ function PriceRows<T extends { priceInr: number }>({
   return (
     <div className="pe-rows">
       {rows.map((row, i) => (
-        <div key={i} className="pe-row">
+        <div key={i} className="pe-row" data-sale={sale || undefined}>
           <Input placeholder={namePlaceholder} value={nameOf(row)} onChange={(e) => update(i, withName(row, e.target.value))} aria-label={`${namePlaceholder} ${i + 1}`} />
           <InputNumber
             min={0}
@@ -175,6 +184,19 @@ function PriceRows<T extends { priceInr: number }>({
             aria-label={`Price ${i + 1}`}
             className="pe-row-price"
           />
+          {sale && (
+            <InputNumber
+              min={0}
+              precision={0}
+              prefix="₹"
+              placeholder="Sale"
+              value={row.salePriceInr || null}
+              onChange={(n) => update(i, { ...row, salePriceInr: n ?? 0 })}
+              status={tooHigh(row) ? "error" : undefined}
+              aria-label={`Sale price ${i + 1}`}
+              className="pe-row-price"
+            />
+          )}
           <Button type="text" icon={<CloseOutlined />} onClick={() => onChange(rows.filter((_, j) => j !== i))} aria-label={`${removeLabel} ${i + 1}`} />
         </div>
       ))}
@@ -363,6 +385,7 @@ export default function ProductEditorPage() {
   const active = v.status === "active";
   const canSave = Boolean(v.name.trim());
   const tagsTooLong = v.tags.some((tag) => tag.length > PRODUCT_TAG_MAX_LENGTH);
+  const saleTooHigh = v.onSale && [v, ...v.priceOptions].some(tooHigh);
   const detailError = detailsToList(v.details).length > DETAILS_MAX_BLOCKS ? "This is too long. Remove some of the empty lines or text." : null;
 
   return (
@@ -433,9 +456,20 @@ export default function ProductEditorPage() {
               <FormField label="Price" htmlFor="pe-price" note="Optional">
                 <InputNumber id="pe-price" min={0} precision={0} prefix="₹" value={v.priceInr || null} onChange={(n) => set("priceInr", n ?? 0)} className="pe-price" />
               </FormField>
+              <Checkbox checked={v.onSale} onChange={(e) => set("onSale", e.target.checked)}>
+                On sale
+                <span className="pe-check-note">{v.onSale ? "The price is crossed out beside the sale price" : "Tick to set a sale price"}</span>
+              </Checkbox>
+              {v.onSale && (
+                <FormField label="Sale price" htmlFor="pe-sale-price" note={v.priceOptions.length ? "Options have their own below" : undefined}>
+                  <InputNumber id="pe-sale-price" min={0} precision={0} prefix="₹" value={v.salePriceInr || null} onChange={(n) => set("salePriceInr", n ?? 0)} status={tooHigh(v) ? "error" : undefined} className="pe-price" />
+                </FormField>
+              )}
+              {saleTooHigh && <Typography.Text type="danger">A sale price must be lower than its price.</Typography.Text>}
               <FormField label="Price options" note="The first is the default">
                 <PriceRows
                   rows={v.priceOptions}
+                  sale={v.onSale}
                   nameOf={(o) => o.label}
                   withName={(o, label) => ({ ...o, label })}
                   onChange={(rows) => set("priceOptions", rows)}
@@ -574,7 +608,7 @@ export default function ProductEditorPage() {
                   <Button className="studio-discard" onClick={() => (isNew ? router.push("/admin/products") : setV(initial))} disabled={saving}>
                     Discard
                   </Button>
-                  <Button className="studio-save" type="primary" loading={saving} onClick={save} disabled={!canSave || tagsTooLong || Boolean(detailError)}>
+                  <Button className="studio-save" type="primary" loading={saving} onClick={save} disabled={!canSave || tagsTooLong || saleTooHigh || Boolean(detailError)}>
                     Save
                   </Button>
                 </div>
