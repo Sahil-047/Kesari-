@@ -35,16 +35,17 @@ type Cat = Pick<Catalogue, "topCategories" | "collections" | "occasions">;
 
 const categoryLink = (c: Category): NavLink => ({ label: c.label, href: shopPath(c.gender, c.slug) });
 
-const whatsappEntry = (number: string): NavLink[] => {
+/** The WhatsApp number as a link; in the footer it stands as just the number. */
+const whatsappEntry = (number: string, bare = false): NavLink[] => {
   const href = whatsappLink(number, "Hello Kesari");
-  return href ? [{ label: `WhatsApp ${whatsappLabel(number)}`, href }] : [];
+  return href ? [{ label: bare ? whatsappLabel(number) : `WhatsApp ${whatsappLabel(number)}`, href }] : [];
 };
 /** The address on a map. */
 export const mapLink = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.replace(/\s+/g, " "))}`;
 export const telLink = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
 /** The part of a list that fills itself. */
-function autoLinks(list: string, cat: Cat, contact: SiteSettings["contact"]): NavLink[] {
+function autoLinks(list: string, cat: Cat, contact: SiteSettings["contact"], bareWhatsApp = false): NavLink[] {
   const department: Department | null = list.endsWith("women") ? "women" : list.endsWith("men") ? "men" : null;
   switch (list) {
     case "categories":
@@ -58,10 +59,10 @@ function autoLinks(list: string, cat: Cat, contact: SiteSettings["contact"]): Na
     case "occasions-men":
       return cat.occasions.map((o) => ({ label: o, href: `${shopPath(department!)}?occasion=${encodeURIComponent(o)}` }));
     case "whatsapp":
-      return whatsappEntry(contact.whatsapp);
+      return whatsappEntry(contact.whatsapp, bareWhatsApp);
     case "contact":
       return [
-        ...whatsappEntry(contact.whatsapp),
+        ...whatsappEntry(contact.whatsapp, bareWhatsApp),
         ...(contact.phone ? [{ label: unbroken(contact.phone), href: telLink(contact.phone) }] : []),
         ...(contact.email ? [{ label: contact.email, href: `mailto:${contact.email}` }] : []),
         ...(contact.address ? [{ label: contact.address, href: mapLink(contact.address) }] : []),
@@ -74,11 +75,11 @@ function autoLinks(list: string, cat: Cat, contact: SiteSettings["contact"]): Na
 
 const CONTACT_LISTS = ["contact", "whatsapp"];
 /** A column's links in order. The contact details follow the links added by hand; every other list comes before them. */
-function fill(columns: LinkColumn[], cat: Cat, contact: SiteSettings["contact"]) {
+function fill(columns: LinkColumn[], cat: Cat, contact: SiteSettings["contact"], bareWhatsApp = false) {
   return columns
     .map(({ title, list, links }) => {
       const own = links.filter((l) => l.label.trim() && safeHref(l.href)).map((l) => ({ label: l.label, href: safeHref(l.href) }));
-      const auto = autoLinks(list, cat, contact);
+      const auto = autoLinks(list, cat, contact, bareWhatsApp);
       return { title, auto: Boolean(list) && list !== "whatsapp", links: CONTACT_LISTS.includes(list) ? [...own, ...auto] : [...auto, ...own] };
     })
     .filter((c) => c.links.length > 0);
@@ -126,5 +127,5 @@ export function resolveNav(cat: Cat, site: SiteSettings): NavSection[] {
 /** The footer's groups of links; one with nothing in it is left out. The WhatsApp number stands in one place only. */
 export function footerColumns(cat: Cat, site: SiteSettings) {
   const apart = site.footer.columns.some((c) => c.list === "whatsapp");
-  return site.footer.columns.flatMap((c) => fill([c], cat, apart && c.list === "contact" ? { ...site.contact, whatsapp: "" } : site.contact));
+  return site.footer.columns.flatMap((c) => fill([c], cat, apart && c.list === "contact" ? { ...site.contact, whatsapp: "" } : site.contact, true));
 }
