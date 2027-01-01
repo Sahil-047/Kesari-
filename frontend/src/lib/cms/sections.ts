@@ -12,8 +12,10 @@
 import { contactChecks, socialCheck, SOCIALS } from "@/lib/contact";
 import { withCrop, type Crop } from "@/lib/crop";
 import { FONT_PAGES, type FontChoice } from "./design";
+import { APPOINTMENTS_DEFAULTS, appointmentsStart, CLIENT_CARE_DEFAULTS, clientCareStart, FAQ_DEFAULTS, faqStart, POLICIES_DEFAULTS, policiesStart } from "./helpPages";
+import { styleFields } from "./sectionStyle";
 
-export type PageSlug = "site" | "home" | "shop" | "new-arrivals" | "weddings" | "world-of-kesari";
+export type PageSlug = "site" | "home" | "shop" | "new-arrivals" | "weddings" | "world-of-kesari" | "faq" | "policies" | "client-care" | "appointments";
 
 export type MediaValue = { url: string; kind?: "image" | "video"; alt?: string; media?: string; crop?: Crop } | null;
 
@@ -35,7 +37,9 @@ export type FieldType =
   | "font"
   | "colour"
   /** A percentage on a slider; 100 is as designed. */
-  | "range";
+  | "range"
+  /** Pixels on a slider; blank is as designed. */
+  | "space";
 
 /** What a blank field takes from the product chosen in the same section or block. */
 export type AutoFrom = "name" | "image" | "film" | "link" | "action";
@@ -59,6 +63,8 @@ export type FieldDef = {
   max?: number;
   /** Only relevant while another field has one of these values. */
   showIf?: { field: string; in: readonly string[] };
+  /** What the site shows while the field was never set. */
+  fallback?: string;
   /** Value in a newly added section. */
   initial?: unknown;
   /** For typed values: what is wrong with one, or null. Blank values are not checked. */
@@ -90,7 +96,9 @@ export type SectionDef = {
 
 export type Block = { id: string; type: string; settings: Record<string, unknown> };
 export type Section = { id: string; type: string; enabled: boolean; settings: Record<string, unknown>; blocks: Block[] };
-export type PageContent = { sections: Section[]; seo?: { title?: string; description?: string } };
+/** What a whole page shares: pixels between its sections (null is as designed) and the heading above its products. */
+export type PageLayout = { gap?: number | null; gapPhone?: number | null; title?: string };
+export type PageContent = { sections: Section[]; seo?: { title?: string; description?: string }; layout?: PageLayout };
 
 /* ------------------------------------------------- filled from a product */
 
@@ -157,6 +165,8 @@ const select = (name: string, label: string, options: FieldDef["options"], extra
 const toggle = (name: string, label: string, initial: boolean, extra?: Extra): FieldDef => ({ name, label, type: "boolean", initial, ...extra });
 const range = (name: string, label: string, min: number, max: number, extra?: Extra): FieldDef => ({ name, label, type: "range", initial: 100, min, max, ...extra });
 const colour = (name: string, label: string, extra?: Extra): FieldDef => ({ name, label, type: "colour", initial: "", ...extra });
+/** Words the site shows until the editor changes them; cleared, they are left out. */
+const says = (name: string, label: string, words: string, type: "text" | "textarea" = "text"): FieldDef => ({ name, label, type, initial: words, fallback: words });
 const WEBSITE = "Same as the website";
 const font = (name: string, label: string, extra?: Extra): FieldDef => ({ name, label, type: "font", initial: {}, ...extra });
 const LOOK = [colour("background", "Background", { group: "Colours" }), colour("colour", "Text", { group: "Colours" })];
@@ -598,7 +608,7 @@ export const SECTIONS: SectionDef[] = [
     label: "Shop the look",
     description: "Outfit photos customers can tap to buy",
     pages: STORE_PAGES,
-    fields: [text("title", "Heading"), text("eyebrow", "Small line above heading")],
+    fields: [text("title", "Heading"), text("eyebrow", "Small line above heading"), says("linkLabel", "Link below the photos", "See all collections"), { ...says("linkHref", "That link goes to", "/collections"), type: "link" }],
     block: {
       type: "frame",
       label: "Photo",
@@ -664,7 +674,12 @@ export const SECTIONS: SectionDef[] = [
     description: "The calendar, clock and booking form",
     pages: STORE_PAGES,
     single: true,
-    fields: [],
+    fields: [
+      says("title", "Heading", "Book a Private Consultation"),
+      says("body", "Text", "Meet the atelier over video, from wherever you are.", "textarea"),
+      says("buttonLabel", "Button text", "Request this consultation"),
+      says("thanksTitle", "Heading after booking", "Thank you"),
+    ],
   },
   /* The World of Kesari page (sections/World.tsx). It starts with these five; its own photographs are in public/world. */
   {
@@ -746,12 +761,111 @@ export const SECTIONS: SectionDef[] = [
       ...LOOK,
     ],
   },
+  {
+    type: "faq-intro",
+    label: "Page heading and photo",
+    description: "Title, banner photo and closing note of the FAQ page",
+    pages: ["faq"],
+    fixed: true,
+    single: true,
+    fields: [
+      says("title", "Heading", FAQ_DEFAULTS.title),
+      says("eyebrow", "Small line above heading", FAQ_DEFAULTS.eyebrow),
+      image("image", "Banner photo"),
+      says("topicsTitle", "Topics heading", FAQ_DEFAULTS.topicsTitle),
+      says("topicsIntro", "Topics intro", FAQ_DEFAULTS.topicsIntro, "textarea"),
+      says("footerTitle", "Bottom heading", FAQ_DEFAULTS.footerTitle),
+      says("closingEyebrow", "Closing small line", FAQ_DEFAULTS.closingEyebrow),
+      says("closingQuote", "Closing quote", FAQ_DEFAULTS.closingQuote),
+    ],
+  },
+  {
+    type: "faq-category",
+    label: "Question group",
+    description: "A topic heading with its questions and answers",
+    pages: ["faq"],
+    fields: [text("title", "Topic heading"), text("anchor", "Link anchor (optional)", { group: "More options" })],
+    block: {
+      type: "question",
+      label: "Question",
+      fields: [
+        text("question", "Question"),
+        area("answer", "Answer (blank line between paragraphs)"),
+        text("linkLabel", "Link text (optional)"),
+        link("linkHref", "Link goes to (optional)"),
+      ],
+    },
+  },
+  {
+    type: "policies-intro",
+    label: "Page heading",
+    description: "Title, intro text and contact box wording",
+    pages: ["policies"],
+    fixed: true,
+    single: true,
+    fields: [
+      says("eyebrow", "Small line above heading", POLICIES_DEFAULTS.eyebrow),
+      says("title", "Heading", POLICIES_DEFAULTS.title),
+      says("lede", "Intro text", POLICIES_DEFAULTS.lede, "textarea"),
+      says("contactTitle", "Contact box heading", POLICIES_DEFAULTS.contactTitle),
+      says("contactNote", "Contact box text", POLICIES_DEFAULTS.contactNote, "textarea"),
+    ],
+  },
+  {
+    type: "policy-section",
+    label: "Policy section",
+    description: "One policy with headings, paragraphs and bullet points",
+    pages: ["policies"],
+    fields: [
+      text("title", "Section heading"),
+      area("body", "Content (start a line with ## for a subheading, or - for bullet points)"),
+      text("anchor", "Link anchor (e.g. care, shipping)", { group: "More options" }),
+    ],
+  },
+  {
+    type: "client-care-page",
+    label: "Client Care",
+    description: "Headings, size guide note, made-to-measure text and contact box",
+    pages: ["client-care"],
+    fixed: true,
+    single: true,
+    fields: [
+      says("title", "Heading", CLIENT_CARE_DEFAULTS.title),
+      says("sizeGuideTitle", "Size guide heading", CLIENT_CARE_DEFAULTS.sizeGuideTitle),
+      says("sizeGuideNote", "Note below size tables", CLIENT_CARE_DEFAULTS.sizeGuideNote, "textarea"),
+      says("madeToMeasureTitle", "Made-to-measure heading", CLIENT_CARE_DEFAULTS.madeToMeasureTitle),
+      says("madeToMeasureBody", "Made-to-measure text (blank line between paragraphs)", CLIENT_CARE_DEFAULTS.madeToMeasureBody, "textarea"),
+      says("contactTitle", "Contact box heading", CLIENT_CARE_DEFAULTS.contactTitle),
+      says("contactNote", "Contact box text", CLIENT_CARE_DEFAULTS.contactNote, "textarea"),
+    ],
+  },
+  {
+    type: "appointments-page",
+    label: "Appointments page",
+    description: "Banner photo and booking form wording",
+    pages: ["appointments"],
+    fixed: true,
+    single: true,
+    fields: [
+      image("image", "Banner photo"),
+      says("title", "Heading", APPOINTMENTS_DEFAULTS.title),
+      says("body", "Text", APPOINTMENTS_DEFAULTS.body, "textarea"),
+      says("buttonLabel", "Button text", APPOINTMENTS_DEFAULTS.buttonLabel),
+      says("thanksTitle", "Heading after booking", APPOINTMENTS_DEFAULTS.thanksTitle),
+    ],
+  },
 ];
+
+/** Pages rendered by their own fixed layout rather than <Sections />. */
+export const HELP_PAGES: PageSlug[] = ["faq", "policies", "client-care", "appointments"];
+const isSectionPage = (d: SectionDef) => !d.pages.includes("site") && !d.pages.every((p) => HELP_PAGES.includes(p));
 
 /** Every section with words can have fonts of its own, over those of the whole site. */
 const OWN_FONTS = [font("headingFont", "Heading font", { group: "Heading font", follows: WEBSITE }), font("textFont", "Text font", { group: "Text font", follows: WEBSITE }), font("buttonFont", "Button font", { group: "Button font", follows: WEBSITE })];
 const NO_WORDS = ["video-banner", "world-photo"];
-for (const d of SECTIONS) if (!d.pages.includes("site") && !NO_WORDS.includes(d.type)) d.fields = [...d.fields, ...OWN_FONTS];
+for (const d of SECTIONS) if (isSectionPage(d) && !NO_WORDS.includes(d.type)) d.fields = [...d.fields, ...OWN_FONTS];
+/** Every section can change its spacing, size, colours and buttons. */
+for (const d of SECTIONS) if (isSectionPage(d)) d.fields = [...d.fields, ...styleFields(d.type)];
 
 export const SECTION_BY_TYPE = new Map(SECTIONS.map((s) => [s.type, s]));
 
@@ -785,6 +899,10 @@ export const PAGES: { slug: PageSlug; title: string; path: string | null; descri
   { slug: "new-arrivals", title: "New arrivals", path: "/whats-new", description: "The video above your newest products" },
   { slug: "weddings", title: "Weddings", path: "/weddings", description: "The bride, the groom and every ceremony" },
   { slug: "world-of-kesari", title: "World of Kesari", path: "/world-of-kesari", description: "The photos, words and colours of your story" },
+  { slug: "appointments", title: "Appointments", path: "/appointments", description: "The private consultation photo and booking form" },
+  { slug: "faq", title: "FAQ", path: "/faq", description: "Frequently asked questions and answers" },
+  { slug: "policies", title: "Policies", path: "/policies", description: "Care guide, shipping, returns, fittings and international orders" },
+  { slug: "client-care", title: "Client Care", path: "/client-care", description: "Size guide note, made-to-measure guidance and contact details" },
   { slug: "site", title: "Navbar, footer and fonts", path: null, description: "Also the product page, top message and contact details" },
 ];
 
@@ -953,7 +1071,15 @@ export const startingPage = (slug: PageSlug, photo: FindPhoto = () => null): Pag
       ? { sections: slug === "site" ? siteSections([]) : worldSections([]) }
       : slug === "weddings"
         ? { sections: weddingStart(photo) }
-        : EMPTY_PAGE;
+        : slug === "faq"
+          ? faqStart()
+          : slug === "policies"
+            ? policiesStart()
+            : slug === "client-care"
+              ? clientCareStart()
+              : slug === "appointments"
+                ? appointmentsStart()
+                : EMPTY_PAGE;
 
 /**
  * A saved page as the site and the editor show it. World of Kesari keeps

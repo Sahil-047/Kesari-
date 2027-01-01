@@ -62,7 +62,8 @@ export default function Field({ field, value, onChange, folder, rowId, libraryOn
     case "boolean":
       return <Switch checked={Boolean(value)} onChange={onChange} />;
     case "select":
-      return <Select value={str || undefined} options={field.options?.map((o) => ({ ...o }))} onChange={onChange} style={{ minWidth: 220 }} />;
+      // A blank choice ("As designed") shows its name.
+      return <Select value={str || (field.options?.some((o) => o.value === "") ? "" : undefined)} options={field.options?.map((o) => ({ ...o }))} onChange={onChange} style={{ minWidth: 220 }} />;
     case "checks":
       return <Checkbox.Group value={Array.isArray(value) ? value : []} options={field.options?.map((o) => ({ ...o }))} onChange={onChange} />;
     case "image":

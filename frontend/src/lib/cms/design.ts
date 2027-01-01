@@ -98,11 +98,11 @@ export const HOUSE_COLOURS = [
   { label: "Burgundy", value: "#5b1a2c" },
   { label: "Black", value: "#2a211e" },
 ] as const;
-const [CREAM, , , , , BURGUNDY, INK] = HOUSE_COLOURS.map((c) => c.value);
+export const [CREAM, , , , , BURGUNDY, INK] = HOUSE_COLOURS.map((c) => c.value);
 
 /* ---------------------------------------------------------------- values */
 
-const within = (v: unknown, min: number, max: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : null);
+export const within = (v: unknown, min: number, max: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : null);
 /** A percentage as a factor: 120 is 1.2; anything else is 1. */
 export const factor = (v: unknown, min: number = SIZE.min, max: number = SIZE.max) => (within(v, min, max) ?? 100) / 100;
 export const colourOf = (v: unknown) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : "");
@@ -122,7 +122,7 @@ export const isDark = (hex: string) => light(hex) < 0.3;
 
 /* ------------------------------------------------------------------- css */
 
-const rule = (selector: string, declarations: string[]) => (declarations.length ? `${selector}{${declarations.join(";")}}` : "");
+export const rule = (selector: string, declarations: string[]) => (declarations.length ? `${selector}{${declarations.join(";")}}` : "");
 /** A value for phones and tablets, and another from a computer's width up. */
 const both = (selector: string, phone: string[], computer: string[]) => rule(selector, phone) + (computer.length ? `@media (min-width:1024px){${rule(selector, computer)}}` : "");
 

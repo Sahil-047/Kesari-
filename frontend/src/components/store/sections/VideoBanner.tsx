@@ -42,7 +42,7 @@ export default function VideoBanner({ video, image, fallbacks = [], focus = "" }
 
   if (!film && !photo) return null;
   return (
-    <div className={`${SHOP} relative aspect-video overflow-hidden bg-champagne`}>
+    <div className={`${SHOP} relative aspect-[calc(16/9/var(--tall,1))] overflow-hidden bg-champagne`}>
       {photo ? (
         <Photo src={photo} alt="" sizes="100vw" priority position={position} onFailure={() => setFailed((urls) => [...urls, photo])} />
       ) : null}

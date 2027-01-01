@@ -17,7 +17,7 @@ export default async function ShopPage() {
   return (
     <>
       <Sections page={page} cat={cat} />
-      <ListingPage title="All pieces" lockCategory nav={cat.shopNav()} pieces={cat.pieces} />
+      <ListingPage title={page.layout?.title || "All pieces"} lockCategory nav={cat.shopNav()} pieces={cat.pieces} />
     </>
   );
 }

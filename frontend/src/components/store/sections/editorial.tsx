@@ -22,7 +22,7 @@ function Centred({ s, first, fallback }: { s: Section; first: boolean; fallback:
   const H = first ? "h1" : "h2";
   const eyebrow = str(s.settings, "eyebrow");
   return (
-    <div className="px-4 pb-8 text-center lg:pb-10">
+    <div className="section-head section-words px-4 pb-8 text-center lg:pb-10">
       {eyebrow ? <p className="small-line mb-2 text-ui text-ink-muted">{eyebrow}</p> : null}
       <H id={`${s.id}-t`} className={TITLE}>
         {str(s.settings, "title", fallback)}
@@ -65,7 +65,7 @@ export function Hero({ s, first }: SectionProps) {
   return (
     <section
       aria-labelledby={`${s.id}-t`}
-      className={`${SHOP} relative mb-10 h-[80svh] min-h-[30rem] overflow-hidden bg-champagne lg:mb-14 lg:h-[calc(100svh-var(--announce-h)-var(--header-h))] lg:min-h-[36rem]`}
+      className={`${SHOP} relative mb-10 h-[calc(80svh*var(--tall,1))] min-h-[calc(30rem*var(--tall,1))] overflow-hidden bg-champagne lg:mb-14 lg:h-[calc((100svh-var(--announce-h)-var(--header-h))*var(--tall,1))] lg:min-h-[calc(36rem*var(--tall,1))]`}
     >
       <div className={`absolute inset-0 grid ${both ? "lg:grid-cols-2" : ""}`}>
         {both ? (
@@ -79,7 +79,7 @@ export function Hero({ s, first }: SectionProps) {
           {video ? <Film src={video} poster={image && !splitCrop(image).crop ? image : undefined} focus="50% 55%" /> : null}
         </div>
       </div>
-      <div className={`${SHADE} absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-10 text-center text-ivory lg:pb-14`}>
+      <div className={`${SHADE} section-words absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-10 text-center text-ivory lg:pb-14`}>
         {eyebrow ? <p className="small-line mb-2 text-lead leading-snug lg:mb-3">{eyebrow}</p> : null}
         <H id={`${s.id}-t`} className="max-w-[16em] text-balance text-banner font-medium leading-[1.05] tracking-[-0.02em]">
           {str(st, "title")}
@@ -132,7 +132,7 @@ export function Categories({ s, cat, first }: SectionProps) {
     <section className={`${SHOP} ${PAD}`} aria-labelledby={`${s.id}-t`}>
       <Centred s={s} first={first} fallback="Shop by category" />
       <ul
-        className="flex flex-wrap justify-center gap-x-[var(--gap)] gap-y-4 px-3 [--across:var(--phone)] [--gap:0.5rem] md:gap-y-6 md:px-6 md:[--across:var(--tablet)] md:[--gap:1rem] lg:gap-y-8 xl:px-8 xl:[--across:var(--computer)]"
+        className="section-grid section-cols flex flex-wrap justify-center gap-x-[var(--gap)] gap-y-4 px-3 [--across:var(--phone)] [--gap:0.5rem] md:gap-y-6 md:px-6 md:[--across:var(--tablet)] md:[--gap:1rem] lg:gap-y-8 xl:px-8 xl:[--across:var(--computer)]"
         style={across as CSSProperties}
       >
         {tiles.map((c) => (
@@ -173,14 +173,14 @@ export function FeaturedCollection({ s, first }: SectionProps) {
   const body = str(s.settings, "text");
   const linkLabel = str(s.settings, "linkLabel");
   return (
-    <section className={`${SHOP} mb-20 bg-champagne/45 lg:mb-28 ${video ? "lg:grid lg:grid-cols-2" : ""}`} aria-labelledby={`${s.id}-t`}>
+    <section className={`${SHOP} section-panel section-grid mb-20 bg-champagne/45 lg:mb-28 ${video ? "lg:grid lg:grid-cols-2" : ""}`} aria-labelledby={`${s.id}-t`}>
       {video ? (
-        <div className="relative aspect-[9/16] max-h-[85svh] w-full overflow-hidden bg-champagne lg:order-last lg:aspect-auto lg:h-[calc(100svh-var(--header-h))] lg:max-h-[60rem] lg:min-h-[36rem]">
+        <div className="relative aspect-[calc(0.5625/var(--tall,1))] max-h-[calc(85svh*var(--tall,1))] w-full overflow-hidden bg-champagne lg:order-last lg:aspect-auto lg:h-[calc((100svh-var(--header-h))*var(--tall,1))] lg:max-h-[calc(60rem*var(--tall,1))] lg:min-h-[calc(36rem*var(--tall,1))]">
           <Film src={video} focus="50% 50%" />
         </div>
       ) : null}
       {/* The small line, the title and the button together, centred in the panel. */}
-      <div className="flex min-h-[28rem] flex-col items-center justify-center px-4 py-14 text-center lg:min-h-0 lg:px-8 lg:py-10">
+      <div className="section-words section-room flex min-h-[calc(28rem*var(--tall,1))] flex-col items-center justify-center px-4 py-14 text-center lg:min-h-0 lg:px-8 lg:py-10">
         {eyebrow ? <p className="small-line text-lead text-ink-muted">{eyebrow}</p> : null}
         <H id={`${s.id}-t`} className={`text-hero font-medium leading-[0.98] tracking-[-0.02em] text-burgundy text-balance ${eyebrow ? "mt-4 lg:mt-5" : ""}`}>
           {title}
@@ -260,12 +260,12 @@ export function BridalJourney({ s, first }: SectionProps) {
   const secondary = str(st, "secondaryLabel");
   return (
     <section id="journey" aria-labelledby={`${s.id}-t`} className={`${SHOP} scroll-mt-[var(--header-h)] ${PAD}`}>
-      <div className="relative grid min-h-[34rem] items-end overflow-hidden bg-burgundy sm:min-h-[40rem] lg:h-[calc(100svh-var(--header-h))] lg:max-h-[62rem]">
+      <div className="relative grid min-h-[calc(34rem*var(--tall,1))] items-end overflow-hidden bg-burgundy sm:min-h-[calc(40rem*var(--tall,1))] lg:h-[calc((100svh-var(--header-h))*var(--tall,1))] lg:max-h-[calc(62rem*var(--tall,1))]">
         {image ? (
           <Photo src={image} alt="A Kesari bride" sizes="100vw" position="50% 35%" priority={first} />
         ) : null}
         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ink/70 via-ink/25 to-transparent" aria-hidden />
-        <div className="relative px-5 pb-10 text-center text-ivory lg:pb-14">
+        <div className="section-words relative px-5 pb-10 text-center text-ivory lg:pb-14">
           {eyebrow ? <p className="small-line mb-2 text-ui text-ivory/80">{eyebrow}</p> : null}
           <H id={`${s.id}-t`} className="mx-auto max-w-[18ch] text-balance text-display font-medium leading-[1.05] tracking-[-0.02em] ">
             {str(st, "title")}
@@ -333,14 +333,14 @@ export function Craftsmanship({ s, cat, first }: SectionProps) {
   const cols = shown.length === 3 || shown.length >= 5 ? "lg:grid-cols-3" : "lg:grid-cols-2";
   return (
     <section className={`${SHOP} grid ${PAD} lg:grid-cols-[minmax(18rem,1fr)_3fr]`} aria-labelledby={`${s.id}-t`}>
-      <div className="px-4 pb-8 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:self-start lg:px-5 lg:pb-0 lg:pt-1">
+      <div className="section-words px-4 pb-8 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:self-start lg:px-5 lg:pb-0 lg:pt-1">
         {eyebrow ? <p className="small-line mb-2 text-ui text-ink-muted">{eyebrow}</p> : null}
         <H id={`${s.id}-t`} className={TITLE}>
           {str(s.settings, "title", "Our handwork")}
         </H>
         {intro ? <p className={`mt-5 max-w-[24rem] text-pretty ${BODY}`}>{intro}</p> : null}
       </div>
-      <ul className={`grid grid-cols-2 gap-y-8 ${cols}`}>
+      <ul className={`section-grid section-cols grid grid-cols-2 gap-y-8 ${cols}`}>
         {shown.map((c, i) => (
           <li key={c.id} className={shown.length % 2 && i === shown.length - 1 ? "max-lg:col-span-2" : ""}>
             <div className="group relative aspect-[3/4] overflow-hidden bg-champagne">
@@ -376,15 +376,15 @@ export function World({ s, first }: SectionProps) {
   const linkLabel = str(st, "linkLabel");
   const photos = [portrait, atelier].filter(Boolean).length;
   const grid = photos === 2 ? "lg:grid-cols-[1fr_1.15fr_1fr]" : photos === 1 ? "lg:grid-cols-2" : "";
-  const photo = "relative aspect-[4/5] overflow-hidden bg-champagne lg:aspect-auto lg:min-h-[40rem]";
+  const photo = "relative aspect-[calc(0.8/var(--tall,1))] overflow-hidden bg-champagne lg:aspect-auto lg:min-h-[calc(40rem*var(--tall,1))]";
   return (
-    <section aria-labelledby={`${s.id}-t`} className={`${SHOP} grid ${PAD} ${grid}`}>
+    <section aria-labelledby={`${s.id}-t`} className={`${SHOP} section-grid grid ${PAD} ${grid}`}>
       {portrait ? (
         <div className={photo}>
           <Photo src={portrait} alt={by} sizes="(min-width: 1024px) 34vw, 100vw" position="50% 30%" priority={first} />
         </div>
       ) : null}
-      <figure className="flex flex-col items-center justify-center bg-champagne/45 px-6 py-14 text-center lg:px-10 lg:py-16">
+      <figure className="section-panel section-words section-room flex flex-col items-center justify-center bg-champagne/45 px-6 py-14 text-center lg:px-10 lg:py-16">
         {eyebrow ? <p className="small-line mb-6 text-ui text-ink-muted">{eyebrow}</p> : null}
         <blockquote>
           <H id={`${s.id}-t`} className="text-balance text-h3 font-medium leading-[1.12] tracking-[-0.02em] text-burgundy ">
@@ -415,13 +415,13 @@ export function ImageWithText({ s, first }: SectionProps) {
   const body = str(st, "body");
   const button = str(st, "buttonLabel");
   return (
-    <section aria-labelledby={`${s.id}-t`} className={`${SHOP} grid ${PAD} ${image ? "lg:grid-cols-[1.6fr_1fr]" : ""}`}>
+    <section aria-labelledby={`${s.id}-t`} className={`${SHOP} section-grid grid ${PAD} ${image ? "lg:grid-cols-[1.6fr_1fr]" : ""}`}>
       {image ? (
         <div className={`${TALL} group`}>
           <Photo src={image} alt="" sizes="(min-width: 1024px) 62vw, 120vw" position="50% 40%" priority={first} className="transition-transform duration-[1.6s] ease-out can-hover:group-hover:scale-[1.02]" />
         </div>
       ) : null}
-      <div className={`flex flex-col justify-end gap-8 bg-champagne/45 px-5 py-10 lg:px-10 lg:py-12 ${image ? "" : "items-center text-center"}`}>
+      <div className={`section-panel section-words section-room flex flex-col justify-end gap-8 bg-champagne/45 px-5 py-10 lg:px-10 lg:py-12 ${image ? "" : "items-center text-center"}`}>
         <Heading s={s} first={first}>
           {body ? <p className={`mt-5 max-w-[30rem] text-pretty ${BODY}`}>{body}</p> : null}
         </Heading>
@@ -444,8 +444,8 @@ export function Cta({ s, first }: SectionProps) {
   const button = str(st, "buttonLabel");
   return (
     <section className={`${SHOP} ${PAD}`} aria-labelledby={`${s.id}-t`}>
-      <div className="grid min-h-[26rem] place-items-center bg-burgundy px-5 py-16 text-center text-ivory lg:min-h-[32rem] lg:py-20">
-        <div>
+      <div className="section-panel section-room grid min-h-[calc(26rem*var(--tall,1))] place-items-center bg-burgundy px-5 py-16 text-center text-ivory lg:min-h-[calc(32rem*var(--tall,1))] lg:py-20">
+        <div className="section-words w-full">
           {eyebrow ? <p className="small-line mb-3 text-ui text-ivory/70">{eyebrow}</p> : null}
           <H id={`${s.id}-t`} className="mx-auto max-w-[20ch] text-balance text-display font-medium leading-[1.05] tracking-[-0.02em] ">
             {str(st, "title")}

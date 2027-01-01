@@ -9,4 +9,8 @@ export enum PageSlugEnum {
   NEW_ARRIVALS = "new-arrivals",
   WEDDINGS = "weddings",
   WORLD_OF_KESARI = "world-of-kesari",
+  FAQ = "faq",
+  POLICIES = "policies",
+  CLIENT_CARE = "client-care",
+  APPOINTMENTS = "appointments",
 }

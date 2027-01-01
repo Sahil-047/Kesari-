@@ -5,7 +5,7 @@ import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import MediaUseCase from "../../usecase/media/mediaUseCase.js";
 import { bodyOf, currentUser, paramOf, queryOf } from "../../util/helper/request.js";
-import { sendCreated, sendNoContent, sendPage, sendSuccess } from "../../util/helper/response.js";
+import { sendCreated, sendCursorPage, sendNoContent, sendPage, sendSuccess } from "../../util/helper/response.js";
 import { objectCache } from "../../util/helper/objectCache.js";
 import { objectKeyFromParams } from "../../util/helper/s3.js";
 import { getThumb, thumbWidth } from "../../util/helper/thumbnail.js";
@@ -34,7 +34,9 @@ class MediaController {
 
   listMedia: RequestHandler = async (req, res, next) => {
     try {
-      sendPage(res, await MediaUseCase.list(queryOf<ListMediaQuery>(req)));
+      const query = queryOf<ListMediaQuery>(req);
+      if (query.paging === "cursor") sendCursorPage(res, await MediaUseCase.listByCursor(query));
+      else sendPage(res, await MediaUseCase.list(query));
     } catch (error) {
       next(error);
     }

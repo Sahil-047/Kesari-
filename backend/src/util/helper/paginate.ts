@@ -46,10 +46,12 @@ export type CursorMeta = {
 
 export type CursorPage<T> = { items: T[]; meta: CursorMeta };
 
-type Keyed = { _id: unknown; updatedAt?: Date };
+type Keyed = { _id: unknown; updatedAt?: Date; createdAt?: Date };
+/** The date a list is ordered by. */
+type SortKey = "updatedAt" | "createdAt";
 
 /** Opaque cursor: the sort key of one row, base64url-encoded. */
-const encode = (row: Keyed) => Buffer.from(`${row.updatedAt?.toISOString() ?? ""}|${String(row._id)}`).toString("base64url");
+const encode = (row: Keyed, by: SortKey) => Buffer.from(`${row[by]?.toISOString() ?? ""}|${String(row._id)}`).toString("base64url");
 
 function decode(cursor: string): { at: Date; id: string } {
   const [at, id] = Buffer.from(cursor, "base64url").toString("utf8").split("|");
@@ -61,7 +63,7 @@ function decode(cursor: string): { at: Date; id: string } {
 }
 
 /**
- * Keyset pagination, newest first by `updatedAt` then `_id` (a stable
+ * Keyset pagination, newest first by `updatedAt` (or `by`) then `_id` (a stable
  * tiebreak). Cheap at any depth, unlike skip(); `after` moves forward,
  * `before` moves back. The total still counts the whole filter.
  */
@@ -72,19 +74,20 @@ export async function cursorPaginate<T extends Keyed>(
     limit = config.commonConfig.pageSize,
     after,
     before,
+    by = "updatedAt",
     populate,
-  }: { filter?: FilterQuery<T>; limit?: number; after?: string; before?: string; populate?: PopulateOptions | PopulateOptions[] },
+  }: { filter?: FilterQuery<T>; limit?: number; after?: string; before?: string; by?: SortKey; populate?: PopulateOptions | PopulateOptions[] },
 ): Promise<CursorPage<T>> {
   const cursor = after ? decode(after) : before ? decode(before) : null;
   const back = Boolean(before && !after);
   const op = back ? "$gt" : "$lt";
 
-  // (updatedAt, _id) strictly past the cursor, in the travel direction.
+  // (date, _id) strictly past the cursor, in the travel direction.
   const keyset = cursor
     ? {
         $or: [
-          { updatedAt: trusted({ [op]: cursor.at }) },
-          { updatedAt: cursor.at, _id: trusted({ [op]: new Types.ObjectId(cursor.id) }) },
+          { [by]: trusted({ [op]: cursor.at }) },
+          { [by]: cursor.at, _id: trusted({ [op]: new Types.ObjectId(cursor.id) }) },
         ],
       }
     : null;
@@ -92,7 +95,7 @@ export async function cursorPaginate<T extends Keyed>(
   const dir: SortOrder = back ? 1 : -1;
 
   // Fetch one extra row to know whether another page exists in this direction.
-  let find = model.find(query).sort({ updatedAt: dir, _id: dir }).limit(limit + 1);
+  let find = model.find(query).sort({ [by]: dir, _id: dir }).limit(limit + 1);
   if (populate) find = find.populate(populate);
   const [rows, total] = await Promise.all([find.exec(), model.countDocuments(filter).exec()]);
 
@@ -107,8 +110,8 @@ export async function cursorPaginate<T extends Keyed>(
     meta: {
       limit,
       total,
-      nextCursor: last && (back ? Boolean(cursor) : more) ? encode(last) : null,
-      prevCursor: first && (back ? more : Boolean(cursor)) ? encode(first) : null,
+      nextCursor: last && (back ? Boolean(cursor) : more) ? encode(last, by) : null,
+      prevCursor: first && (back ? more : Boolean(cursor)) ? encode(first, by) : null,
     },
   };
 }

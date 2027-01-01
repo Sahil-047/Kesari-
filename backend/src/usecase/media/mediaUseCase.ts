@@ -10,7 +10,7 @@ import ProductModel from "../../model/product.model.js";
 import TermModel from "../../model/term.model.js";
 import { CacheTag, MediaKindEnum } from "../../util/enum/catalogue.enum.js";
 import CustomError from "../../util/helper/customError.js";
-import { paginate } from "../../util/helper/paginate.js";
+import { cursorPaginate, paginate } from "../../util/helper/paginate.js";
 import { searchFilter } from "../../util/helper/regex.js";
 import { objectCache } from "../../util/helper/objectCache.js";
 import { objectKey, publicUrlFor } from "../../util/helper/s3.js";
@@ -98,13 +98,21 @@ class MediaUseCase {
     });
   }
 
-  list({ page, limit, type, folder, search }: ListMediaQuery) {
-    const filter: FilterQuery<IMedia> = {
+  private listFilter({ type, folder, search }: ListMediaQuery): FilterQuery<IMedia> {
+    return {
       ...(type && { kind: type }),
       ...(folder && { folder }),
       ...(search && searchFilter(["originalName", "alt", "tags", "folder"], search)),
     };
-    return paginate(MediaModel, { filter, page, limit });
+  }
+
+  list(query: ListMediaQuery) {
+    return paginate(MediaModel, { filter: this.listFilter(query), page: query.page, limit: query.limit });
+  }
+
+  /** Newest upload first. By upload date, so a file keeps its place when its details are edited. */
+  listByCursor(query: ListMediaQuery) {
+    return cursorPaginate(MediaModel, { filter: this.listFilter(query), limit: query.limit, after: query.after, before: query.before, by: "createdAt" });
   }
 
   async folders() {

@@ -5,6 +5,7 @@ import { Alert, App, Button, Dropdown, Empty, Grid, Input, Popconfirm, Segmented
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import LivePreview from "@/components/admin/pages/LivePreview";
+import { Row, SpaceField } from "@/components/admin/pages/controls";
 import { move, useDragOrder } from "@/components/admin/pages/pickers";
 import SectionForm, { sourceOf } from "@/components/admin/pages/SectionForm";
 import ScreenHeader, { ScreenBody } from "@/components/admin/ScreenHeader";
@@ -16,7 +17,8 @@ import { friendlyError } from "@/lib/admin/errors";
 import { useLeaveGuard } from "@/lib/admin/useLeaveGuard";
 import { api } from "@/lib/api/client";
 import { photoFinder, type ApiCatalogue } from "@/lib/store/catalogue";
-import { copySection, editablePage, newSection, pageProblem, PAGES, resolveSection, SECTION_BY_TYPE, SECTIONS, startingPage, str, type PageContent, type PageSlug, type Section } from "@/lib/cms/sections";
+import { OWN_SPACES } from "@/lib/cms/sectionStyle";
+import { copySection, editablePage, HELP_PAGES, newSection, pageProblem, PAGES, resolveSection, SECTION_BY_TYPE, SECTIONS, startingPage, str, type PageContent, type PageLayout, type PageSlug, type Section } from "@/lib/cms/sections";
 
 /**
  * Page editor: the page's sections (or the one being edited) beside a live
@@ -96,6 +98,14 @@ export default function PageEditor() {
     message.error(`${problem.label}: ${problem.message}`);
     return true;
   };
+
+  const setLayout = (patch: PageLayout) => setPage((p) => p && { ...p, layout: { ...p.layout, ...patch } });
+  /** Sections with a space of their own, which the page's does not change. */
+  const apart = sections.filter((s) => OWN_SPACES.some((k) => typeof s.settings[k] === "number"));
+  const gap = page.layout?.gap;
+  const gapPhone = page.layout?.gapPhone;
+  const gaps = [typeof gap === "number" && `${gap}px on computers`, typeof gapPhone === "number" && `${gapPhone}px on phones`].filter(Boolean).join(", ");
+  const heading = { shop: "All pieces", "new-arrivals": "New arrivals" }[slug as string];
 
   const save = async () => {
     if (blocked()) return false;
@@ -194,6 +204,15 @@ export default function PageEditor() {
 
   const list = (
     <>
+      {meta.path !== null && !HELP_PAGES.includes(slug) && (
+        <button type="button" className="pb-seo pb-layout" onClick={() => setSelected("layout")}>
+          <span>
+            <strong>{heading ? "Heading and spacing" : "Space between sections"}</strong>
+            <small>{gaps || "As designed"}</small>
+          </span>
+          <RightOutlined aria-hidden />
+        </button>
+      )}
       <ol className="pb-sections">
         {sections.map((s, i) => {
           const d = SECTION_BY_TYPE.get(s.type);
@@ -256,7 +275,30 @@ export default function PageEditor() {
   );
 
   const editor =
-    selected === "seo" ? (
+    selected === "layout" ? (
+      <>
+        {back(heading ? "Heading and spacing" : "Space between sections")}
+        <div className="pb-fields">
+          {heading && (
+            <Row label="Heading above the products" htmlFor="layout-title">
+              <Input id="layout-title" value={page.layout?.title ?? ""} placeholder={heading} maxLength={80} onChange={(e) => setLayout({ title: e.target.value })} />
+            </Row>
+          )}
+          <SpaceField label="Space between sections, computer" value={gap} onChange={(v) => setLayout({ gap: v === "" ? null : v })} />
+          <SpaceField label="Space between sections, phone" value={gapPhone} onChange={(v) => setLayout({ gapPhone: v === "" ? null : v })} />
+          {apart.length > 0 && (
+            <div>
+              <p className="pb-quiet">
+                {apart.length === 1 ? "1 section has its own spacing" : `${apart.length} sections have their own spacing`}, which stays as it is.
+              </p>
+              <Button className="pb-after" onClick={() => setSections((all) => all.map((s) => ({ ...s, settings: { ...s.settings, ...Object.fromEntries(OWN_SPACES.filter((k) => k in s.settings).map((k) => [k, ""])) } })))}>
+                Use the page spacing everywhere
+              </Button>
+            </div>
+          )}
+        </div>
+      </>
+    ) : selected === "seo" ? (
       <>
         {back("Google search")}
         <div className="pb-fields">
@@ -340,7 +382,7 @@ export default function PageEditor() {
         )}
         <div className="pb-editor">
           {(wide || pane === "edit") && <aside className="pb-panel">{editor}</aside>}
-          {(wide || pane === "preview") && <LivePreview slug={slug} page={page} selected={selected === "seo" ? null : selected} showing={openMenu} onSelect={onPreviewSelect} />}
+          {(wide || pane === "preview") && <LivePreview slug={slug} page={page} selected={selected === "seo" || selected === "layout" ? null : selected} showing={openMenu} onSelect={onPreviewSelect} />}
         </div>
       </ScreenBody>
     </>

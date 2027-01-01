@@ -15,7 +15,7 @@ import { SOLID, TITLE } from "./look";
  * text grows with it, so no gap opens.
  */
 
-const PANEL = "flex flex-col items-center justify-center px-6 py-14 text-center lg:px-12 lg:py-16";
+const PANEL = "section-words section-room flex flex-col items-center justify-center px-6 py-14 text-center lg:px-12 lg:py-16";
 const CHAMPAGNE = "#eadfc8";
 const IVORY = "#fbf7ee";
 const BURGUNDY = "#5b1a2c";
@@ -60,18 +60,18 @@ function Words({ s, first, ground, className = "" }: { s: Section; first: boolea
 export function WorldOpening({ s, first }: SectionProps) {
   const H = first ? "h1" : "h2";
   const count = [mediaUrl(s.settings, "left"), mediaUrl(s.settings, "right")].filter(Boolean).length;
-  const photo = count === 2 ? "aspect-[3/4] lg:aspect-auto" : "aspect-[4/5] sm:aspect-[3/2] lg:aspect-auto";
+  const photo = count === 2 ? "aspect-[calc(0.75/var(--tall,1))] lg:aspect-auto" : "aspect-[calc(0.8/var(--tall,1))] sm:aspect-[calc(1.5/var(--tall,1))] lg:aspect-auto";
   const sizes = count === 2 ? "(min-width: 1024px) 38vw, 50vw" : HALF;
   const wordless = !["eyebrow", "title", "by"].some((name) => words(s, name));
   if (wordless && !count) return null;
   return (
     <section
-      className={`${SHOP} grid lg:min-h-[max(36rem,calc(100svh-var(--announce-h)-var(--header-h)))] ${
+      className={`${SHOP} section-grid grid lg:min-h-[calc(max(36rem,calc(100svh-var(--announce-h)-var(--header-h)))*var(--tall,1))] ${
         count === 2 ? `grid-cols-2 ${wordless ? "" : "lg:grid-cols-[1fr_1.4fr_1fr]"}` : count && !wordless ? "lg:grid-cols-2" : ""
       }`}
     >
       <Still s={s} name="left" sizes={sizes} first={first} className={photo} />
-      <div hidden={wordless} className={`${PANEL} order-last min-h-[24rem] bg-burgundy text-ivory lg:order-none ${count === 2 ? "col-span-2 lg:col-span-1" : ""}`} style={colours(s, BURGUNDY)}>
+      <div hidden={wordless} className={`${PANEL} order-last min-h-[calc(24rem*var(--tall,1))] bg-burgundy text-ivory lg:order-none ${count === 2 ? "col-span-2 lg:col-span-1" : ""}`} style={colours(s, BURGUNDY)}>
         {words(s, "eyebrow") ? <p className="small-line mb-5 text-ui text-ivory/75">{words(s, "eyebrow")}</p> : null}
         {words(s, "title") ? (
           <H className="whitespace-pre-line text-balance text-display font-medium lg:text-[calc(clamp(3.25rem,5.5vw,7rem)*var(--size-heading))] leading-[1.02] tracking-[-0.02em]">{words(s, "title")}</H>
@@ -84,9 +84,9 @@ export function WorldOpening({ s, first }: SectionProps) {
 }
 
 const SHAPES: Record<string, string> = {
-  wide: "aspect-[4/5] sm:aspect-[3/2] lg:aspect-video",
-  low: "aspect-square sm:aspect-[2/1] lg:aspect-[5/2]",
-  screen: "h-[calc(100svh-var(--header-h))] min-h-[26rem]",
+  wide: "aspect-[calc(0.8/var(--tall,1))] sm:aspect-[calc(1.5/var(--tall,1))] lg:aspect-[calc(16/9/var(--tall,1))]",
+  low: "aspect-[calc(1/var(--tall,1))] sm:aspect-[calc(2/var(--tall,1))] lg:aspect-[calc(2.5/var(--tall,1))]",
+  screen: "h-[calc((100svh-var(--header-h))*var(--tall,1))] min-h-[calc(26rem*var(--tall,1))]",
 };
 
 /** One photograph across the page. */
@@ -99,10 +99,10 @@ export function WorldBeside({ s, first }: SectionProps) {
   const left = words(s, "side") === "left";
   const photo = Boolean(mediaUrl(s.settings, "image"));
   const text = Words({ s, first, ground: CHAMPAGNE, className: "bg-champagne" });
-  const still: ReactNode = <Still key="photo" s={s} name="image" sizes={HALF} first={first} className={text ? "aspect-square sm:aspect-[3/2] lg:aspect-auto" : SHAPES.wide} />;
+  const still: ReactNode = <Still key="photo" s={s} name="image" sizes={HALF} first={first} className={text ? "aspect-[calc(1/var(--tall,1))] sm:aspect-[calc(1.5/var(--tall,1))] lg:aspect-auto" : SHAPES.wide} />;
   if (!photo || !text) return <section className={SHOP}>{photo ? still : text}</section>;
   return (
-    <section className={`${SHOP} grid lg:min-h-[39vw] ${left ? "lg:grid-cols-[7fr_5fr]" : "lg:grid-cols-[5fr_7fr]"}`}>
+    <section className={`${SHOP} section-grid grid lg:min-h-[calc(39vw*var(--tall,1))] ${left ? "lg:grid-cols-[7fr_5fr]" : "lg:grid-cols-[5fr_7fr]"}`}>
       {left ? still : text}
       {left ? text : still}
     </section>
@@ -119,10 +119,10 @@ export function WorldCraft({ s, first }: SectionProps) {
   const sizes = `(min-width: 1024px) ${large && small === 2 ? 25 : 50}vw, ${small === 1 ? 100 : 50}vw`;
   const rest = Boolean(text) || small > 0;
   return (
-    <section className={`${SHOP} grid ${large && rest ? "lg:min-h-[50vw] lg:grid-cols-2" : ""}`}>
-      <Still s={s} name="image" sizes="(min-width: 1024px) 50vw, 100vw" first={first} className={rest ? `aspect-square lg:aspect-auto ${right ? "lg:order-last" : ""}` : SHAPES.wide} />
+    <section className={`${SHOP} section-grid grid ${large && rest ? "lg:min-h-[calc(50vw*var(--tall,1))] lg:grid-cols-2" : ""}`}>
+      <Still s={s} name="image" sizes="(min-width: 1024px) 50vw, 100vw" first={first} className={rest ? `aspect-[calc(1/var(--tall,1))] lg:aspect-auto ${right ? "lg:order-last" : ""}` : SHAPES.wide} />
       {rest ? (
-        <div className={`grid grid-cols-2 ${text && small ? "lg:grid-rows-[1fr_auto]" : ""}`}>
+        <div className={`section-grid grid grid-cols-2 ${text && small ? "lg:grid-rows-[1fr_auto]" : ""}`}>
           {text}
           <Still s={s} name="first" sizes={sizes} className={aspect} />
           <Still s={s} name="second" sizes={sizes} className={aspect} />

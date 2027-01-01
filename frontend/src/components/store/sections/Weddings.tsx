@@ -42,7 +42,7 @@ export function WeddingOpening({ s, first }: SectionProps) {
       )}
       {sides.length ? (
         <div
-          className={`grid auto-rows-fr h-[calc(100svh-var(--announce-h)-var(--header-h))] min-h-[38rem] sm:min-h-[36rem] sm:max-lg:max-h-[100vw] ${sides.length > 1 ? "sm:grid-cols-2" : ""}`}
+          className={`section-grid grid auto-rows-fr h-[calc((100svh-var(--announce-h)-var(--header-h))*var(--tall,1))] min-h-[calc(38rem*var(--tall,1))] sm:min-h-[calc(36rem*var(--tall,1))] sm:max-lg:max-h-[calc(100vw*var(--tall,1))] ${sides.length > 1 ? "sm:grid-cols-2" : ""}`}
         >
           {sides.map((b) => (
             <div key={b.id} className="group relative overflow-hidden bg-champagne">
@@ -71,7 +71,7 @@ export function WeddingOpening({ s, first }: SectionProps) {
         </div>
       ) : null}
       {title || body ? (
-        <div className="flex flex-col items-center gap-5 px-5 py-14 text-center lg:py-20">
+        <div className="section-words section-room flex flex-col items-center gap-5 px-5 py-14 text-center lg:py-20">
           {title ? (
             <H id={`${s.id}-t`} className={`${TITLE} max-w-[20ch] whitespace-pre-line text-balance`}>
               {title}
@@ -89,18 +89,18 @@ const TONE: Record<string, string> = { champagne: "bg-champagne text-burgundy", 
 /** One row on a computer, by the number of photos: the words in the middle of them. Tall words make the row taller. */
 const BETWEEN = [
   "",
-  "lg:grid-cols-[1.2fr_1fr] lg:min-h-[max(34rem,min(53vw,calc(100svh-var(--header-h))))]",
-  "lg:grid-cols-[1fr_0.85fr_1fr] lg:min-h-[max(34rem,min(53vw,calc(100svh-var(--header-h))))]",
-  "lg:grid-cols-[1fr_1fr_1.1fr_1fr] lg:min-h-[max(30rem,38vw)]",
-  "lg:grid-cols-[1fr_1fr_1.2fr_1fr_1fr] lg:min-h-[max(28rem,31vw)]",
+  "lg:grid-cols-[1.2fr_1fr] lg:min-h-[calc(max(34rem,min(53vw,calc(100svh-var(--header-h))))*var(--tall,1))]",
+  "lg:grid-cols-[1fr_0.85fr_1fr] lg:min-h-[calc(max(34rem,min(53vw,calc(100svh-var(--header-h))))*var(--tall,1))]",
+  "lg:grid-cols-[1fr_1fr_1.1fr_1fr] lg:min-h-[calc(max(30rem,38vw)*var(--tall,1))]",
+  "lg:grid-cols-[1fr_1fr_1.2fr_1fr_1fr] lg:min-h-[calc(max(28rem,31vw)*var(--tall,1))]",
 ];
 /** The photos in a row of their own, under the words. */
 const ABOVE = [
   "",
-  "lg:grid-cols-1 lg:grid-rows-[auto_max(34rem,min(62vw,calc(100svh-var(--header-h))))]",
-  "lg:grid-cols-2 lg:grid-rows-[auto_max(34rem,min(62vw,calc(100svh-var(--header-h))))]",
-  "lg:grid-cols-3 lg:grid-rows-[auto_48vw]",
-  "lg:grid-cols-4 lg:grid-rows-[auto_37vw]",
+  "lg:grid-cols-1 lg:grid-rows-[auto_calc(max(34rem,min(62vw,calc(100svh-var(--header-h))))*var(--tall,1))]",
+  "lg:grid-cols-2 lg:grid-rows-[auto_calc(max(34rem,min(62vw,calc(100svh-var(--header-h))))*var(--tall,1))]",
+  "lg:grid-cols-3 lg:grid-rows-[auto_calc(48vw*var(--tall,1))]",
+  "lg:grid-cols-4 lg:grid-rows-[auto_calc(37vw*var(--tall,1))]",
 ];
 
 /** One day of the wedding: its name and a few words, with her outfit on one side and his on the other. */
@@ -127,10 +127,10 @@ export function WeddingCeremony({ s, first }: SectionProps) {
   const burgundy = str(s.settings, "tone") === "burgundy";
   const share = above ? 100 / Math.max(n, 1) : [0, 55, 36, 25, 20][n];
   return (
-    <section aria-label={title || eyebrow || "Outfits"} className={`${SHOP} grid grid-cols-2 ${(above ? ABOVE : BETWEEN)[n]}`}>
+    <section aria-label={title || eyebrow || "Outfits"} className={`${SHOP} section-grid grid grid-cols-2 ${(above ? ABOVE : BETWEEN)[n]}`}>
       {words ? (
         <div
-          className={`col-span-2 flex flex-col items-center justify-center gap-5 px-6 py-14 text-center ${TONE[str(s.settings, "tone")] ?? TONE.champagne} ${
+          className={`section-panel section-words section-room col-span-2 flex flex-col items-center justify-center gap-5 px-6 py-14 text-center ${TONE[str(s.settings, "tone")] ?? TONE.champagne} ${
             above ? "lg:col-span-full lg:py-20" : "lg:order-1 lg:col-span-1 lg:px-8 lg:py-16"
           }`}
         >
@@ -143,7 +143,7 @@ export function WeddingCeremony({ s, first }: SectionProps) {
         <Tile
           key={o.id}
           href={o.href}
-          className={`${n % 2 && i === n - 1 ? "aspect-[4/5] max-lg:col-span-2" : "aspect-[2/3]"} lg:aspect-auto ${!above && i >= Math.ceil(n / 2) ? "lg:order-2" : ""} ${words || !above ? "" : "lg:row-span-2"}`}
+          className={`${n % 2 && i === n - 1 ? "aspect-[calc(0.8/var(--tall,1))] max-lg:col-span-2" : "aspect-[calc(2/3/var(--tall,1))]"} lg:aspect-auto ${!above && i >= Math.ceil(n / 2) ? "lg:order-2" : ""} ${words || !above ? "" : "lg:row-span-2"}`}
         >
           <Photo
             src={o.image}
@@ -166,7 +166,7 @@ export function WeddingCeremony({ s, first }: SectionProps) {
 }
 
 function Tile({ href, className, children }: { href: string; className: string; children: ReactNode }) {
-  const box = `group relative block overflow-hidden bg-champagne ${className}`;
+  const box = `section-own group relative block overflow-hidden bg-champagne ${className}`;
   return href ? (
     <Link href={href} className={`${box} focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ivory`}>
       {children}
@@ -188,15 +188,15 @@ export function WeddingConsultation({ s, first }: SectionProps) {
   const words = Boolean(t("eyebrow") || t("title") || t("body") || buttons.length);
   return (
     <section id="journey" aria-label={t("title") || "Book a consultation"} className={`${SHOP} scroll-mt-[var(--header-h)] pb-20 lg:pb-28`}>
-      <div className={`overflow-hidden bg-burgundy ${image ? "lg:relative lg:h-[calc(100svh-var(--header-h))] lg:max-h-[62rem] lg:min-h-[40rem]" : ""}`}>
+      <div className={`overflow-hidden bg-burgundy ${image ? "lg:relative lg:h-[calc((100svh-var(--header-h))*var(--tall,1))] lg:max-h-[calc(62rem*var(--tall,1))] lg:min-h-[calc(40rem*var(--tall,1))]" : ""}`}>
         {image ? (
-          <div className="relative aspect-[4/5] overflow-hidden sm:aspect-[3/2] lg:absolute lg:inset-0 lg:aspect-auto">
+          <div className="relative aspect-[calc(0.8/var(--tall,1))] overflow-hidden sm:aspect-[calc(1.5/var(--tall,1))] lg:absolute lg:inset-0 lg:aspect-auto">
             <Photo src={image} alt="" sizes="(min-width: 640px) 110vw, 230vw" position="50% 35%" priority={first} />
           </div>
         ) : null}
         {words ? (
           <div
-            className={`flex flex-col items-center px-5 py-12 text-center text-ivory ${
+            className={`section-words flex flex-col items-center px-5 py-12 text-center text-ivory ${
               image ? "lg:absolute lg:inset-x-0 lg:bottom-0 lg:bg-[linear-gradient(to_top,rgba(42,33,30,0.78),rgba(42,33,30,0.45)_60%,transparent)] lg:pb-14 lg:pt-40" : "lg:py-24"
             }`}
           >
@@ -234,7 +234,7 @@ export function WeddingOutfits({ s, cat, first }: SectionProps) {
   return (
     <section aria-label={title || "Wedding outfits"} className={`${SHOP} pb-20 pt-16 lg:pb-28 lg:pt-24`}>
       {eyebrow || title ? (
-        <div className="px-4 pb-4 text-center">
+        <div className="section-head section-words px-4 pb-4 text-center">
           {eyebrow ? <p className="small-line mb-2 text-ui text-ink-muted">{eyebrow}</p> : null}
           {title ? <H className={TITLE}>{title}</H> : null}
         </div>

@@ -7,7 +7,7 @@ import Field, { LinkPicker } from "@/components/admin/studio/Field";
 import { Thumb } from "@/components/admin/studio/MediaField";
 import { useMasters, type AdminCategory, type MasterProduct, type MediaRef } from "@/lib/admin/catalogue";
 import { fieldProblem, fontChoice, LEGACY_SOURCES, newBlock, resolveSettings, SECTION_BY_TYPE, str, type Block, type FieldDef, type Section, type SourceProduct } from "@/lib/cms/sections";
-import { ColourField, FontField, RangeField, Row } from "./controls";
+import { ColourField, FontField, RangeField, Row, SpaceField } from "./controls";
 import { FooterColumns, MenuItems } from "./MenuEditor";
 import { AddTile, move, PhotoField, PhotoPicker, ProductField, ProductsField, Tile, useDragOrder } from "./pickers";
 
@@ -57,7 +57,7 @@ function Fields({ fields, settings, onPatch, onProduct }: { fields: FieldDef[]; 
       case "link":
         return (
           <Row key={f.name} label={f.label}>
-            <LinkPicker value={str(settings, f.name)} onChange={set} placeholder={follows ? `${product!.name} (product page)` : "Product, category or page"} />
+            <LinkPicker value={str(settings, f.name, f.fallback)} onChange={set} placeholder={follows ? `${product!.name} (product page)` : "Product, category or page"} />
           </Row>
         );
       case "text":
@@ -65,7 +65,7 @@ function Fields({ fields, settings, onPatch, onProduct }: { fields: FieldDef[]; 
         const problem = fieldProblem(f, value);
         const shared = {
           id,
-          value: str(settings, f.name),
+          value: str(settings, f.name, f.fallback),
           placeholder: follows ? String(filled[f.name] ?? "") : undefined,
           onChange: (e: { target: { value: string } }) => set(e.target.value),
           status: problem ? ("error" as const) : undefined,
@@ -97,6 +97,8 @@ function Fields({ fields, settings, onPatch, onProduct }: { fields: FieldDef[]; 
         );
       case "range":
         return <RangeField key={f.name} label={f.label} value={value} min={f.min} max={f.max} onChange={set} />;
+      case "space":
+        return <SpaceField key={f.name} label={f.label} value={value} min={f.min} max={f.max} onChange={set} />;
       case "boolean":
         return (
           <div key={f.name} className="pb-switch-row">

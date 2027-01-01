@@ -112,6 +112,9 @@ export const pageSlugParams = yup.object({
 });
 
 
+/** Pixels between the sections of a page; null is as designed. */
+const gap = () => yup.number().min(0).max(240).nullable().optional();
+
 export const saveDraftSchema = yup.object({
   content: yup
     .object({
@@ -129,6 +132,10 @@ export const saveDraftSchema = yup.object({
         .required(),
       seo: yup
         .object({ title: yup.string().trim().max(120).optional(), description: yup.string().trim().max(320).optional() })
+        .default(undefined)
+        .optional(),
+      layout: yup
+        .object({ gap: gap(), gapPhone: gap(), title: yup.string().trim().max(80).optional() })
         .default(undefined)
         .optional(),
     })

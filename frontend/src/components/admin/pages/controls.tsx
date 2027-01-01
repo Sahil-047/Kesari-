@@ -33,6 +33,30 @@ export const RangeField = ({ label, value, min = SIZE.min, max = SIZE.max, onCha
   <Measure label={label} value={value} start={100} min={min} max={max} unit="%" onChange={onChange} />
 );
 
+/** Pixels; blank is as designed. */
+export const SpaceField = ({ label, value, min = 0, max = 240, onChange }: { label: string; value: unknown; min?: number; max?: number; onChange: (v: number | "") => void }) => {
+  const set = typeof value === "number";
+  return (
+    <Row
+      label={label}
+      note={
+        set ? (
+          <>
+            {value}px
+            <Button size="small" type="link" onClick={() => onChange("")} aria-label={`Reset ${label.toLowerCase()}`}>
+              Reset
+            </Button>
+          </>
+        ) : (
+          "As designed"
+        )
+      }
+    >
+      <Slider min={min} max={max} step={max > 40 ? 4 : 1} value={set ? value : min} onChange={(v: number) => onChange(v)} tooltip={{ open: false }} ariaLabelForHandle={label} ariaValueTextFormatterForHandle={(v) => (set ? `${v}px` : "As designed")} />
+    </Row>
+  );
+};
+
 /** One of the house's colours or any other; cleared, the part keeps its designed colour. */
 export function ColourField({ value, onChange }: { value: unknown; onChange: (v: string) => void }) {
   const colour = colourOf(value);

@@ -1,6 +1,7 @@
-import type { ComponentType } from "react";
+import { Fragment, type ComponentType } from "react";
 import AppointmentBooking from "@/components/store/AppointmentBooking";
 import { partCss } from "@/lib/cms/design";
+import { styleCss } from "@/lib/cms/sectionStyle";
 import { fontChoice, mediaUrl, resolveSection, str, type PageContent, type Section, type SourceProduct } from "@/lib/cms/sections";
 import { resolvePhoto, type Catalogue } from "@/lib/store/catalogue";
 import {
@@ -38,7 +39,7 @@ const RENDERERS: Record<string, ComponentType<SectionProps>> = {
   "image-with-text": ImageWithText,
   cta: Cta,
   lookbook: ({ s }) => <Lookbook s={s} />,
-  appointments: () => <AppointmentBooking />,
+  appointments: ({ s }) => <AppointmentBooking words={s.settings} />,
   "wedding-opening": WeddingOpening,
   "wedding-ceremony": WeddingCeremony,
   "wedding-outfits": WeddingOutfits,
@@ -70,6 +71,9 @@ const fontsOf = (s: Section) =>
     ? partCss(`[data-fonts="${s.id}"]`, { headings: fontChoice(s.settings, "headingFont"), text: fontChoice(s.settings, "textFont"), buttons: fontChoice(s.settings, "buttonFont") })
     : "";
 
+/** The rules for the spacing, size and colours of one section on this page. */
+const styleOf = (s: Section, page: PageContent) => (/^[\w-]+$/.test(s.id) ? styleCss(`[data-style="${s.id}"]`, s, page.layout) : "");
+
 /** A live product as the source of a section's blank fields. */
 function sourceOf(cat: Catalogue, slug: string): SourceProduct | undefined {
   const p = cat.piece(slug);
@@ -100,14 +104,17 @@ export default function Sections({
     <>
       {sections.map((s, i) => {
         const Render = RENDERERS[s.type];
-        const css = fontsOf(s);
+        const fonts = fontsOf(s);
+        const style = styleOf(s, page);
         const section = <Render key={s.id} s={s} cat={cat} first={i === 0 && !titled} />;
-        if (!marked && !css) return section;
+        if (!marked && !fonts && !style) return section;
         return (
-          <div key={s.id} data-section={marked ? s.id : undefined} data-fonts={css ? s.id : undefined} className={marked ? undefined : "contents"}>
-            {css ? <style dangerouslySetInnerHTML={{ __html: css }} /> : null}
-            {section}
-          </div>
+          <Fragment key={s.id}>
+            {fonts || style ? <style dangerouslySetInnerHTML={{ __html: fonts + style }} /> : null}
+            <div data-section={marked ? s.id : undefined} data-fonts={fonts ? s.id : undefined} data-style={style ? s.id : undefined} className={marked || style ? undefined : "contents"}>
+              {section}
+            </div>
+          </Fragment>
         );
       })}
     </>

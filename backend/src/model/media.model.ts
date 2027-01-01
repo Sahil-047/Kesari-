@@ -24,7 +24,8 @@ const mediaSchema = new Schema<IMedia>(
   baseSchemaOptions,
 );
 
-mediaSchema.index({ createdAt: -1 });
+// The Files table walks this order with a cursor.
+mediaSchema.index({ createdAt: -1, _id: -1 });
 
 const MediaModel = mongoose.model<IMedia>("Media", mediaSchema);
 

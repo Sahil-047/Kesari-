@@ -120,7 +120,7 @@
  *   delete: { tags: [Studio], summary: Delete an enquiry, security: [{ bearerAuth: [] }], responses: { 204: { description: Deleted } } }
  *
  * /admin/media:
- *   get: { tags: [Studio], summary: Media library, security: [{ bearerAuth: [] }], responses: { 200: { description: OK } } }
+ *   get: { tags: [Studio], summary: "Media library; paging=cursor with after/before walks it by cursor", security: [{ bearerAuth: [] }], responses: { 200: { description: OK } } }
  *   post:
  *     tags: [Studio]
  *     summary: Upload a file to S3

@@ -35,7 +35,13 @@ export const updateMediaSchema = yup.object({
   poster: assetUrl().optional(),
 });
 
+const cursor = () => yup.string().trim().matches(/^[A-Za-z0-9_-]{1,200}$/, "Invalid cursor").optional();
+
+/** Numbered pages for the photo pickers; `paging=cursor` for the Files table, with `after` or `before`. */
 export const listMediaSchema = paginationQuery.shape({
+  paging: yup.string().oneOf(["page", "cursor"]).default("page"),
+  after: cursor(),
+  before: cursor(),
   type: yup.string().oneOf(Object.values(MediaKindEnum)).optional(),
   folder: folder(),
   search: yup.string().trim().max(100).optional(),

@@ -17,7 +17,7 @@ export default async function WhatsNewPage() {
   return (
     <>
       <Sections page={page} cat={cat} />
-      <ListingPage title="New arrivals" pieces={cat.where((p) => p.isNew)} />
+      <ListingPage title={page.layout?.title || "New arrivals"} pieces={cat.where((p) => p.isNew)} />
     </>
   );
 }

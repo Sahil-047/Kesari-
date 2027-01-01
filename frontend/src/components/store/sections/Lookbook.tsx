@@ -8,6 +8,7 @@ import { useCatalogue } from "@/context/CatalogueContext";
 import { useStore } from "@/context/StoreContext";
 import { mediaUrl, str, type Section } from "@/lib/cms/sections";
 import type { Piece } from "@/lib/store/catalogue";
+import { safeHref } from "@/lib/store/navigation";
 import { SHOP } from "@/lib/store/shopFont";
 import { DESKTOP, rowOf } from "@/lib/store/rows";
 import { QUIET, SOLID, TITLE } from "./look";
@@ -35,16 +36,17 @@ export default function Lookbook({ s }: { s: Section }) {
   if (!frames.length) return null;
   const rows = rowOf(frames.length);
   const eyebrow = str(s.settings, "eyebrow");
+  const link = str(s.settings, "linkLabel", "See all collections").trim();
 
   return (
     <section id="lookbook" className={`${SHOP} scroll-mt-24 pb-20 lg:pb-28`} aria-labelledby={`${s.id}-t`}>
-      <div className="px-4 pb-8 text-center lg:pb-10">
+      <div className="section-head section-words px-4 pb-8 text-center lg:pb-10">
         {eyebrow ? <p className="small-line mb-2 text-ui text-ink-muted">{eyebrow}</p> : null}
         <h2 id={`${s.id}-t`} className={TITLE}>
           {str(s.settings, "title", "Shop the look")}
         </h2>
       </div>
-      <ul className="grid grid-cols-2 gap-y-8 lg:grid-cols-12 lg:gap-y-10">
+      <ul className="section-grid grid grid-cols-2 gap-y-8 lg:grid-cols-12 lg:gap-y-10">
         {frames.map((f, i) => {
           const { tile, width } = DESKTOP[rows[i]];
           const [span, aspect] = tile.split(" ");
@@ -72,7 +74,7 @@ export default function Lookbook({ s }: { s: Section }) {
                       <span className="absolute h-8 w-8 animate-ping rounded-full bg-ivory/40 motion-reduce:hidden" />
                       <span className="h-3.5 w-3.5 rounded-full bg-ivory shadow-[0_0_0_4px_rgba(251,247,238,0.35)] transition-transform duration-300 group-hover/hs:scale-125" />
                     </Link>
-                    <div className="pointer-events-none absolute left-6 top-0 w-52 -translate-y-1/2 translate-x-1 bg-ivory px-4 py-3 opacity-0 transition duration-300 group-hover/hs:translate-x-0 group-hover/hs:opacity-100 group-focus-within/hs:translate-x-0 group-focus-within/hs:opacity-100">
+                    <div className="section-own pointer-events-none absolute left-6 top-0 w-52 -translate-y-1/2 translate-x-1 bg-ivory px-4 py-3 opacity-0 transition duration-300 group-hover/hs:translate-x-0 group-hover/hs:opacity-100 group-focus-within/hs:translate-x-0 group-focus-within/hs:opacity-100">
                       <p className="piece-name text-ui leading-tight text-ink">{f.piece.name}</p>
                       <p className="price mt-0.5 text-meta tabular-nums text-ink-muted">{price(f.piece.price)}</p>
                     </div>
@@ -92,10 +94,10 @@ export default function Lookbook({ s }: { s: Section }) {
           );
         })}
       </ul>
-      {cat.collections.length ? (
+      {cat.collections.length && link ? (
         <p className="mt-10 text-center lg:mt-12">
-          <Link href="/collections" className={QUIET}>
-            See all collections
+          <Link href={safeHref(str(s.settings, "linkHref")) || "/collections"} className={QUIET}>
+            {link}
           </Link>
         </p>
       ) : null}
@@ -119,7 +121,7 @@ function LookDialog({ frame, onClose }: { frame: Frame; onClose: () => void }) {
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-label="Shop the look"
-      className={`${SHOP} m-auto max-h-[92svh] w-[min(92vw,960px)] overflow-y-auto bg-ivory p-0 text-ink backdrop:bg-ink/60`}
+      className={`${SHOP} section-own m-auto max-h-[92svh] w-[min(92vw,960px)] overflow-y-auto bg-ivory p-0 text-ink backdrop:bg-ink/60`}
     >
       <div className="grid md:grid-cols-[1.1fr_1fr]">
         <div className="relative aspect-[3/4]">

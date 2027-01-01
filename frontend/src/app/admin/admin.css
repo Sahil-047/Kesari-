@@ -1611,6 +1611,13 @@ html:has(.studio) body {
   border: 1px solid var(--studio-hairline);
   border-radius: 10px;
 }
+.pb-seo.pb-layout {
+  margin: 0 0 12px;
+}
+.pb-field-head small .ant-btn {
+  height: auto;
+  padding: 0 0 0 8px;
+}
 .pb-section-main > span:not(.anticon),
 .pb-seo > span:not(.anticon) {
   flex: 1;

@@ -147,4 +147,6 @@ export interface IPageSection {
 export interface IPageContent {
   sections: IPageSection[];
   seo?: { title?: string; description?: string };
+  /** What the whole page shares: the space between its sections, and the heading above its products. */
+  layout?: { gap?: number | null; gapPhone?: number | null; title?: string };
 }

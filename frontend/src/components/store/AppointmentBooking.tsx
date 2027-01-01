@@ -6,6 +6,7 @@ import { api } from "@/lib/api/client";
 import { failed, failure, findProblems, nudge, pointOut, problemsFrom, rules, type Problems } from "@/lib/store/forms";
 import { SHOP } from "@/lib/store/shopFont";
 import { toast } from "@/lib/store/toast";
+import { str } from "@/lib/cms/sections";
 import { whatsappLink } from "@/lib/store/site";
 import { clockTime, dayName, localTime, today } from "@/lib/store/sittings";
 import Calendar from "./booking/Calendar";
@@ -28,7 +29,8 @@ const still = () => () => {};
  * 11 · Book a Private Consultation. There is no shop to visit, so every sitting is a video
  * call: choose a day on the calendar, a time on the clock, then leave a name.
  */
-export default function AppointmentBooking({ headingLevel = 2, occasion: occasionParam }: { headingLevel?: 1 | 2; occasion?: string | null }) {
+export default function AppointmentBooking({ headingLevel = 2, occasion: occasionParam, words = {} }: { headingLevel?: 1 | 2; occasion?: string | null; /** The section's settings; what was never set is as written here. */ words?: Record<string, unknown> }) {
+  const body = str(words, "body", "Meet the atelier over video, from wherever you are.").trim();
   const catalogue = useCatalogue();
   const occasions = [...new Set([...OCCASIONS.slice(0, -1), ...catalogue.occasions, ...OCCASIONS.slice(-1)])];
   // The server does not know today's date, so the calendar fills in once the page is live.
@@ -115,7 +117,7 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
         {state === "sent" ? (
           <div role="status" className="px-4 py-10 text-center">
             <H id="book-title" className={TITLE}>
-              Thank you
+              {str(words, "thanksTitle").trim() || "Thank you"}
             </H>
             <p className={`mx-auto mt-5 max-w-[30rem] text-balance ${BODY}`}>
               We have your request for {chosen} India time. The atelier will write to confirm it and send your video link.
@@ -125,9 +127,9 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
           <>
             <div className="px-4 text-center">
               <H id="book-title" className={TITLE}>
-                Book a Private Consultation
+                {str(words, "title").trim() || "Book a Private Consultation"}
               </H>
-              <p className={`mx-auto mt-4 max-w-[30rem] text-balance ${BODY}`}>Meet the atelier over video, from wherever you are.</p>
+              {body ? <p className={`mx-auto mt-4 max-w-[30rem] whitespace-pre-line text-balance ${BODY}`}>{body}</p> : null}
             </div>
 
             <form noValidate onSubmit={onSubmit} onInput={(e) => clear((e.target as HTMLInputElement).name)} className="mt-10 lg:mt-12">
@@ -168,7 +170,7 @@ export default function AppointmentBooking({ headingLevel = 2, occasion: occasio
               <div className="mt-9 flex flex-col items-center gap-5 px-4 text-center">
                 <p className="min-h-7 text-lead text-burgundy">{chosen}</p>
                 <button type="submit" className={`${SOLID} w-full sm:w-auto sm:min-w-64`} disabled={state === "sending"}>
-                  {state === "sending" ? "Sending…" : "Request this consultation"}
+                  {state === "sending" ? "Sending…" : str(words, "buttonLabel").trim() || "Request this consultation"}
                 </button>
               </div>
             </form>
