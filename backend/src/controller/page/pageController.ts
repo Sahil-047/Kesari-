@@ -1,13 +1,13 @@
 import type { Request, RequestHandler } from "express";
 import PageUseCase from "../../usecase/page/pageUseCase.js";
-import type { PageSlugEnum } from "../../util/enum/page.enum.js";
+import type { PageSlug } from "../../util/enum/page.enum.js";
 import { bodyOf, currentUser, paramOf } from "../../util/helper/request.js";
 import { sendSuccess } from "../../util/helper/response.js";
 import { baseVersionOf } from "../../util/helper/unchanged.js";
 import type { IPageContent } from "../../util/interface/house.interface.js";
 import type { SaveDraftInput } from "../../validator/pageSchema.js";
 
-const slugOf = (req: Request) => paramOf(req, "slug") as PageSlugEnum;
+const slugOf = (req: Request) => paramOf(req, "slug") as PageSlug;
 
 class PageController {
   /** Public: the published content of a page. */

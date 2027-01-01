@@ -4,7 +4,7 @@ import Photo from "@/components/store/Photo";
 import ShopGrid from "@/components/store/ShopGrid";
 import { mediaUrl, str, type Section } from "@/lib/cms/sections";
 import { splitCrop } from "@/lib/crop";
-import { shopPath, type Catalogue, type Piece } from "@/lib/store/catalogue";
+import { shopPath, type Catalogue, type Collection, type Piece } from "@/lib/store/catalogue";
 import { SHOP } from "@/lib/store/shopFont";
 import { BODY, DIM, Heading, LIGHT, SOLID, TALL, TITLE } from "./look";
 
@@ -13,7 +13,7 @@ import { BODY, DIM, Heading, LIGHT, SOLID, TALL, TITLE } from "./look";
  * one light sans, photographs to the edge, no rules. Each takes the section,
  * the catalogue (for master data) and whether it opens the page (h1 vs h2).
  */
-export type SectionProps = { s: Section; cat: Catalogue; first: boolean };
+export type SectionProps = { s: Section; cat: Catalogue; first: boolean; /** The collection whose page this is. */ collection?: Collection };
 
 const PAD = "pb-20 lg:pb-28";
 

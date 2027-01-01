@@ -2433,6 +2433,23 @@ button.pb-tile-main {
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 20px;
 }
+.pg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 36px 0 16px;
+}
+.pg-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.pg-head p {
+  margin: 2px 0 0;
+  color: var(--studio-muted);
+}
 .pg-card {
   position: relative;
   overflow: hidden;

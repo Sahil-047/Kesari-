@@ -86,7 +86,8 @@
  *       - in: path
  *         name: slug
  *         required: true
- *         schema: { type: string, enum: [home, shop, new-arrivals, weddings, world-of-kesari, faq, policies, client-care, appointments, site] }
+ *         description: "home, shop, new-arrivals, collections, weddings, world-of-kesari, faq, policies, client-care, appointments, site, or collection-{id}"
+ *         schema: { type: string }
  *     responses:
  *       200: { description: "{ slug, content, publishedAt }" }
  *       404: { description: Never published }

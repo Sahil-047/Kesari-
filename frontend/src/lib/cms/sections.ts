@@ -15,7 +15,11 @@ import { FONT_PAGES, PRODUCT_TYPE, type FontChoice } from "./design";
 import { APPOINTMENTS_DEFAULTS, appointmentsStart, CLIENT_CARE_DEFAULTS, clientCareStart, FAQ_DEFAULTS, faqStart, POLICIES_DEFAULTS, policiesStart } from "./helpPages";
 import { styleFields } from "./sectionStyle";
 
-export type PageSlug = "site" | "home" | "shop" | "new-arrivals" | "weddings" | "world-of-kesari" | "faq" | "policies" | "client-care" | "appointments";
+export type PageSlug = "site" | "home" | "shop" | "new-arrivals" | "weddings" | "world-of-kesari" | "faq" | "policies" | "client-care" | "appointments" | "collections" | `collection-${string}`;
+/** The pages a section can be on; the pages of single collections are all of one kind. */
+export type PageKind = Exclude<PageSlug, `collection-${string}`> | "collection";
+const isCollection = (slug: PageSlug): slug is `collection-${string}` => slug.startsWith("collection-");
+export const pageKind = (slug: PageSlug): PageKind => (isCollection(slug) ? "collection" : slug);
 
 export type MediaValue = { url: string; kind?: "image" | "video"; alt?: string; media?: string; crop?: Crop } | null;
 
@@ -84,13 +88,15 @@ export type SectionDef = {
   blockGroup?: string;
   maxBlocks?: number;
   /** Pages this section may be added to. */
-  pages: PageSlug[];
+  pages: PageKind[];
   /** At most one per page (e.g. the announcement bar). */
   single?: boolean;
   /** Always on its page, in its place: it is never added, moved or hidden, only its words change. */
   fixed?: boolean;
   /** Fixed in its place, but it can be hidden. */
   hideable?: boolean;
+  /** What the page is for: it can be moved and hidden, never removed. */
+  keep?: boolean;
   /** Settings of the blocks a newly added section begins with. */
   starts?: Record<string, unknown>[];
 };
@@ -178,13 +184,15 @@ const side = (initial: "left" | "right", label = "Photo on the"): FieldDef =>
 const still = (name: string, alt: string): MediaValue => ({ url: `/world/${name}.jpg`, kind: "image", alt });
 const product: FieldDef = { name: "product", label: "Product", type: "product" };
 const MORE = { more: true } as const;
+/** The Collections page and the page of each collection. */
+const COLLECTION_PAGES: PageKind[] = ["collections", "collection"];
 /** Pages built from sections of every kind. */
-const STORE_PAGES: PageSlug[] = ["home", "weddings", "world-of-kesari"];
+const STORE_PAGES: PageKind[] = ["home", "weddings", "world-of-kesari", ...COLLECTION_PAGES];
 /** What the home page may have but a wedding page has no use for. */
-const HOME: PageSlug[] = ["home", "world-of-kesari"];
-const WORLD: PageSlug[] = ["world-of-kesari"];
+const HOME: PageKind[] = ["home", "world-of-kesari", ...COLLECTION_PAGES];
+const WORLD: PageKind[] = ["world-of-kesari"];
 /** Product listings with one fixed section: the video above the pieces. */
-const VIDEO_PAGES: PageSlug[] = ["shop", "new-arrivals"];
+const VIDEO_PAGES: PageKind[] = ["shop", "new-arrivals"];
 
 /** Where a product grid gets its products. */
 const SOURCE_OPTIONS = [
@@ -526,7 +534,7 @@ export const SECTIONS: SectionDef[] = [
     type: "video-banner",
     label: "Video banner",
     description: "A silent video across the top of the page",
-    pages: [...VIDEO_PAGES, "weddings", "world-of-kesari"],
+    pages: [...VIDEO_PAGES, "weddings", "world-of-kesari", ...COLLECTION_PAGES],
     single: true,
     fields: [
       film("video", "Video", { hint: "Wide, 16:9" }),
@@ -538,6 +546,51 @@ export const SECTIONS: SectionDef[] = [
         options: VIDEO_FOCUS,
         initial: "middle",
       },
+    ],
+  },
+  {
+    type: "collection-products",
+    label: "Products",
+    description: "The heading, the row above the products, the filter and the products",
+    pages: COLLECTION_PAGES,
+    single: true,
+    keep: true,
+    fields: [
+      text("title", "Heading", { hint: "Blank uses the page’s name" }),
+      area("note", "Text", { hint: "Blank uses the collection’s short note" }),
+      toggle("showNote", "Show the text", true),
+      select("row", "Row above the products", [
+        { value: "collections", label: "Collections" },
+        { value: "categories", label: "Categories of these products" },
+        { value: "none", label: "Nothing" },
+      ]),
+      toggle("showFilter", "Filter and sort button", true),
+      select("sort", "Products start with", [
+        { value: "Featured", label: "The order in the collection" },
+        { value: "New arrivals", label: "New arrivals" },
+        { value: "Price, low to high", label: "Lowest price" },
+        { value: "Price, high to low", label: "Highest price" },
+      ]),
+    ],
+  },
+  {
+    type: "collection-rows",
+    label: "Collections with photos",
+    description: "A wide row for every collection: its photo, name and a few products",
+    pages: ["collections"],
+    single: true,
+    fields: [text("title", "Heading", { initial: "Our collections" }), says("linkLabel", "Button text", "Shop the collection")],
+  },
+  {
+    type: "collection-more",
+    label: "More collections",
+    description: "Up to four other collections, with a button to all of them",
+    pages: ["collection"],
+    single: true,
+    fields: [
+      says("title", "Heading", "More collections"),
+      select("count", "How many", ["4", "3", "2", "1"].map((value) => ({ value, label: value }))),
+      says("linkLabel", "Button text", "See all collections"),
     ],
   },
   {
@@ -861,7 +914,7 @@ export const SECTIONS: SectionDef[] = [
 ];
 
 /** Pages rendered by their own fixed layout rather than <Sections />. */
-export const HELP_PAGES: PageSlug[] = ["faq", "policies", "client-care", "appointments"];
+export const HELP_PAGES: PageKind[] = ["faq", "policies", "client-care", "appointments"];
 const isSectionPage = (d: SectionDef) => !d.pages.includes("site") && !d.pages.every((p) => HELP_PAGES.includes(p));
 
 /** Every section with words can have fonts of its own, over those of the whole site. */
@@ -901,6 +954,7 @@ export const PAGES: { slug: PageSlug; title: string; path: string | null; descri
   { slug: "home", title: "Home", path: "/", description: "The first page customers see" },
   { slug: "shop", title: "Shop", path: "/shop", description: "The video above all your products" },
   { slug: "new-arrivals", title: "New arrivals", path: "/whats-new", description: "The video above your newest products" },
+  { slug: "collections", title: "Collections", path: "/collections", description: "Every collection, with its products" },
   { slug: "weddings", title: "Weddings", path: "/weddings", description: "The bride, the groom and every ceremony" },
   { slug: "world-of-kesari", title: "World of Kesari", path: "/world-of-kesari", description: "The photos, words and colours of your story" },
   { slug: "appointments", title: "Appointments", path: "/appointments", description: "The private consultation photo and booking form" },
@@ -1093,7 +1147,9 @@ export type FindPhoto = (frame: string) => MediaValue;
  * to fill in; Weddings and World of Kesari have a whole first design to change.
  */
 export const startingPage = (slug: PageSlug, photo: FindPhoto = () => null): PageContent =>
-  VIDEO_PAGES.includes(slug)
+  COLLECTION_PAGES.includes(pageKind(slug))
+    ? { sections: [...VIDEO_START.sections, starting("collection-products"), ...(isCollection(slug) ? [starting("collection-more")] : [])] }
+    : VIDEO_PAGES.includes(pageKind(slug))
     ? VIDEO_START
     : slug === "site" || slug === "world-of-kesari"
       ? { sections: slug === "site" ? siteSections([]) : worldSections([]) }
@@ -1109,6 +1165,11 @@ export const startingPage = (slug: PageSlug, photo: FindPhoto = () => null): Pag
                 ? appointmentsStart()
                 : EMPTY_PAGE;
 
+/** A section as it is before anybody works on it, always with the same id. */
+const starting = (type: string): Section => newSection(type, type);
+/** The sections of a collection page; its products are always among them. */
+export const collectionSections = (saved: Section[]): Section[] => (saved.some((s) => s.type === "collection-products") ? saved : [...saved, starting("collection-products")]);
+
 /**
  * A saved page as the site and the editor show it. World of Kesari keeps
  * the words saved before its photos could change, and the shared settings have all their parts. A Weddings page with nothing on it shows its first design
@@ -1116,6 +1177,7 @@ export const startingPage = (slug: PageSlug, photo: FindPhoto = () => null): Pag
  */
 export function editablePage(slug: PageSlug, draft: PageContent | null, start: PageContent): PageContent | null {
   if (draft && slug === "world-of-kesari") return { ...draft, sections: worldSections(draft.sections) };
+  if (draft && COLLECTION_PAGES.includes(pageKind(slug))) return { ...draft, sections: collectionSections(draft.sections) };
   if (draft && slug === "site") return { ...draft, sections: siteSections(draft.sections) };
   if (!draft || slug !== "weddings") return draft;
   const sections = draft.sections.filter((s) => s.type !== "cta");
@@ -1124,8 +1186,7 @@ export function editablePage(slug: PageSlug, draft: PageContent | null, start: P
 }
 
 /** A fresh section with empty settings, for "Add section". */
-export function newSection(type: string): Section {
-  const id = `${type}-${Math.random().toString(36).slice(2, 8)}`;
+export function newSection(type: string, id = `${type}-${Math.random().toString(36).slice(2, 8)}`): Section {
   const def = SECTION_BY_TYPE.get(type);
   const settings = Object.fromEntries((def?.fields ?? []).map((f) => [f.name, f.initial !== undefined ? f.initial : f.type === "number" ? 0 : f.type === "boolean" ? false : f.type === "image" || f.type === "video" ? null : ""]));
   const section: Section = { id, type, enabled: true, settings, blocks: [] };

@@ -2,13 +2,14 @@
 
 import MasterList from "@/components/admin/studio/MasterList";
 import StatusTag from "@/components/admin/StatusTag";
+import { copyCollectionPage } from "@/lib/admin/pages";
 import { COLLECTION_MENUS } from "@/lib/store/catalogue";
 
 /**
  * Collections: a name, a banner and the products in it. The quickest way to fill one is
  * from Products: pick rows (search by tag first, if you like) and choose "Add to collection".
  * A visible one is on the Collections page and in the navbar's Collections menu by itself; a copy
- * under a new name makes the next sale.
+ * under a new name makes the next sale, page design included. How its page looks is set in Pages.
  */
 export default function CollectionsPage() {
   return (
@@ -25,6 +26,8 @@ export default function CollectionsPage() {
         ],
         // Not shown in this form, but a copy keeps them.
         copy: ["eyebrow", "story", "looks"],
+        afterCopy: copyCollectionPage,
+        page: (id) => `/admin/pages/collection-${id}`,
         defaults: { isActive: true, inNavbar: false, menus: COLLECTION_MENUS.map((m) => m.value), products: [], note: "" },
         fields: [
           { name: "name", label: "Name", type: "text" },

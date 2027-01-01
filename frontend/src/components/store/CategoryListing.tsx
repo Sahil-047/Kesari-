@@ -40,9 +40,13 @@ export default function CategoryListing(props: {
   nav?: ShopLink[];
   /** The page title, centred in the bar between the categories and the filter. */
   title?: string;
+  /** The categories are a heading in the filter panel. */
+  categoryFilter?: boolean;
+  filter?: boolean;
+  sort?: string;
 }) {
   const params = useSearchParams();
-  return <Listing key={params.toString()} {...props} params={params} />;
+  return <Listing key={`${params}|${props.sort ?? ""}`} {...props} params={params} />;
 }
 
 function Listing({
@@ -50,12 +54,18 @@ function Listing({
   lockCategory,
   nav,
   title,
+  categoryFilter,
+  filter = true,
+  sort: firstSort,
   params,
 }: {
   pieces: Piece[];
   lockCategory?: boolean;
   nav?: ShopLink[];
   title?: string;
+  categoryFilter?: boolean;
+  filter?: boolean;
+  sort?: string;
   params: URLSearchParams;
 }) {
   const { price } = useStore();
@@ -65,13 +75,13 @@ function Listing({
     Object.fromEntries(LINKED.flatMap((id) => (params.get(id) ? [[id, [params.get(id)!]]] : []))),
   );
   const [range, setRange] = useState<Range | null>(null);
-  const [sort, setSort] = useState<Sort>("Featured");
+  const [sort, setSort] = useState<Sort>(SORTS.find((s) => s === firstSort) ?? "Featured");
   const [shown, setShown] = useState(PAGE);
   const [panel, setPanel] = useState(false);
 
   const facets = useMemo<Facet[]>(
     () => [
-      { id: "category", title: "Category", of: (p) => [p.category], label: (v) => categories.find((c) => c.slug === v)?.label ?? v },
+      { id: "category", title: "Category", of: (p) => [p.category], label: (v) => categories.find((c) => c.slug === v)?.label ?? v, options: categoryFilter ? categories.map((c) => c.slug) : undefined },
       ...filters.map((f) => ({ id: `tag:${f.name}`, title: f.name, of: (p: Piece) => p.tags, label: tagLabel, options: f.tags })),
       { id: "availability", title: "Availability", of: (p) => (p.status ? [p.status] : []), label: (v) => STATUS_LABEL[v as keyof typeof STATUS_LABEL] ?? v },
       { id: "occasion", title: "Occasion", of: (p) => p.occasions, label: same },
@@ -79,7 +89,7 @@ function Listing({
       { id: "fabric", title: "Fabric", of: (p) => p.fabrics, label: same },
       { id: "craft", title: "Craft", of: (p) => p.crafts, label: (v) => crafts.find((c) => c.slug === v)?.name ?? v },
     ],
-    [categories, crafts, filters],
+    [categories, crafts, filters, categoryFilter],
   );
 
   const base = useMemo(
@@ -140,7 +150,7 @@ function Listing({
 
   // Categories sit in the bar itself, unless the bar already holds links.
   const tabs = !lockCategory && !nav?.length ? [...new Set(base.map((p) => p.category))].sort() : [];
-  const chosen = facets.reduce((n, f) => n + (f.id === "category" ? 0 : (selected[f.id]?.length ?? 0)), range ? 1 : 0);
+  const chosen = facets.reduce((n, f) => n + (f.id === "category" && !categoryFilter ? 0 : (selected[f.id]?.length ?? 0)), range ? 1 : 0);
   const narrowed = chosen > 0 || Boolean(selected.category?.length);
   // What a link asked for has no place among the tags, so it is named on its own.
   const linked = facets.flatMap((f) => (f.options || f.id === "category" ? [] : (selected[f.id] ?? []).map((v) => ({ id: f.id, value: v, label: f.label(v) }))));
@@ -192,7 +202,7 @@ function Listing({
               Clear
             </button>
           ) : null}
-          {base.length > 1 || narrowed ? (
+          {filter && (base.length > 1 || narrowed) ? (
             <button type="button" onClick={() => setPanel(true)} aria-haspopup="dialog" aria-label={`Filter and sort${chosen ? `, ${chosen} on` : ""}`} className={`${TAB} min-w-11 justify-center gap-2 text-ink`}>
               <span className="max-lg:hidden">Filter</span>
               <span className="relative">
@@ -274,14 +284,14 @@ function Listing({
 }
 
 const BAR =
-  "mb-2 grid min-h-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 bg-ivory px-4 text-ui lg:gap-x-10 lg:px-5 lg:py-1.5";
+  "section-panel mb-2 grid min-h-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 bg-ivory px-4 text-ui lg:gap-x-10 lg:px-5 lg:py-1.5";
 
 /** The title, above the filters: it scrolls away under the header while they stay. */
 function BarTitle({ children }: { children: string }) {
   return (
-    <h1 className="flex min-h-20 items-end justify-center px-4 pb-[0.14em] pt-2 text-center text-title font-medium leading-[1.1] tracking-[-0.02em] text-burgundy">
-      {children}
-    </h1>
+    <div className="section-words flex min-h-20 flex-col items-center justify-end px-4 pt-2 text-center">
+      <h1 className="pb-[0.14em] text-title font-medium leading-[1.1] tracking-[-0.02em] text-burgundy">{children}</h1>
+    </div>
   );
 }
 
@@ -369,7 +379,7 @@ function FilterPanel({ children, onClose, onClear, count }: { children: React.Re
       onAnimationEnd={(e) => closing && e.target === ref.current && onClose()}
       data-closing={closing || undefined}
       aria-label="Filter and sort"
-      className="shop-panel m-0 ml-auto mt-auto max-h-[85svh] w-full max-w-none bg-ivory p-0 text-ink backdrop:bg-ink/40 lg:h-dvh lg:max-h-none lg:w-[28rem]"
+      className="shop-panel section-own m-0 ml-auto mt-auto max-h-[85svh] w-full max-w-none bg-ivory p-0 text-ink backdrop:bg-ink/40 lg:h-dvh lg:max-h-none lg:w-[28rem]"
     >
       <div className="flex max-h-[85svh] flex-col lg:h-full lg:max-h-none">
         <div className="flex items-center justify-between pb-5 pl-5 pr-3 pt-4 lg:pl-8 lg:pr-6 lg:pt-6">

@@ -199,7 +199,7 @@ export default function Header({ showing }: { showing?: string }) {
           style={{ minHeight: "var(--header-h)" }}
         >
           {/* Left: menu (desktop) / drawer + search (mobile) */}
-          <div className={`nav-text flex items-center ${place.menus}`}>
+          <div className={`nav-text flex min-w-0 items-center ${place.menus}`}>
             <div className="flex items-center gap-1 xl:hidden">
               <button
                 type="button"
@@ -223,11 +223,11 @@ export default function Header({ showing }: { showing?: string }) {
               ) : null}
             </div>
 
-            <nav aria-label="Main" className={`hidden xl:block ${navSize ? "w-full [container-type:inline-size]" : ""}`}>
+            <nav aria-label="Main" className={`hidden max-h-32 min-w-0 overflow-y-auto overscroll-contain xl:block ${navSize ? "w-full [container-type:inline-size]" : ""}`}>
               {/* More menus than fit on the line go on to a second one. */}
               <ul className={`flex flex-wrap items-center gap-x-[1.15rem] text-ui ${bar.layout === "centre" ? "" : "justify-center"}`} style={navSize ? { columnGap: `calc(0.9 * ${navSize})` } : undefined}>
                 {nav.map((s) => (
-                  <li key={s.id} onPointerEnter={(e) => hoverShow(e, s)}>
+                  <li key={s.id} className="max-w-full" onPointerEnter={(e) => hoverShow(e, s)}>
                     <Link
                       href={s.href}
                       {...outside(s.href)}
@@ -235,7 +235,7 @@ export default function Header({ showing }: { showing?: string }) {
                       onFocus={(e) => e.currentTarget.matches(":focus-visible") && show(s)}
                       aria-expanded={opens(s) ? open?.id === s.id : undefined}
                       aria-haspopup={opens(s) ? "true" : undefined}
-                      className={`relative inline-flex min-h-11 items-center whitespace-nowrap text-ui transition-colors hover:text-rose ${
+                      className={`relative inline-flex min-h-11 max-w-full items-center text-ui [overflow-wrap:anywhere] transition-colors hover:text-rose ${
                         lit(s) ? "text-burgundy" : "text-ink"
                       }`}
                     >
@@ -319,7 +319,7 @@ export default function Header({ showing }: { showing?: string }) {
             className="unroll absolute inset-x-0 top-full overflow-hidden bg-ivory shadow-[0_30px_40px_-30px_rgba(42,33,30,0.25)]"
             onPointerEnter={(e) => open && hoverShow(e, open)}
           >
-            <div key={panel.id} ref={fitPanel} className="nav-text unroll-items container-x grid grid-cols-12 gap-8 py-10">
+            <div key={panel.id} ref={fitPanel} className="nav-text unroll-items container-x grid max-h-[calc(100dvh-var(--announce-h)-max(var(--header-h),8rem))] grid-cols-12 gap-8 overflow-y-auto overscroll-contain py-10 [overflow-wrap:anywhere]">
               {panel.columns.slice(0, 4).map((col, i) => (
                 <div key={i} className="col-span-3">
                   {col.title ? <p className="eyebrow mb-4">{col.title}</p> : null}

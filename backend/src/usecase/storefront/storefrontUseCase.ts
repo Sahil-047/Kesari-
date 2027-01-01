@@ -88,6 +88,8 @@ class StorefrontUseCase {
         fabrics: byKind(TermKindEnum.FABRIC),
       },
       collections: collections.map((c) => ({
+        // Names its page: /pages/collection-{id}.
+        id: key(c._id),
         slug: c.slug,
         name: c.name,
         eyebrow: c.eyebrow,

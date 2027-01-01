@@ -1,8 +1,9 @@
 "use client";
 
-import { ExportOutlined, LayoutOutlined, RightOutlined } from "@ant-design/icons";
+import { CopyOutlined, ExportOutlined, LayoutOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
 import { Alert, Button } from "antd";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import ScreenHeader, { ScreenBody } from "@/components/admin/ScreenHeader";
 import StatusTag from "@/components/admin/StatusTag";
@@ -12,14 +13,21 @@ import { asContent, pictureOf, type EditorView } from "@/lib/admin/pages";
 import { api } from "@/lib/api/client";
 import { PAGES, resolveSection } from "@/lib/cms/sections";
 
-/** Every page as a card with its own opening picture, then the settings shared by all pages. */
+/** Every page as a card with its own opening picture, then the page of each collection and the settings shared by all pages. */
 export default function PagesIndex() {
   const masters = useMasters();
+  const router = useRouter();
+  /** Pages with edits the site does not have yet. */
+  const [waiting, setWaiting] = useState<string[]>([]);
   const [views, setViews] = useState<Record<string, EditorView> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
+    api.get<{ slug: string; hasUnpublishedChanges: boolean }[]>("/admin/pages").then(
+      (all) => current && setWaiting(all.filter((p) => p.hasUnpublishedChanges).map((p) => p.slug)),
+      () => {},
+    );
     Promise.all(PAGES.map(async (p) => [p.slug, await api.get<EditorView>(`/admin/pages/${p.slug}`)] as const)).then(
       (all) => current && setViews(Object.fromEntries(all)),
       (e) => current && setError(e instanceof Error ? e.message : "Could not load pages"),
@@ -40,7 +48,7 @@ export default function PagesIndex() {
   const status = (slug: string) => {
     const v = views?.[slug];
     if (!v) return null;
-    if (!v.publishedAt || !asContent(v.published)) return <StatusTag tone="outline">Not published</StatusTag>;
+    if (!v.publishedAt || !asContent(v.published)) return <StatusTag tone="outline">{slug === "collections" ? "Standard design" : "Not published"}</StatusTag>;
     return v.hasUnpublishedChanges ? <StatusTag tone="outline">Unpublished changes</StatusTag> : <StatusTag tone="solid">Published</StatusTag>;
   };
 
@@ -61,6 +69,33 @@ export default function PagesIndex() {
                   <p>{p.description}</p>
                 </div>
                 <Button className="pg-view" type="text" icon={<ExportOutlined />} href={p.path!} target="_blank" aria-label={`See ${p.title} on the website`} title="See on the website" />
+              </div>
+            </article>
+          ))}
+        </div>
+        <header className="pg-head">
+          <div>
+            <h2>Collection pages</h2>
+            <p>One for every collection. Duplicate one and rename it for a sale</p>
+          </div>
+          <Button icon={<PlusOutlined />} onClick={() => router.push("/admin/collections?new")}>
+            Add collection
+          </Button>
+        </header>
+        <div className="pg-grid">
+          {(masters?.collections ?? []).map((c) => (
+            <article key={c.id} className="pg-card">
+              <Thumb media={c.hero ?? c.heroVideo ?? masters?.products.find((p) => p.id === c.products[0])?.photos[0]} size={480} />
+              <StatusTag tone={c.isActive ? "solid" : "muted"}>{!c.isActive ? "Hidden" : waiting.includes(`collection-${c.id}`) ? "Unpublished changes" : "Visible"}</StatusTag>
+              <div className="pg-body">
+                <div className="pg-text">
+                  <Link href={`/admin/pages/collection-${c.id}`}>{c.name}</Link>
+                  <p>
+                    {c.products.length} {c.products.length === 1 ? "product" : "products"}
+                  </p>
+                </div>
+                <Button className="pg-view" type="text" icon={<CopyOutlined />} onClick={() => router.push(`/admin/collections?copy=${c.id}`)} aria-label={`Duplicate ${c.name}`} title="Duplicate" />
+                {c.isActive && <Button className="pg-view" type="text" icon={<ExportOutlined />} href={`/collections/${c.slug}`} target="_blank" aria-label={`See ${c.name} on the website`} title="See on the website" />}
               </div>
             </article>
           ))}

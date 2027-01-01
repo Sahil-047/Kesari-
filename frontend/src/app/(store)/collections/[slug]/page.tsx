@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import CollectionCards from "@/components/store/CollectionCards";
-import ListingPage from "@/components/store/ListingPage";
 import PageLoader from "@/components/store/PageLoader";
-import VideoBanner from "@/components/store/sections/VideoBanner";
+import CollectionView from "@/components/store/sections/CollectionView";
+import { EMPTY_PAGE } from "@/lib/cms/sections";
 import { splitCrop } from "@/lib/crop";
-import { listingCover } from "@/lib/store/catalogue";
-import { getCatalogue, staticParams } from "@/lib/store/data";
-import { SHOP } from "@/lib/store/shopFont";
+import type { Collection } from "@/lib/store/catalogue";
+import { getCatalogue, getPage, staticParams } from "@/lib/store/data";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -22,31 +20,22 @@ export async function generateStaticParams() {
   return staticParams("slug", (await getCatalogue()).collections.map((c) => c.slug));
 }
 
+const pageOf = (c: Collection) => (c.id ? getPage(`collection-${c.id}`) : EMPTY_PAGE);
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = (await getCatalogue()).collection((await params).slug);
+  const seo = c && (await pageOf(c)).seo;
   return c
-    ? { title: `${c.name} | Kesari by Bhumika Patel`, description: c.note || undefined, openGraph: c.hero ? { images: [splitCrop(c.hero).src] } : undefined }
+    ? { title: seo?.title || `${c.name} | Kesari by Bhumika Patel`, description: seo?.description || c.note || undefined, openGraph: c.hero ? { images: [splitCrop(c.hero).src] } : undefined }
     : { title: "Not found | Kesari" };
 }
 
-/** A collection: its banner, its name and pieces (with the shop's filter), then other collections. */
+/** One collection on the shop's wall, as set in the Studio (Pages → its name). */
 async function Content({ params }: Props) {
   const cat = await getCatalogue();
   const c = cat.collection((await params).slug);
   if (!c) notFound();
-  const pieces = cat.inCollection(c.slug);
-  const cover = listingCover(pieces);
-  const others = cat.collections.filter((x) => x.slug !== c.slug);
-
-  return (
-    <>
-      <VideoBanner video={c.heroVideo} image={c.hero} fallbacks={[cover]} />
-      <ListingPage title={c.name} note={c.note || undefined} pieces={pieces} />
-      <div data-page="shop" className={SHOP}>
-        <CollectionCards collections={others} cat={cat} />
-      </div>
-    </>
-  );
+  return <CollectionView page={await pageOf(c)} cat={cat} collection={c} />;
 }
 
 export default function CollectionPage({ params }: Props) {

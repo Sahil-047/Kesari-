@@ -10,6 +10,7 @@ import PoliciesView from "@/components/store/PoliciesView";
 import { useSite } from "@/context/CatalogueContext";
 import { mediaUrl, worldSections, type PageContent, type PageSlug } from "@/lib/cms/sections";
 import type { Catalogue } from "@/lib/store/catalogue";
+import CollectionView from "./CollectionView";
 import Sections from "./Sections";
 
 /** The page as visitors will see it; a click on a section selects it in the Studio instead of following links. */
@@ -39,6 +40,7 @@ export default function PagePreview({ slug, page, cat, selected, onSelect }: { s
     if (id) onSelect(id);
   };
 
+  const collection = cat.collections.find((c) => slug === `collection-${c.id}`);
   const appointmentWords = slug === "appointments" ? (page.sections.find((s) => s.type === "appointments-page" && s.enabled)?.settings ?? {}) : {};
   const appointmentImage = slug === "appointments" ? mediaUrl(appointmentWords, "image") || cat.photo("/images/dsc05125.jpg") : "";
 
@@ -55,6 +57,8 @@ export default function PagePreview({ slug, page, cat, selected, onSelect }: { s
           <Sections page={page} cat={cat} marked />
           <ListingPage title={page.layout?.title?.trim() || "New arrivals"} pieces={cat.where((p) => p.isNew)} />
         </>
+      ) : slug === "collections" || collection ? (
+        <CollectionView page={page} cat={cat} collection={collection} marked />
       ) : slug === "world-of-kesari" ? (
         <Sections page={{ ...page, sections: worldSections(page.sections) }} cat={cat} marked />
       ) : slug === "faq" ? (

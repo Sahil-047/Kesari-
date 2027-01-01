@@ -113,6 +113,8 @@ export type ShopLink = { href: string; label: string; current?: boolean };
 export type Look = { image: string; piece: string; caption?: string };
 
 export type Collection = {
+  /** Names its page in the CMS: collection-{id}. */
+  id: string;
   slug: string;
   name: string;
   eyebrow: string;
@@ -186,6 +188,7 @@ export type ApiCatalogue = {
   }[];
   terms: { crafts: ApiTerm[]; occasions: ApiTerm[]; colours: ApiTerm[]; fabrics: ApiTerm[] };
   collections: {
+    id?: string;
     slug: string;
     name: string;
     eyebrow: string;
@@ -273,6 +276,7 @@ export function fromApi(api: ApiCatalogue): CatalogueData {
     })),
     occasions: api.terms.occasions.map((o) => o.name),
     collections: api.collections.map((c) => ({
+      id: c.id ?? "",
       slug: c.slug,
       name: c.name,
       eyebrow: c.eyebrow,
@@ -362,9 +366,18 @@ export function createCatalogue(data: CatalogueData) {
     ];
   };
 
+  /** The row of collections above the pieces, as the shop has its categories. */
+  const collectionNav = (slug?: string): ShopLink[] => [
+    { href: "/collections", label: "All", current: !slug },
+    ...data.collections.map((c) => ({ href: `/collections/${c.slug}`, label: c.name, current: c.slug === slug })),
+  ];
+
   return {
     ...data,
     shopNav,
+    collectionNav,
+    /** The pieces of every collection, each once, in the order of the collections. */
+    inCollections: () => [...new Set(data.collections.flatMap((c) => inCollection(c.slug)))],
     /** Library URL for a CMS/settings photo, or "" when the library does not have it. */
     photo: (url?: string) => resolvePhoto(url, data.frames),
     /** Top-level categories only (navigation tiles, search shortcuts). */

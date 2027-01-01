@@ -41,7 +41,7 @@ import TermModel from "../model/term.model.js";
 import seed from "../seed/catalogue.json" with { type: "json" };
 import seedPages from "../seed/pages.json" with { type: "json" };
 import { TermKindEnum } from "../util/enum/catalogue.enum.js";
-import { PageSlugEnum } from "../util/enum/page.enum.js";
+import { isPageSlug, PageSlugEnum } from "../util/enum/page.enum.js";
 import { AvailabilityEnum, PRODUCT_SIZE_LABELS, ProductStatusEnum } from "../util/enum/product.enum.js";
 import { slugify } from "../util/helper/slug.js";
 
@@ -176,9 +176,8 @@ async function preferLibrary() {
   // CMS pages: any server-disk photo path anywhere in a draft or published page.
   const walk = (v: unknown): unknown =>
     typeof v === "string" ? swap(v) : Array.isArray(v) ? v.map(walk) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v;
-  const cms = new Set<string>(Object.values(PageSlugEnum));
   await each(PageModel.collection, (d) => `page ${str(d.slug)}`, (d) =>
-    cms.has(str(d.slug)) ? { draft: d.draft ? walk(d.draft) : undefined, published: d.published ? walk(d.published) : undefined } : {},
+    isPageSlug(d.slug) ? { draft: d.draft ? walk(d.draft) : undefined, published: d.published ? walk(d.published) : undefined } : {},
   );
   if (swapped) logger.info("Storefront photos found in the library", { frames: inS3.size });
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowLeftOutlined, EllipsisOutlined, ExportOutlined, EyeInvisibleOutlined, EyeOutlined, HolderOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined, EllipsisOutlined, ExportOutlined, EyeInvisibleOutlined, EyeOutlined, HolderOutlined, PlusOutlined, RightOutlined, SettingOutlined } from "@ant-design/icons";
 import { Alert, App, Button, Dropdown, Empty, Grid, Input, Popconfirm, Segmented, Skeleton, Space } from "antd";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import LivePreview from "@/components/admin/pages/LivePreview";
 import { Row, SpaceField } from "@/components/admin/pages/controls";
@@ -16,9 +16,29 @@ import { asContent, pictureOf, type EditorView } from "@/lib/admin/pages";
 import { friendlyError } from "@/lib/admin/errors";
 import { useLeaveGuard } from "@/lib/admin/useLeaveGuard";
 import { api } from "@/lib/api/client";
-import { photoFinder, type ApiCatalogue } from "@/lib/store/catalogue";
+import { withCrop } from "@/lib/crop";
+import { photoFinder, type ApiCatalogue, type Collection } from "@/lib/store/catalogue";
 import { OWN_SPACES } from "@/lib/cms/sectionStyle";
-import { copySection, editablePage, HELP_PAGES, newSection, pageProblem, PAGES, resolveSection, SECTION_BY_TYPE, SECTIONS, startingPage, str, type PageContent, type PageLayout, type PageSlug, type Section } from "@/lib/cms/sections";
+import { copySection, editablePage, HELP_PAGES, newSection, pageKind, pageProblem, PAGES, resolveSection, SECTION_BY_TYPE, SECTIONS, startingPage, str, type PageContent, type PageLayout, type PageSlug, type Section } from "@/lib/cms/sections";
+
+/** The collection a page belongs to, as the site would have it, so the page of a hidden one can be worked on before it is shown. */
+function siteCollection(slug: PageSlug, masters: ReturnType<typeof useMasters>): Collection | undefined {
+  const c = masters?.collections.find((c) => slug === `collection-${c.id}`);
+  return c && {
+    id: c.id,
+    slug: c.slug,
+    name: c.name,
+    eyebrow: c.eyebrow,
+    note: c.note,
+    collectionNote: c.story,
+    hero: withCrop(c.hero?.url ?? "", c.hero?.crop),
+    heroVideo: c.heroVideo?.url,
+    looks: [],
+    craft: "",
+    products: c.products.flatMap((id) => masters?.products.find((p) => p.id === id)?.slug ?? []),
+    menus: c.menus,
+  };
+}
 
 /**
  * Page editor: the page's sections (or the one being edited) beside a live
@@ -26,9 +46,14 @@ import { copySection, editablePage, HELP_PAGES, newSection, pageProblem, PAGES, 
  */
 export default function PageEditor() {
   const { slug } = useParams<{ slug: PageSlug }>();
-  const meta = PAGES.find((p) => p.slug === slug);
+  const kind = pageKind(slug);
+  const router = useRouter();
   const { message, modal } = App.useApp();
   const masters = useMasters();
+  /** The collection this page belongs to, when it is the page of one. */
+  const own = masters?.collections.find((c) => slug === `collection-${c.id}`);
+  const meta = own ? { title: own.name, path: `/collections/${own.slug}` } : PAGES.find((p) => p.slug === slug);
+  const collection = useMemo(() => siteCollection(slug, masters), [slug, masters]);
   const wide = Boolean(Grid.useBreakpoint().lg);
   const [view, setView] = useState<EditorView | null>(null);
   const [saved, setSaved] = useState<PageContent | null>(null);
@@ -70,7 +95,7 @@ export default function PageEditor() {
   const onPreviewSelect = useCallback((id: string) => {
     setSelected(id);
     setPane("edit");
-  }, []);
+  }, [setSelected, setPane]);
   // Another part of the page opens with its own lines closed.
   const [lastPart, setLastPart] = useState(selected);
   if (lastPart !== selected) {
@@ -78,6 +103,7 @@ export default function PageEditor() {
     setOpenMenu(null);
   }
 
+  if (!meta && kind === "collection" && !masters) return <ScreenBody><Skeleton active paragraph={{ rows: 12 }} /></ScreenBody>;
   if (!meta) return <ScreenBody><Empty description="Unknown page" /></ScreenBody>;
   if (!page || !view) {
     return <ScreenBody>{error ? <Alert type="error" showIcon title={error} /> : <Skeleton active paragraph={{ rows: 12 }} />}</ScreenBody>;
@@ -86,7 +112,7 @@ export default function PageEditor() {
   const sections = page.sections;
   const current = sections.find((s) => s.id === selected);
   const def = current && SECTION_BY_TYPE.get(current.type);
-  const addable = SECTIONS.filter((d) => d.pages.includes(slug) && !d.fixed && !(d.single && sections.some((s) => s.type === d.type)));
+  const addable = SECTIONS.filter((d) => d.pages.includes(kind) && !d.fixed && !(d.single && sections.some((s) => s.type === d.type)));
   const find = (productSlug: string) => sourceOf(masters?.products.find((p) => p.slug === productSlug));
 
   /** A field that fails its check (a contact detail, say) is shown before anything is sent. */
@@ -182,8 +208,7 @@ export default function PageEditor() {
       { key: "down", label: "Move down", disabled: i === sections.length - 1 },
       ...(SECTION_BY_TYPE.get(s.type)?.single ? [] : [{ key: "copy", label: "Duplicate" }]),
       { key: "toggle", label: s.enabled ? "Hide on the site" : "Show on the site" },
-      { type: "divider" as const },
-      { key: "remove", label: "Remove", danger: true },
+      ...(SECTION_BY_TYPE.get(s.type)?.keep ? [] : [{ type: "divider" as const }, { key: "remove", label: "Remove", danger: true }]),
     ],
     onClick: ({ key }: { key: string }) => {
       if (key === "up") reorder(i, i - 1);
@@ -195,7 +220,7 @@ export default function PageEditor() {
   });
 
   const status = !view.publishedAt ? (
-    <StatusTag tone="outline">Not published</StatusTag>
+    <StatusTag tone="outline">{kind.startsWith("collection") ? "Standard design" : "Not published"}</StatusTag>
   ) : view.hasUnpublishedChanges || dirty ? (
     <StatusTag tone="soft">Unpublished changes</StatusTag>
   ) : (
@@ -204,7 +229,7 @@ export default function PageEditor() {
 
   const list = (
     <>
-      {meta.path !== null && !HELP_PAGES.includes(slug) && (
+      {meta.path !== null && !HELP_PAGES.includes(kind) && (
         <button type="button" className="pb-seo pb-layout" onClick={() => setSelected("layout")}>
           <span>
             <strong>{heading ? "Heading and spacing" : "Space between sections"}</strong>
@@ -223,7 +248,7 @@ export default function PageEditor() {
             : s.type === "policy-section" ? str(s.settings, "body").slice(0, 75)
             : str(shown.settings, "title") || str(shown.settings, "quote") || d?.description;
           const chosen = [s.settings.products, s.settings.bride, s.settings.groom].flatMap((v) => (Array.isArray(v) ? v : []));
-          const picture = pictureOf(shown) ?? masters?.products.find((p) => p.slug === chosen[0])?.photos[0];
+          const picture = pictureOf(shown) ?? (s.type === "video-banner" ? own?.hero ?? own?.heroVideo : undefined) ?? masters?.products.find((p) => p.slug === chosen[0])?.photos[0];
           return (
             <li key={s.id} className="pb-section" data-hidden={!s.enabled || undefined} data-fixed={d?.fixed} {...(d?.fixed ? {} : drag(i))}>
               {!d?.fixed && <HolderOutlined className="pb-grip" aria-hidden />}
@@ -356,7 +381,12 @@ export default function PageEditor() {
         meta={status}
         actions={
           <Space wrap>
-            {meta.path && (
+            {own && (
+              <Button icon={<SettingOutlined />} onClick={() => (!dirty || window.confirm("Leave without saving your changes?")) && router.push(`/admin/collections?edit=${own.id}`)}>
+                Name and products
+              </Button>
+            )}
+            {meta.path && own?.isActive !== false && (
               <Button icon={<ExportOutlined />} href={meta.path} target="_blank">
                 View page
               </Button>
@@ -390,7 +420,7 @@ export default function PageEditor() {
         )}
         <div className="pb-editor">
           {(wide || pane === "edit") && <aside className="pb-panel">{editor}</aside>}
-          {(wide || pane === "preview") && <LivePreview slug={slug} page={page} selected={selected === "seo" || selected === "layout" ? null : selected} showing={openMenu} onSelect={onPreviewSelect} />}
+          {(wide || pane === "preview") && <LivePreview slug={slug} page={page} collection={collection} selected={selected === "seo" || selected === "layout" ? null : selected} showing={openMenu} onSelect={onPreviewSelect} />}
         </div>
       </ScreenBody>
     </>

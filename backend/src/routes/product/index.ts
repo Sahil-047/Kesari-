@@ -6,6 +6,7 @@ import { publicCache } from "../../middleware/publicCache.js";
 import { validateRequest } from "../../middleware/validateRequest.js";
 import CategoryModel from "../../model/category.model.js";
 import CollectionModel from "../../model/collection.model.js";
+import PageModel from "../../model/page.model.js";
 import ProductModel from "../../model/product.model.js";
 import TermModel from "../../model/term.model.js";
 import CategoryUseCase from "../../usecase/category/categoryUseCase.js";
@@ -14,6 +15,7 @@ import ShopFilterUseCase from "../../usecase/product/shopFilterUseCase.js";
 import StorefrontUseCase from "../../usecase/storefront/storefrontUseCase.js";
 import { CacheTag } from "../../util/enum/catalogue.enum.js";
 import { PayloadType } from "../../util/enum/common.enum.js";
+import { collectionPage } from "../../util/enum/page.enum.js";
 import { ModulesEnum } from "../../util/enum/modules.enum.js";
 import { PermissionEnum } from "../../util/enum/permission.enum.js";
 import { bodyOf, paramOf, queryOf } from "../../util/helper/request.js";
@@ -121,6 +123,10 @@ router.use(
     // Each product once, and only products that still exist.
     beforeSave: async (body) => {
       if (Array.isArray(body.products)) body.products = await ProductUseCase.existingIds(body.products as string[]);
+    },
+    // Its page goes with it.
+    beforeDelete: async (id) => {
+      await PageModel.deleteOne({ slug: collectionPage(id) }).exec();
     },
   }),
 );

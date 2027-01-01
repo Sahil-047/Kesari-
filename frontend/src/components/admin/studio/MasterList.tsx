@@ -1,8 +1,9 @@
 "use client";
 
 import TableSkeleton, { tableLoading } from "@/components/admin/TableSkeleton";
-import { ArrowDownOutlined, ArrowUpOutlined, CopyOutlined, PlusOutlined } from "@ant-design/icons";
+import { ArrowDownOutlined, ArrowUpOutlined, CopyOutlined, LayoutOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert, App, Button, Drawer, Empty, Flex, Grid, Input, Popconfirm, Space, Table, Typography, type TableColumnsType } from "antd";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "@/lib/api/client";
 import { invalidateMasters } from "@/lib/admin/catalogue";
@@ -24,6 +25,10 @@ export type MasterConfig = {
   thumb?: (row: Row) => { url: string; kind: string } | undefined;
   /** Rows can be duplicated; these fields, not in the form, go with the copy. */
   copy?: string[];
+  /** What else to copy once the copy is saved. */
+  afterCopy?: (from: string, to: string) => Promise<void>;
+  /** Where a row's own page is edited. */
+  page?: (id: string) => string;
   /** Upload folder for media fields. */
   folder?: string;
   /** Rows form a two-level tree via `parent` (categories): children are listed under their parent. */
@@ -58,6 +63,7 @@ function toPayload(config: MasterConfig, values: Record<string, unknown>) {
  */
 export default function MasterList({ config }: { config: MasterConfig }) {
   const { message } = App.useApp();
+  const router = useRouter();
   const wide = Boolean(Grid.useBreakpoint().md);
   const base = `/admin${config.endpoint}`;
   const [rows, setRows] = useState<Row[]>([]);
@@ -68,6 +74,8 @@ export default function MasterList({ config }: { config: MasterConfig }) {
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** The row a new one is a copy of. */
+  const [source, setSource] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -75,6 +83,7 @@ export default function MasterList({ config }: { config: MasterConfig }) {
       const list = await api.get<Row[]>(base);
       setRows(config.tree ? asTree(list) : list);
       setError(null);
+      return list;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load");
     } finally {
@@ -82,13 +91,9 @@ export default function MasterList({ config }: { config: MasterConfig }) {
     }
   }, [base, config.tree]);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount
-    load();
-  }, [load]);
-
   const open = (row: Row | "new") => {
     setEditing(row);
+    setSource(null);
     setFormError(null);
     setValues(row === "new" ? { ...config.defaults } : { ...config.defaults, ...row });
   };
@@ -96,9 +101,23 @@ export default function MasterList({ config }: { config: MasterConfig }) {
   /** Opens a copy to rename; nothing is saved until it is added. */
   const duplicate = (row: Row) => {
     setEditing("new");
+    setSource(row.id);
     setFormError(null);
     setValues({ ...config.defaults, ...row, name: `${row.name} (copy)` });
   };
+
+  useEffect(() => {
+    // Pages links here to add, edit or duplicate one: ?new, ?edit=id, ?copy=id.
+    const asked = new URLSearchParams(window.location.search);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount
+    load().then((list) => {
+      const row = list?.find((r) => r.id === (asked.get("edit") ?? asked.get("copy")));
+      if (asked.has("new")) open("new");
+      else if (row) (asked.has("copy") ? duplicate : open)(row);
+      if (asked.size) window.history.replaceState(null, "", window.location.pathname);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the screen opens
+  }, [load]);
 
   const save = async () => {
     if (!editing) return;
@@ -106,7 +125,11 @@ export default function MasterList({ config }: { config: MasterConfig }) {
     setFormError(null);
     try {
       const body = toPayload(config, values);
-      if (editing === "new") await api.post(base, { ...Object.fromEntries((config.copy ?? []).filter((k) => values[k] != null).map((k) => [k, values[k]])), ...body });
+      if (editing === "new") {
+        const added = await api.post<Row>(base, { ...Object.fromEntries((config.copy ?? []).filter((k) => values[k] != null).map((k) => [k, values[k]])), ...body });
+        // The copy itself is saved: a design that could not follow is no reason to add it twice.
+        if (source) await config.afterCopy?.(source, added.id).catch(() => message.warning("Added, but its page design could not be copied"));
+      }
       // With the version the drawer opened, so a save by someone else in between is not overwritten.
       else await api.patch(`${base}/${editing.id}`, body, { baseVersion: editing.updatedAt as string | undefined });
       message.success(editing === "new" ? `${config.singular} added` : "Saved · the site updates in a few seconds");
@@ -194,6 +217,13 @@ export default function MasterList({ config }: { config: MasterConfig }) {
         );
       },
     },
+    ...(config.page
+      ? [{ key: "page", width: 120, render: (_: unknown, r: Row) => (
+          <Button size="small" type="text" icon={<LayoutOutlined />} onClick={(e) => (e.stopPropagation(), router.push(config.page!(r.id)))} aria-label={`Edit the page of ${r.name}`}>
+            Edit page
+          </Button>
+        ) }]
+      : []),
     ...(config.copy
       ? [{ key: "copy", width: 130, render: (_: unknown, r: Row) => (
           <Button size="small" type="text" icon={<CopyOutlined />} onClick={(e) => (e.stopPropagation(), duplicate(r))} aria-label={`Duplicate ${r.name}`}>
@@ -219,7 +249,7 @@ export default function MasterList({ config }: { config: MasterConfig }) {
           columns={columns}
           dataSource={visible}
           pagination={false}
-          scroll={{ x: 640 + (config.copy ? 130 : 0) + (config.columns?.length ?? 0) * 150 }}
+          scroll={{ x: 640 + (config.copy ? 130 : 0) + (config.page ? 120 : 0) + (config.columns?.length ?? 0) * 150 }}
           onRow={(r) => ({ onClick: () => open(r), style: { cursor: "pointer" } })}
           locale={{
             emptyText: loading ? <TableSkeleton /> : (

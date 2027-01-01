@@ -1,9 +1,12 @@
 import { Fragment, type ComponentType } from "react";
 import AppointmentBooking from "@/components/store/AppointmentBooking";
+import CollectionCards from "@/components/store/CollectionCards";
+import CollectionRows from "@/components/store/CollectionRows";
+import ListingPage from "@/components/store/ListingPage";
 import { partCss } from "@/lib/cms/design";
 import { styleCss } from "@/lib/cms/sectionStyle";
 import { fontChoice, mediaUrl, resolveSection, str, type PageContent, type Section, type SourceProduct } from "@/lib/cms/sections";
-import { resolvePhoto, type Catalogue } from "@/lib/store/catalogue";
+import { listingCover, resolvePhoto, type Catalogue, type Collection } from "@/lib/store/catalogue";
 import {
   BridalJourney,
   Categories,
@@ -21,13 +24,45 @@ import VideoBanner from "./VideoBanner";
 import { WeddingCeremony, WeddingConsultation, WeddingOpening, WeddingOutfits } from "./Weddings";
 import { WorldBeside, WorldCraft, WorldOpening, WorldPhoto } from "./World";
 
+/** The pieces of one collection, or of them all, on the same wall as the shop's. */
+function CollectionProducts({ s, cat, collection }: SectionProps) {
+  const row = str(s.settings, "row") || "collections";
+  return (
+    <ListingPage
+      title={str(s.settings, "title").trim() || collection?.name || "Collections"}
+      note={s.settings.showNote === false ? undefined : str(s.settings, "note").trim() || collection?.note || undefined}
+      centred
+      pieces={collection ? cat.inCollection(collection.slug) : cat.inCollections()}
+      nav={row === "collections" ? cat.collectionNav(collection?.slug) : undefined}
+      lockCategory={row === "none"}
+      categoryFilter={row !== "categories"}
+      filter={s.settings.showFilter !== false}
+      sort={str(s.settings, "sort")}
+    />
+  );
+}
+
+/** A collection's page shows the collection's own banner until its page has another. */
+function Banner({ s, cat, collection }: SectionProps) {
+  const video = mediaUrl(s.settings, "video");
+  const image = mediaUrl(s.settings, "image");
+  const focus = str(s.settings, "focus");
+  if (!collection || video || image) return <VideoBanner video={video} image={image} focus={focus} />;
+  return <VideoBanner video={collection.heroVideo} image={collection.hero} fallbacks={[listingCover(cat.inCollection(collection.slug))]} focus={focus} />;
+}
+
 const RENDERERS: Record<string, ComponentType<SectionProps>> = {
   hero: Hero,
-  "video-banner": ({ s }) => (
-    <VideoBanner
-      video={mediaUrl(s.settings, "video")}
-      image={mediaUrl(s.settings, "image")}
-      focus={str(s.settings, "focus")}
+  "video-banner": Banner,
+  "collection-products": CollectionProducts,
+  "collection-rows": ({ s, cat, first }) => <CollectionRows cat={cat} title={str(s.settings, "title")} button={str(s.settings, "linkLabel", "Shop the collection")} first={first} />,
+  "collection-more": ({ s, cat, collection }) => (
+    <CollectionCards
+      collections={cat.collections.filter((c) => c.slug !== collection?.slug)}
+      cat={cat}
+      title={str(s.settings, "title", "More collections")}
+      count={Number(s.settings.count) || 4}
+      button={str(s.settings, "linkLabel", "See all collections")}
     />
   ),
   categories: Categories,
@@ -90,11 +125,13 @@ export default function Sections({
   cat,
   marked = false,
   titled = false,
+  collection,
 }: {
   page: PageContent;
   cat: Catalogue;
   marked?: boolean;
   titled?: boolean;
+  collection?: Collection;
 }) {
   const sections = page.sections
     .filter((s) => s.enabled && RENDERERS[s.type])
@@ -106,7 +143,7 @@ export default function Sections({
         const Render = RENDERERS[s.type];
         const fonts = fontsOf(s);
         const style = styleOf(s, page);
-        const section = <Render key={s.id} s={s} cat={cat} first={i === 0 && !titled} />;
+        const section = <Render key={s.id} s={s} cat={cat} first={i === 0 && !titled} collection={collection} />;
         if (!marked && !fonts && !style) return section;
         return (
           <Fragment key={s.id}>

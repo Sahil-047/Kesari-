@@ -876,9 +876,12 @@ footer.nav-type :is(h2, h3, input, select, textarea) {
 .page-preview [data-section]:hover::after {
   opacity: 0.45;
 }
+.page-preview [data-section^="collection-more"] {
+  --nothing: "Your other collections show here once there are some.";
+}
 .page-preview [data-section]:empty::before,
 .page-preview-empty {
-  content: "Nothing to show here yet. Choose a product or photo.";
+  content: var(--nothing, "Nothing to show here yet. Choose a product or photo.");
   display: block;
   padding: 64px 24px;
   text-align: center;

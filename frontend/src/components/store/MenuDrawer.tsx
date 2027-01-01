@@ -79,7 +79,7 @@ export default function MenuDrawer({ onClose }: { onClose: () => void }) {
           </div>
         ) : null}
 
-        <nav aria-label="Main" className="nav-text px-4">
+        <nav aria-label="Main" className="nav-text px-4 [overflow-wrap:anywhere]">
           <ul>
             {nav.map((s) => (
               <li key={s.id} className="border-b border-hairline">

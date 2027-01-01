@@ -29,13 +29,13 @@ const columns = (name: string, label: string, most: number): FieldDef => ({
 });
 
 const WITHOUT_WORDS = ["video-banner", "world-photo"];
-const HEAD = ["categories", "product-rail", "lookbook", "wedding-outfits"];
-const GRID = [...HEAD, "craftsmanship", "world", "image-with-text", "featured-collection", "wedding-opening", "wedding-ceremony", "world-opening", "world-story", "world-closing", "world-craft"];
-const COLUMNS = ["categories", "product-rail", "craftsmanship", "wedding-outfits"];
+const HEAD = ["collection-more", "categories", "product-rail", "lookbook", "wedding-outfits"];
+const GRID = [...HEAD, "collection-products", "collection-rows", "craftsmanship", "world", "image-with-text", "featured-collection", "wedding-opening", "wedding-ceremony", "world-opening", "world-story", "world-closing", "world-craft"];
+const COLUMNS = ["collection-products", "collection-more", "categories", "product-rail", "craftsmanship", "wedding-outfits"];
 const HEIGHT = ["hero", "video-banner", "featured-collection", "bridal-journey", "world", "image-with-text", "cta", "wedding-opening", "wedding-ceremony", "wedding-consultation", "world-opening", "world-photo", "world-story", "world-closing", "world-craft"];
 const ROOM = ["featured-collection", "world", "image-with-text", "cta", "wedding-opening", "wedding-ceremony", "world-opening", "world-story", "world-closing", "world-craft"];
-const GROUND = ["categories", "featured-collection", "product-rail", "craftsmanship", "world", "image-with-text", "cta", "lookbook", "wedding-ceremony", "wedding-outfits"];
-const BUTTONS = ["hero", "featured-collection", "product-rail", "bridal-journey", "world", "image-with-text", "cta", "appointments", "wedding-opening", "wedding-outfits", "wedding-consultation", "world-story", "world-closing", "world-craft"];
+const GROUND = ["collection-products", "collection-rows", "collection-more", "categories", "featured-collection", "product-rail", "craftsmanship", "world", "image-with-text", "cta", "lookbook", "wedding-ceremony", "wedding-outfits"];
+const BUTTONS = ["collection-products", "collection-rows", "collection-more", "hero", "featured-collection", "product-rail", "bridal-journey", "world", "image-with-text", "cta", "appointments", "wedding-opening", "wedding-outfits", "wedding-consultation", "world-story", "world-closing", "world-craft"];
 /** Panels whose designed words are light, so a light colour behind them needs dark ones. */
 const LIGHT_WORDS = ["cta", "wedding-ceremony"];
 
@@ -145,7 +145,9 @@ export function styleCss(selector: string, { type, settings: s }: Section, layou
   const not = ":not(.section-own *)";
   if (ground) css.push(rule(`${selector},${selector} .section-panel`, [`background-color:${ground}`]));
   if (headings) css.push(rule(`${selector} :is(h1,h2,h3)${not}`, [`color:${headings}`]));
-  if (text) css.push(rule(`${selector} :is(p,figcaption,.piece-name,.price,.price s,.tax-note,a:not(.action))${not}`, [`color:${text}`]));
+  if (text) css.push(rule(`${selector} :is(p,figcaption,.piece-name,.price,.price s,.tax-note,a:not(.action),.section-panel button:not(.action))${not}`, [`color:${text}`]));
+  // In one colour, the row above the products still tells which is open.
+  if (text && type === "collection-products") css.push(rule(`${selector} .section-panel :is(a:not([aria-current]),button[aria-pressed="false"])`, ["opacity:.7"]));
 
   const button = colourOf(value("buttonGround"));
   const label = colourOf(value("buttonText")) || (button ? (isDark(button) ? CREAM : BURGUNDY) : "");

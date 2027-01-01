@@ -1,5 +1,5 @@
 import * as yup from "yup";
-import { PageSlugEnum } from "../util/enum/page.enum.js";
+import { isPageSlug } from "../util/enum/page.enum.js";
 
 const MAX_CONTENT_BYTES = 512 * 1024;
 
@@ -108,7 +108,7 @@ const settings = () =>
     .test("safe", 'Keys may not start with "$" or contain "."', (v) => !hasUnsafeKey(v));
 
 export const pageSlugParams = yup.object({
-  slug: yup.string().oneOf(Object.values(PageSlugEnum)).required(),
+  slug: yup.string().required().test("page", "Unknown page", isPageSlug),
 });
 
 

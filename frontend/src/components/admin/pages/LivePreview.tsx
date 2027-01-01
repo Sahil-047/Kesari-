@@ -10,7 +10,7 @@ import { CatalogueProvider } from "@/context/CatalogueContext";
 import { StoreProvider } from "@/context/StoreContext";
 import { api } from "@/lib/api/client";
 import { EMPTY_PAGE, type PageContent, type PageSlug } from "@/lib/cms/sections";
-import { createCatalogue, fromApi, type ApiCatalogue, type CatalogueData } from "@/lib/store/catalogue";
+import { createCatalogue, fromApi, type ApiCatalogue, type CatalogueData, type Collection } from "@/lib/store/catalogue";
 import { siteCss, siteSettings } from "@/lib/store/site";
 
 const WIDTH = { desktop: 1280, phone: 390 } as const;
@@ -71,7 +71,7 @@ function followStyles(doc: Document) {
  * only gives them a screen width of their own), so there is no second page to
  * load or wait for.
  */
-export default function LivePreview({ slug, page, selected, showing, onSelect }: { slug: PageSlug; page: PageContent; selected: string | null; /** The menu being edited, kept open. */ showing?: string | null; onSelect: (id: string) => void }) {
+export default function LivePreview({ slug, page, collection, selected, showing, onSelect }: { slug: PageSlug; page: PageContent; /** The collection whose page it is, for one that is still hidden on the site. */ collection?: Collection; selected: string | null; /** The menu being edited, kept open. */ showing?: string | null; onSelect: (id: string) => void }) {
   const [device, setDevice] = useState<keyof typeof WIDTH>("desktop");
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [body, setBody] = useState<HTMLElement | null>(null);
@@ -109,7 +109,11 @@ export default function LivePreview({ slug, page, selected, showing, onSelect }:
     return () => ro.disconnect();
   }, []);
 
-  const cat = useMemo(() => store && createCatalogue(store.data), [store]);
+  const data = useMemo(
+    () => store && (collection && !store.data.collections.some((c) => c.id === collection.id) ? { ...store.data, collections: [...store.data.collections, collection] } : store.data),
+    [store, collection],
+  );
+  const cat = useMemo(() => data && createCatalogue(data), [data]);
   const shared = slug === "site" ? page : store?.site;
   const site = useMemo(() => siteSettings(shared ?? EMPTY_PAGE), [shared]);
   const css = useMemo(() => siteCss(shared ?? EMPTY_PAGE), [shared]);
@@ -161,9 +165,10 @@ export default function LivePreview({ slug, page, selected, showing, onSelect }:
         )}
         {body &&
           store &&
+          data &&
           cat &&
           createPortal(
-            <CatalogueProvider data={store.data} site={site}>
+            <CatalogueProvider data={data} site={site}>
               <style>{css}</style>
               <StoreProvider>
                 {slug === "site" ? (

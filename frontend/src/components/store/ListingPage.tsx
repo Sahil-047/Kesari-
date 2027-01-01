@@ -10,11 +10,13 @@ export default function ListingPage({
   eyebrow,
   title,
   note,
+  centred,
   pieces,
   lockCategory,
   parent,
   nav,
   more,
+  ...listing
 }: {
   /** Shown as a link above the title on a subcategory page. */
   parent?: Category;
@@ -26,8 +28,16 @@ export default function ListingPage({
   eyebrow?: string;
   title: string;
   note?: string;
+  /** The title stays in the middle with a note under it too. */
+  centred?: boolean;
   pieces: Piece[];
   lockCategory?: boolean;
+  /** The categories are among the filters, as the row above the pieces has something else. */
+  categoryFilter?: boolean;
+  /** Whether there is a filter at all. */
+  filter?: boolean;
+  /** The order the pieces start in. */
+  sort?: string;
 }) {
   // With nothing to say above it, the title is centred over the filters.
   const inBar = !parent && !note && !(lockCategory && eyebrow);
@@ -35,7 +45,7 @@ export default function ListingPage({
   return (
     <div data-page="shop" className={`${SHOP} pb-20 lg:pb-28`}>
       {inBar ? null : (
-        <header className="px-4 pt-8 lg:px-5 lg:pt-10">
+        <header className={`section-words px-4 lg:px-5 ${centred ? "flex min-h-20 flex-col items-center justify-end pb-2 pt-2 text-center" : "pt-8 lg:pt-10"}`}>
           {parent ? (
             <Link href={shopPath(parent.gender, parent.slug)} className={`${above} inline-flex min-h-11 items-center hover:text-rose`}>
               {parent.label}
@@ -55,7 +65,7 @@ export default function ListingPage({
           </>
         }
       >
-        <CategoryListing pieces={pieces} lockCategory={lockCategory} nav={nav} title={inBar ? title : undefined} />
+        <CategoryListing pieces={pieces} lockCategory={lockCategory} nav={nav} title={inBar ? title : undefined} {...listing} />
       </Suspense>
       {more ? (
         <p className="mt-10 text-center">

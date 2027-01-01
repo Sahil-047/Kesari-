@@ -1,5 +1,5 @@
 import mongoose, { Schema } from "mongoose";
-import { PageSlugEnum } from "../util/enum/page.enum.js";
+import { isPageSlug } from "../util/enum/page.enum.js";
 import type { IPage } from "../util/interface/house.interface.js";
 import { baseSchemaOptions } from "./shared.js";
 
@@ -9,7 +9,7 @@ import { baseSchemaOptions } from "./shared.js";
  */
 const pageSchema = new Schema<IPage>(
   {
-    slug: { type: String, enum: Object.values(PageSlugEnum), required: true, unique: true },
+    slug: { type: String, validate: { validator: isPageSlug, message: "Unknown page" }, required: true, unique: true },
     draft: { type: Schema.Types.Mixed, default: () => ({ sections: [] }) },
     published: { type: Schema.Types.Mixed, default: null },
     publishedAt: { type: Date },

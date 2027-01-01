@@ -1,7 +1,8 @@
 import { revalidateStorefront } from "../../lib/storefront/revalidate.js";
+import CollectionModel from "../../model/collection.model.js";
 import PageModel from "../../model/page.model.js";
 import { CacheTag } from "../../util/enum/catalogue.enum.js";
-import { PageSlugEnum } from "../../util/enum/page.enum.js";
+import { isCollectionPage, PageSlugEnum, type PageSlug } from "../../util/enum/page.enum.js";
 import CustomError from "../../util/helper/customError.js";
 import { assertUnchanged } from "../../util/helper/unchanged.js";
 import type { IPage, IPageContent } from "../../util/interface/house.interface.js";
@@ -29,10 +30,11 @@ function toEditorView(page: IPage) {
 
 /** CMS pages: ordered sections with blocks; draft per page, publish copies it live. */
 class PageUseCase {
-  /** Every editable page, including ones never saved yet. */
+  /** Every editable page, including ones never saved yet, then the saved pages of single collections. */
   async listPages() {
     const saved = new Map((await PageModel.find().exec()).map((p) => [p.slug, p]));
-    return Object.values(PageSlugEnum).map((slug) => {
+    const slugs: PageSlug[] = [...Object.values(PageSlugEnum), ...[...saved.keys()].filter(isCollectionPage)];
+    return slugs.map((slug) => {
       const page = saved.get(slug);
       return {
         slug,
@@ -46,7 +48,7 @@ class PageUseCase {
   }
 
   /** Editor view; a page that was never saved comes back empty (the editor fills defaults). */
-  async getPageForEditor(slug: PageSlugEnum) {
+  async getPageForEditor(slug: PageSlug) {
     const page = await PageModel.findOne({ slug }).exec();
     return page
       ? toEditorView(page)
@@ -54,14 +56,17 @@ class PageUseCase {
   }
 
   /** Public: only the published version is ever served. */
-  async getPublishedPage(slug: PageSlugEnum) {
+  async getPublishedPage(slug: PageSlug) {
     const page = await PageModel.findOne({ slug }).lean().exec();
     const content = asContent(page?.published);
+    // Not an error: a collection is on the site without anybody working on its page.
+    if (!content && (isCollectionPage(slug) || slug === PageSlugEnum.COLLECTIONS)) return { slug, content: null, publishedAt: null };
     if (!page || !content) throw CustomError.notFound("Page");
     return { slug, content, publishedAt: page.publishedAt };
   }
 
-  async saveDraft(slug: PageSlugEnum, content: IPageContent, userId: string, baseVersion?: string) {
+  async saveDraft(slug: PageSlug, content: IPageContent, userId: string, baseVersion?: string) {
+    if (isCollectionPage(slug) && !(await CollectionModel.exists({ _id: slug.slice("collection-".length) }))) throw CustomError.notFound("Collection");
     const current = await PageModel.findOne({ slug }).select("updatedAt").lean().exec();
     assertUnchanged(baseVersion, current?.updatedAt, "page");
     const page = await PageModel.findOneAndUpdate(
@@ -72,7 +77,7 @@ class PageUseCase {
     return toEditorView(page);
   }
 
-  async publishPage(slug: PageSlugEnum, userId: string) {
+  async publishPage(slug: PageSlug, userId: string) {
     const page = await PageModel.findOne({ slug }).exec();
     if (!page || !asContent(page.draft)) throw new CustomError("Save the page before publishing it");
     page.published = page.draft;
@@ -85,7 +90,7 @@ class PageUseCase {
   }
 
   /** Throws away unpublished edits. */
-  async discardDraft(slug: PageSlugEnum) {
+  async discardDraft(slug: PageSlug) {
     const page = await PageModel.findOne({ slug }).exec();
     if (!page) throw CustomError.notFound("Page");
     page.draft = asContent(page.published) ?? EMPTY;

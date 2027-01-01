@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Catalogue, Collection } from "@/lib/store/catalogue";
+import { SHOP } from "@/lib/store/shopFont";
 import Photo from "./Photo";
 import { SOLID, TITLE } from "./sections/look";
 
@@ -21,16 +22,18 @@ export function coverOf(c: Collection, cat: Catalogue) {
  * Other collections, in the manner of the product tiles: at most four, edge to edge,
  * then one button to the page with all of them.
  */
-export default function CollectionCards({ collections, cat, title = "More collections" }: { collections: Collection[]; cat: Catalogue; title?: string }) {
-  const shown = collections.slice(0, 4);
+export default function CollectionCards({ collections, cat, title, count, button }: { collections: Collection[]; cat: Catalogue; title: string; count: number; button: string }) {
+  const shown = collections.slice(0, Math.min(4, count));
   if (!shown.length) return null;
   const row = ROW[shown.length];
   return (
-    <section className="pb-20 lg:pb-28" aria-labelledby="more-collections">
-      <h2 id="more-collections" className={`px-4 pb-8 text-center lg:pb-10 ${TITLE}`}>
-        {title}
-      </h2>
-      <ul className={`grid grid-cols-2 gap-x-1.5 gap-y-8 px-1.5 lg:gap-y-10 ${row.cols}`}>
+    <section data-page="shop" className={`${SHOP} pb-20 lg:pb-28`} aria-label={title || "More collections"}>
+      {title ? (
+        <div className="section-head section-words px-4 pb-8 text-center lg:pb-10">
+          <h2 className={TITLE}>{title}</h2>
+        </div>
+      ) : null}
+      <ul className={`section-grid section-cols grid grid-cols-2 gap-x-1.5 gap-y-8 px-1.5 lg:gap-y-10 ${row.cols}`}>
         {shown.map((c, i) => {
           const { cover, pieces } = coverOf(c, cat);
           // A second photo shows under the mouse, as on the product tiles.
@@ -65,11 +68,13 @@ export default function CollectionCards({ collections, cat, title = "More collec
           );
         })}
       </ul>
-      <p className="mt-10 text-center lg:mt-12">
-        <Link href="/collections" className={SOLID}>
-          See all collections
-        </Link>
-      </p>
+      {button ? (
+        <p className="mt-10 text-center lg:mt-12">
+          <Link href="/collections" className={SOLID}>
+            {button}
+          </Link>
+        </p>
+      ) : null}
     </section>
   );
 }

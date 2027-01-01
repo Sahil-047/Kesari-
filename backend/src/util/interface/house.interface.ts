@@ -6,7 +6,7 @@ import type {
   PaymentMethodEnum,
   PaymentStatusEnum,
 } from "../enum/order.enum.js";
-import type { PageSlugEnum } from "../enum/page.enum.js";
+import type { PageSlug } from "../enum/page.enum.js";
 import type { RoleEnum } from "../enum/permission.enum.js";
 
 /** CMS users. passwordHash is never selected unless asked for explicitly. */
@@ -112,7 +112,7 @@ export interface IOrder extends Document {
  * `published`, which is the only version the public site reads.
  */
 export interface IPage extends Document {
-  slug: PageSlugEnum;
+  slug: PageSlug;
   draft: IPageContent;
   published: IPageContent | null;
   publishedAt?: Date;
